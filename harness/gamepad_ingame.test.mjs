@@ -30,7 +30,8 @@ async function tapBtn(i, hold = 3) { await setBtn(i, true); await frames(hold); 
 async function doAttack(holdBtns, ms = 1600) {
   for (const b of holdBtns) await setBtn(b, true);
   let state = null;
-  try { await page.waitForFunction(() => window.__harness.touch.p1state()?.attacking === true, null, { timeout: ms, polling: 16 }); state = await st(); } catch {}
+  // Goku's specials are cast moves (attackCooldown + cast pose), not `attacking` normals.
+  try { await page.waitForFunction(() => { const s = window.__harness.touch.p1state(); return s?.attacking === true || s?.attackCooldown > 0 }, null, { timeout: ms, polling: 16 }); state = await st(); } catch {}
   for (const b of holdBtns) await setBtn(b, false);
   return state;
 }
@@ -91,9 +92,11 @@ try {
 
   // ── DIRECTIONAL SPECIAL (hold a direction + Special) ────────────────────────
   await setBtn(B.RIGHT, true); await frames(2);
+  const eBefore = (await st()).energy;
   const dspec = await doAttack([B.R1]);
   await setBtn(B.RIGHT, false);
-  check("hold D-PAD RIGHT + R1 → DIRECTIONAL special (dragonFist)", dspec !== null && dspec.move === "dragonFist", `move=${dspec ? dspec.move : "none"}`);
+  // Forward Special = Rapid Fist Barrage (heavy cast pose, 20 Ki); neutral is Kamehameha (25 Ki).
+  check("hold D-PAD RIGHT + R1 → DIRECTIONAL special (Rapid Fist Barrage)", dspec !== null && dspec.castMove === "heavy" && eBefore - dspec.energy === 20, `cast=${dspec ? dspec.castMove : "none"} spent=${dspec ? eBefore - dspec.energy : "-"}`);
   await settle();
 
   // ── DASH double-tap. The 240ms window is REAL-TIME, so under headless load the two Playwright-paced taps

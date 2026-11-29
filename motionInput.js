@@ -22,6 +22,7 @@
 // gates motion recording/detection (no external gameplay use), and these characters' execute*Special
 // functions read the held DIRECTION (_specialHeldDir), not motions — only the clone-choreography intercept
 // consumes the ↓↓↑ motion. (Isshiki/Orochimaru/Onoki/Kiba deliberately excluded from the rollout.)
+import { inputNow } from "./inputClock.js"   // command-input buffers age on the sim clock, not the wall clock
 export const NARUTO_UNIVERSE_KEYS = new Set(["naruto", "sasuke", "itachi", "tobirama", "minato", "hashirama", "hiruzen", "kakashi", "madara", "boruto", "pain", "obito", "jiraiya", "sasuke_adult", "sasuke_sensei", "naruto_seventh"])   // + the clone-fighter variants (2026-11-23): their ↓↓↑ summon; their own specials read the held direction, not motions
 
 export function isNarutoUniverse(fighter) {
@@ -86,7 +87,7 @@ export function recordMotionInput(fighter, key) {
   const dir = keyToCardinal(fighter, key)
   if (!dir) return
   const hist = fighter.motionHistory || (fighter.motionHistory = [])
-  hist.push({ dir, time: performance.now() })
+  hist.push({ dir, time: inputNow() })
   if (hist.length > MOTION_HISTORY_CAP) hist.shift()
 }
 
@@ -99,7 +100,7 @@ export function clearMotionHistory(fighter) {
 
 // Facing-relative, time-windowed tail of the motion buffer.
 function relTokens(fighter, window) {
-  const now = performance.now()
+  const now = inputNow()
   return (fighter.motionHistory || [])
     .filter(d => now - d.time <= window)
     .map(d => toRelative(d.dir, fighter.facing))

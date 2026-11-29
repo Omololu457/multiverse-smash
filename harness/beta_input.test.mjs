@@ -14,10 +14,9 @@
 // flag from (C) can never leak into another character's (A)/(B) normal-play assertions.
 //
 // Discriminator per character (a crisp, order-independent signal):
-//   goku    F/qcf  Kamehameha        energy −30  (vs Dragon Fist −40)
+//   goku    F/qcf  Kamehameha        energy −25  (vs Rapid Fist Barrage −20)
 //   gojo    B/qcb  Hollow Purple     energy −70  (vs Blue −30)
 //   sukuna  B/qcb  Dismantle         projectile "dismantle" (vs Cleave: none)
-//   naruto  F/qcf  Shadow Clone Spawn energy −0  (vs base Rasengan −30)
 //   sasuke  F/qcf  Two-Strike Lightning  lightningPhase set (vs Dash Strike: null)
 //   rick    B/qcb  Portal-Push       energy −45  (vs Meeseeks −30)
 // ---------------------------------------------------------------------------
@@ -51,10 +50,11 @@ function section(t) { console.log(`\n── ${t} ──────────�
 
 // Per-character discriminator. inputDir F/B is a qcf/qcb reduction; the roll is [down, dir].
 const CASES = [
-  { key: "goku",   name: "Kamehameha",          inputDir: "F", det: { type: "energy", special: 30, deflt: 40 } },
+  { key: "goku",   name: "Kamehameha",          inputDir: "F", det: { type: "energy", special: 25, deflt: 20 } },   // held F alone = Rapid Fist Barrage (20 Ki)
   { key: "gojo",   name: "Hollow Purple",       inputDir: "B", det: { type: "energy", special: 70, deflt: 30 } },
   { key: "sukuna", name: "Dismantle",           inputDir: "B", det: { type: "proj",   proj: "dismantle" } },
-  { key: "naruto", name: "Shadow Clone Spawn",  inputDir: "F", det: { type: "energy", special: 0,  deflt: 30 } },
+  // naruto: removed — his kit (2026-09-26 rebuild) is held-direction specials with no qcf-only move, so there is no
+  //   motion-vs-held difference left to discriminate (naruto_alt_inputs / naruto_realinput cover his inputs).
   { key: "sasuke", name: "Two-Strike Lightning",inputDir: "F", det: { type: "state",  field: "lightningPhase" } },
   { key: "rick",   name: "Portal-Push",         inputDir: "B", det: { type: "energy", special: 45, deflt: 30 } },
 ];

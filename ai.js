@@ -15,6 +15,7 @@
 //   • STRINGS    — in range the AI chains light→heavy→special instead of single pokes.
 // Difficulty scales every layer (see the extra profile fields below).
 
+import { inputNow } from "./inputClock.js"   // command-input buffers age on the sim clock, not the wall clock
 import { isOgFighter } from "./rosterParity.js"   // OG roster CPU aggression overlay (2026-11-23)
 import { gameRng } from "./rng.js"   // Stage 11A: seeded gameplay RNG — all AI rolls route through rand()
 import { templateForCharacter, applyTemplateToProfile } from "./aiTemplates.js"   // Part 2: per-character behavior templates
@@ -185,7 +186,7 @@ function applySignatureMotion(fighter, target) {
   if (!Array.isArray(fighter.directionHistory)) fighter.directionHistory = []
   const seq = SIGNATURE_MOTIONS[target] || []
   fighter.directionHistory.length = 0            // neutral ([]) → empty history → the neutral special fires
-  const now = (typeof performance !== "undefined" ? performance.now() : 0)
+  const now = inputNow()
   const facing = fighter.facing || 1
   for (let i = 0; i < seq.length; i++) {
     const age = (seq.length - 1 - i) * SIGNATURE_MOTION_FRAME_MS   // oldest first; newest entry has age 0

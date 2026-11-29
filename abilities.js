@@ -1,3 +1,4 @@
+import { inputNow } from "./inputClock.js"   // command-input buffers age on the sim clock, not the wall clock
 import { SAMURAI_FORMS, SAMURAI_ELEMENTS, ELEMENT_MEGA_ART, SAMURAI_ZORDS, SAMURAI_ZORD_COST, samuraiWaveArt, samuraiZordArt } from './samuraiData.js'
 import { executeLuffySpecial, executeLuffyUltimate } from './luffy.js'
 import { castRegisteredUlt } from "./cineRegistry.js"   // character-owned cinematic ultimates (registerUltCast)
@@ -408,7 +409,7 @@ function getRelativeDirections(fighter, maxAge = COMMAND_INPUT_MAX_AGE) {
   // game.js stamps fighter._betaHeldDir from the live input the frame Special is pressed.
   // Non-beta play skips this entirely — the motion-history logic below is byte-for-byte intact.
   if (isBetaUnlocked()) return betaMotionForHeldDir(fighter)
-  const now    = performance.now()
+  const now    = inputNow()
   const recent = (fighter.directionHistory || []).filter(d => now - d.time <= maxAge)
   return recent.map(d => {
     if (d.dir === "U" || d.dir === "D") return d.dir
@@ -4766,8 +4767,12 @@ export function applyNarutoHokageKCMSystem(fighter) {
 // Drop straight to KCM I (match / round reset). Keeps the export name the game.js reset lists import.
 export function revertNarutoHokageKCM(fighter) {
   if (!fighter) return
-  fighter._nhTier = 1; fighter._nhTierTimer = 0; fighter._nhAfterglow = 0
-  fighter.currentForm = "naruto_hokage_kcm1"
+  // Runs from the round-reset lists for EVERY fighter: only Naruto Hokage owns the KCM tier/form, so don't stamp
+  // "naruto_hokage_kcm1" onto Yuji/Goku/... (the multiplier reset below stays roster-wide, as before).
+  if (isNHChar(fighter)) {
+    fighter._nhTier = 1; fighter._nhTierTimer = 0; fighter._nhAfterglow = 0
+    fighter.currentForm = "naruto_hokage_kcm1"
+  }
   fighter.damageMultiplier = fighter.attackMultiplier = 1
   fighter.speedMultiplier = 1; fighter.defenseMultiplier = 1
 }
@@ -30789,7 +30794,7 @@ const YUJI_SUKUNA_SLASH = {
 const YUJI_DOWN_DBL_GAP = 240   // ms between the two Down taps (matches game.js DOUBLE_TAP_TIME)
 const YUJI_DOWN_DBL_AGE = 340   // ms the double-tap stays "fresh" relative to the Special press
 function yujiDoubleDownTapped(fighter) {
-  const now  = performance.now()
+  const now  = inputNow()
   const downs = (fighter?.directionHistory || []).filter(d => d.dir === "D" && now - d.time <= YUJI_DOWN_DBL_AGE)
   if (downs.length < 2) return false
   const last = downs[downs.length - 1].time, prev = downs[downs.length - 2].time

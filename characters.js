@@ -11013,7 +11013,11 @@ const gokuRose = {
   archetypes: ["melee", "energy"], primary: "melee", secondary: ["energy"],
   traits: { hasEnergy: true, energyType: "ki", mobility: "high", scaling: "burst", animeMovement: true },
   stats: { maxHealth: 1220, maxEnergy: 200, attack: 95, defense: 88, speed: 90, maxJumps: 2, jumpPower: 32, dashSpeed: 16, dashDuration: 10 },
-  basic_attacks: { light: { damage: 14 }, heavy: { damage: 40 } },
+  basic_attacks: { light: { damage: 14 }, heavy: { damage: 40 },
+    // Launcher + air normals (the sheet ships up / air / down_air) — Goku frame data, scaled to this kit's damage.
+    upAttack: { type: "launcher", damage: 22, startup: 6, active: 4, recovery: 8, hitstun: 20, knockbackX: 2, knockbackY: -8, launchVy: -32, selfVy: -9 },
+    airAttack: { damage: 19, startup: 5, active: 3, recovery: 10, hitstun: 13, knockbackX: 3, knockbackY: -2 },
+    downAir: { damage: 38, startup: 9, active: 4, recovery: 14, hitstun: 18, knockbackX: 1, knockbackY: 10 } },
   specials: {
     kiBlast:        { cost: 12, effect: "Neutral+Special: Rosé Ki Blast — a fast pink ki orb. [CANON]" },
     blackKamehameha:{ cost: 34, effect: "Down+Special: Black Kamehameha — a piercing crimson-pink ki beam. [CANON]" },
@@ -11062,7 +11066,11 @@ const gogetaUI = {
   archetypes: ["melee", "energy"], primary: "melee", secondary: ["energy"],
   traits: { hasEnergy: true, energyType: "ki", mobility: "high", scaling: "burst", animeMovement: true },
   stats: { maxHealth: 1240, maxEnergy: 200, attack: 97, defense: 90, speed: 93, maxJumps: 2, jumpPower: 33, dashSpeed: 17, dashDuration: 10 },
-  basic_attacks: { light: { damage: 14 }, heavy: { damage: 42 } },
+  basic_attacks: { light: { damage: 14 }, heavy: { damage: 42 },
+    // Launcher + air normals (the sheet ships up / air / down_air) — Goku frame data, scaled to this kit's damage.
+    upAttack: { type: "launcher", damage: 22, startup: 6, active: 4, recovery: 8, hitstun: 20, knockbackX: 2, knockbackY: -8, launchVy: -32, selfVy: -9 },
+    airAttack: { damage: 19, startup: 5, active: 3, recovery: 10, hitstun: 13, knockbackX: 3, knockbackY: -2 },
+    downAir: { damage: 40, startup: 9, active: 4, recovery: 14, hitstun: 18, knockbackX: 1, knockbackY: 10 } },
   specials: {
     kiBlast:       { cost: 12, effect: "Neutral+Special: Ki Blast — a fast blue ki orb. [CANON]" },
     godKamehameha: { cost: 36, effect: "Down+Special: God Kamehameha — a colossal blue-and-orange fusion Kamehameha beam. [CANON]" },

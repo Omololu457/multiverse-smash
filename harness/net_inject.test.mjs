@@ -76,7 +76,10 @@ try {
   const WITHHOLD = f0 + 30;   // peer supplies input up to here, then withholds → sim should plateau at this frame
   await page.evaluate(([w]) => window.__harness.net.beginMock({ localSide: "p1", inputDelay: 2, remoteConst: 0, withholdFrom: w }), [WITHHOLD]);
   // Let it run into the withhold and settle. (Can't use waitFrames — the whole point is the frame STOPS.)
-  await page.waitForTimeout(600);
+  // Wait (frame-based, not wall-clock — headless can run well under 60 fps) until the sim reaches the withhold
+  // point; if it stalls early the timeout just falls through and the checks below report it.
+  await page.waitForFunction(([w]) => window.__harness.net.frame() >= w, [WITHHOLD], { timeout: 15000, polling: 16 }).catch(() => {});
+  await page.waitForTimeout(300);
   const fa = await frameNow();
   await page.waitForTimeout(400);
   const fb = await frameNow();

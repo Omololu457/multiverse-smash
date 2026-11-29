@@ -41,7 +41,7 @@ const browser = await chromium.launch({ headless: true, args: ["--disable-backgr
 const errors = []
 
 const frameOf = p => p.evaluate(() => window.__harness.state().frame)
-async function waitFrames(p, n) { const s = await frameOf(p); await p.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 30000 + n * 40, polling: 16 }) }
+async function waitFrames(p, n) { const s = await frameOf(p); await p.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 30000 + n * 150, polling: 16 }) }   // ~7 fps floor: a loaded headless browser can run the sim near 10 fps
 const ninjaSample = p => p.evaluate(() => {
   const T = window.__harness.ninjaTest, pr = window.__harness.online?.syncProbe?.() || null
   const st = w => { const f = T.raw(w), s = f?._ninja; return s ? JSON.stringify([Math.round(f.x), Math.round(f.y), f.health, Math.round((f.energy || 0) * 100), f.rosterKey, f._duo || null, { ...s, fx: undefined, prev: undefined, bubble: undefined }]) : null }
@@ -62,7 +62,7 @@ async function until(p, w, key, act, tries = 8) { for (let i = 0; i < tries; i++
 async function ninjaScript(p, w, back, fwd) {
   await until(p, w, 'clones', async () => { await p.keyboard.down(back); await press(p, ['p'], 2); await p.keyboard.up(back); await waitFrames(p, 70) })   // ← + Charge → Shadow Clones (35)
   await until(p, w, 'streaks', async () => { await dtap(p, fwd); await waitFrames(p, 30) })                                                             // →→ streak (10)
-  await p.waitForFunction(w => (window.__harness.ninjaTest.raw(w)?._ninja?.np || 0) >= 50, w, { timeout: 30000, polling: 50 })                       // NP regen 6/s → 50
+  await p.waitForFunction(w => (window.__harness.ninjaTest.raw(w)?._ninja?.np || 0) >= 50, w, { timeout: 150000, polling: 50 })   // sim-time regen: allow a ~4 fps headless floor                       // NP regen 6/s → 50
   await until(p, w, 'mirrors', async () => { await dtap(p, 's'); await press(p, ['p'], 2); await waitFrames(p, 40) })                                // ↓↓ + Charge → Mirror
   await press(p, ['p'], 2); await waitFrames(p, 40)                                                                                                  // Charge alone → swap
 }
@@ -111,7 +111,7 @@ async function tagUltChord(p, w, _f) {
 async function duoScript(p, w, back, fwd, ult = true) {
   await until(p, w, 'clones', async () => { await p.keyboard.down(back); await press(p, ['p'], 2); await p.keyboard.up(back); await waitFrames(p, 70) })
   await until(p, w, 'streaks', async () => { await dtap(p, fwd); await waitFrames(p, 30) })
-  await p.waitForFunction(w => (window.__harness.ninjaTest.raw(w)?._ninja?.np || 0) >= 50, w, { timeout: 30000, polling: 50 })
+  await p.waitForFunction(w => (window.__harness.ninjaTest.raw(w)?._ninja?.np || 0) >= 50, w, { timeout: 150000, polling: 50 })   // sim-time regen: allow a ~4 fps headless floor
   await until(p, w, 'mirrors', async () => { await dtap(p, 's'); await press(p, ['p'], 2); await waitFrames(p, 40) })
   await press(p, ['p'], 2); await waitFrames(p, 40)
   await toForm(p, w, 'ns_yellow')

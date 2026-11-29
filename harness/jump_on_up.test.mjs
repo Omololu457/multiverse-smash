@@ -20,7 +20,7 @@ const B = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2
 
 let page, errs;
 const H = (fn, a) => page.evaluate(fn, a);
-async function fr(n) { const s = await H(() => window.__harness.state().frame); await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 20000, polling: 16 }); }
+async function fr(n) { const s = await H(() => window.__harness.state().frame); await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 20000 + n * 150, polling: 16 }); }   // scale with n (loaded headless browser)
 async function open(p1, p2, { keepStorage = false } = {}) {
   if (page) await page.close();
   page = await ctx.newPage(); errs = []; page.on("pageerror", e => errs.push(e.message));
@@ -55,7 +55,7 @@ async function seq(pn, steps, tail = 0) {
         const s = h[w](); if (!/hurt|hit|knock|stun/i.test(s.action || "")) minY = Math.min(minY, s.y); ys.push(Math.round(s.y) + (s.action && s.action !== "idle" ? ":" + s.action : "")); if (s.attacking) attacked = true; if (!move && s.currentMove) move = s.currentMove;
         const c = h.cloneChoreo?.state(w); if (c && (c.formation || c.active)) staged = true;
         if (idx === 0) t0 = performance.now();
-        if (motionMs == null && idx < plan.length && plan[idx]["5"]) motionMs = Math.round(performance.now() - t0);   // first ↓ → Special, wall-clock
+        if (motionMs == null && idx < plan.length && plan[idx]["5"]) motionMs = Math.round(idx * 1000 / 60);   // first ↓ → Special, in SIM ms (inputClock.js: the 800ms window ages per frame)
         if (idx >= plan.length) { for (const b of pad.buttons) { b.pressed = false; b.value = 0 } pad.axes[1] = 0; return resolve({ lift: Math.round(y0 - minY), move, attacked, staged, ys: ys.join(","), motionMs }); }
         for (const b of pad.buttons) { b.pressed = false; b.value = 0 }
         pad.axes[1] = 0;
@@ -190,7 +190,7 @@ try {
     const y0 = h.p1().y; let minY = y0, staged = false, idx = -1, last = h.state().frame, held = new Set(), t0 = null, motionMs = null;
     const tick = () => { const f = h.state().frame; if (f !== last) { last = f; idx++;
         if (idx === 0) t0 = performance.now();
-        if (motionMs == null && flat[idx] === "w+l") motionMs = Math.round(performance.now() - t0);
+        if (motionMs == null && flat[idx] === "w+l") motionMs = Math.round(idx * 1000 / 60);   // sim ms (inputClock.js)
         minY = Math.min(minY, h.p1().y); const c = h.cloneChoreo.state("p1"); if (c.formation || c.active) staged = true;
         if (idx >= flat.length) { for (const x of held) k(x, false); return resolve({ lift: Math.round(y0 - minY), staged, motionMs }); }
         const want = new Set(flat[idx] ? flat[idx].split("+") : []);

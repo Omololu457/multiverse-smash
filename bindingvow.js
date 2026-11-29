@@ -12,6 +12,7 @@
 //   - noDash / dashInvuln        → physics.js dash gate / i-frames
 //   - maxSummons / summon*Mul    → summons.js spawnSummon()
 
+import { inputNow } from "./inputClock.js"   // command-input buffers age on the sim clock, not the wall clock
 export const activeVows = new Map()
 
 // ======================================================
@@ -102,7 +103,7 @@ const VOW_INPUT_WINDOW_MS = 900
 
 export function tryActivateBindingVow(
   fighter,
-  now = (typeof performance !== "undefined" ? performance.now() : 0)
+  now = inputNow()
 ) {
   if (!fighter || activeVows.has(fighter)) return null
   const key = (fighter.rosterKey || fighter.id || "").toLowerCase()

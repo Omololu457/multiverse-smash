@@ -143,8 +143,10 @@ try {
     const e0 = (await p1()).energy;
     // Press direction + Special TOGETHER (staggering would let Up register as a jump before the jump-suppress
     // fix engages → Pillar would misfire as AirCombo). Hold dir, then Special on the very next line.
-    if (dirKey) await page.keyboard.down(dirKey);
-    await page.keyboard.down("l"); await waitFrames(3); await page.keyboard.up("l");
+    // Dispatch dir + Special keydowns in ONE page task so no sim frame can land between them (a loaded headless
+    // browser otherwise lets the Up register alone → jump). Releases go through Playwright as before.
+    await page.evaluate((d) => { for (const key of (d ? [d, "l"] : ["l"])) document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })) }, dirKey);
+    await waitFrames(3); await page.keyboard.up("l");
     for (let i = 0; i < 26; i++) { const av = await record(); if ((av.spriteSheet || "").includes(sheetHint)) sawCast = true; for (const pr of await projs()) if ((pr.name || "").startsWith("yuji")) sawProj = true; await waitFrames(1); }
     if (dirKey) await page.keyboard.up(dirKey);
     const eSpent = e0 - (await p1()).energy;

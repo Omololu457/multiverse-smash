@@ -108,7 +108,7 @@ await prep();
 {
   await tap("s", 1); await tap("d", 1);
   check("QCF detected immediately", await detect("qcf"), "");
-  await page.waitForTimeout(1100);               // > qcf window (700ms) of real wall-clock
+  await page.evaluate(() => window.__harness.state().frame).then(f0 => page.waitForFunction(f => window.__harness.state().frame >= f + 66, f0, { timeout: 60000, polling: 16 }));   // 66 frames ≈ 1100 sim-ms > qcf window (700ms); windows age on the SIM clock (inputClock.js)
   check("QCF no longer detected after window", !(await detect("qcf")), `hist-age>700ms; hist=[${(await motionHist()).join(",")}]`);
 }
 
@@ -142,11 +142,12 @@ await prep();
   const before = await p2(); const en0 = (await p1()).energy;
   await motion(["s", "d", "s", "d", "l"]);                      // ↓→↓→ + Special (rapid, window-safe)
   const histAfter = await motionHist();                        // consume proof — read BEFORE the flurry resolves
-  await waitFrames(60);
-  const dmg = before.health - (await p2()).health;
+  // 2026-09-26 rebuild: ↓→↓→ normalizes to Down+Special = the AUTHORED Uzumaki Barrage choreography
+  // (narutoChoreography.js, NARUTO_BARRAGE_COST 40). Its hits land over the run, so prove the run started.
+  let seq = null; for (let i = 0; i < 30 && !seq; i++) { const c = await page.evaluate(() => window.__harness.narutoChoreo?.()); if (c?.active) seq = c.sequence; else await waitFrames(2); }
   const drop = en0 - (await p1()).energy;
-  check("Uzumaki Barrage dealt ELEVATED damage (> baseline)", dmg > baseline, `Δhp=${dmg.toFixed(0)} vs baseline=${baseline.toFixed(0)}`);
-  check("Uzumaki Barrage paid its elevated cost (~60)", drop >= 55, `Δenergy=${drop.toFixed(0)}`);
+  check("Uzumaki Barrage choreography ran (↓→↓→ + Special)", seq === "Uzumaki Barrage", `seq=${seq} (baseline Rasengan Δhp=${baseline.toFixed(0)})`);
+  check("Uzumaki Barrage paid its cost (40, minus a little regen)", drop >= 30, `Δenergy=${drop.toFixed(0)}`);
   check("motion buffer CONSUMED on cast (no re-trigger)", histAfter.length === 0, `hist=[${histAfter.join(",")}]`);
 }
 
@@ -160,10 +161,11 @@ await prep();
   check("single QCF did NOT fire the elevated barrage (no ~60 cost)", drop < 55, `Δenergy=${drop.toFixed(0)}`);
   await waitFrames(30);
   check("single QCF no longer spawns a clone (D→F removed; use ',')", (await cloneCount()) === 0, `count=${await cloneCount()}`);
-  // and confirm the standardized "," DOES spawn a clone
+  // Naruto was REMOVED from the "," persistent-clone binding on 2026-09-26 (summons.js CLONE_CAPABLE_KEYS → his
+  // clones are the authored choreography), so "," must NOT spawn one for him any more.
   await page.keyboard.press(",");
-  const spawned = await page.waitForFunction(() => window.__harness.p1CloneCount() >= 1, null, { timeout: 6000, polling: 16 }).then(() => true).catch(() => false);
-  check("',' spawns a clone (standardized binding)", spawned, `count=${await cloneCount()}`);
+  await waitFrames(30);
+  check("',' does NOT spawn a persistent clone for Naruto (removed 2026-09-26)", (await cloneCount()) === 0, `count=${await cloneCount()}`);
 }
 
 section("U3. WINDOW EXPIRY — a QCF split across the window does NOT chain into a double-QCF");
@@ -171,7 +173,7 @@ await prep();
 {
   await page.evaluate(() => window.__harness.dispelP1Clones?.());
   await tap("s", 1); await tap("d", 1);                        // first ↓→ …
-  await page.waitForTimeout(1100);                             // … ages out beyond the 1000ms double-QCF window
+  await page.evaluate(() => window.__harness.state().frame).then(f0 => page.waitForFunction(f => window.__harness.state().frame >= f + 66, f0, { timeout: 60000, polling: 16 }));   // … 66 frames ≈ 1100 sim-ms, beyond the 1000ms double-QCF window (sim clock)
   const en0 = (await p1()).energy;
   await tap("s", 1); await tap("d", 1); await tap("l");        // second ↓→ + Special — only THIS pair is fresh
   const drop = en0 - (await p1()).energy;

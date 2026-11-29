@@ -16,7 +16,11 @@ const browser=await chromium.launch({headless:true, args:["--autoplay-policy=no-
 const ctx=await browser.newContext({viewport:{width:1280,height:720}});
 const page=await ctx.newPage();
 const jsErrors=[]; page.on("pageerror",e=>jsErrors.push(String(e)));
-const wf=(n=1)=>page.waitForTimeout(n*16);
+// Frame-based wait (n sim frames), so the run behaves the same on a slow/loaded headless browser as at 60 fps.
+// Falls back to wall time when the frame counter is unavailable (between page loads).
+const wf=async(n=1)=>{ const f0=await page.evaluate(()=>window.__harness?.state?.().frame ?? null).catch(()=>null);
+  if(f0==null) return page.waitForTimeout(n*16);
+  await page.waitForFunction(([a,b])=>(window.__harness?.state?.().frame ?? Infinity)>=a+b,[f0,n],{timeout:20000,polling:8}).catch(()=>{}); };
 const gs=()=>page.evaluate(()=>window.__harness.state().gameState);
 const info=()=>page.evaluate(()=>window.__harness.arcadeInfo());
 const H=(fn,...a)=>page.evaluate(([f,args])=>window.__harness[f](...args),[fn,a]);
@@ -24,7 +28,7 @@ const SL=(fn,...a)=>page.evaluate(([f,args])=>window.__harness.saveLoad[f](...ar
 
 // Win the CURRENT fight — handles the match intro AND the rival-intro interstitial.
 async function playFight(){
-  for(let i=0;i<120;i++){
+  for(let i=0;i<400;i++){   // a best-of-3 with KO beats + round breaks can run ~900 frames
     const g=await gs();
     if(g==="victory") return true;
     if(g==="arcadeRivalIntro"){ await H("arcadeAdvance"); await wf(2); continue; }
@@ -35,7 +39,7 @@ async function playFight(){
   return (await gs())==="victory";
 }
 async function loseFight(){
-  for(let i=0;i<120;i++){
+  for(let i=0;i<400;i++){   // a best-of-3 with KO beats + round breaks can run ~900 frames
     const g=await gs();
     if(g==="victory") return true;
     if(g==="arcadeRivalIntro"){ await H("arcadeAdvance"); await wf(2); continue; }

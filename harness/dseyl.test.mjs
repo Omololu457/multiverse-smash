@@ -39,7 +39,7 @@ try {
   const px = await page.evaluate(() => { const c = document.querySelector('canvas'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, 140).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) n++; return n })
   ok('render: boot → Dseyl vs Syndrome in a live battle, both fighters animating', A.gs === 'battle' && A.a.key === 'dseyl' && A.bKey === 'syndrome' && !!A.a.action && !!A.p2act, JSON.stringify(A))
   ok('render: HUD band drawn (non-empty top strip)', px > 5000, 'lit px ' + px)
-  ok('health = 94 % of Syndrome (1109 vs 1180)', A.a.maxHp === Math.round(A.bMax * 0.94) && A.a.maxHp === 1109, `${A.a.maxHp} vs ${A.bMax}`)
+  ok('health = 94 % of Syndrome', A.a.maxHp === Math.round(A.bMax * 0.94), `${A.a.maxHp} vs ${A.bMax}`)   // ratio only: absolute HP moves with roster rebalances (2026-11-27)
   const sheets = await page.evaluate(() => [...document.querySelectorAll('img')].length)
   out.render = A
 

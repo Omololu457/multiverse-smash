@@ -60,7 +60,7 @@ for (const { key, uni, sheet, shot } of [
   { key: "toji",   uni: "JJK",    sheet: "toji_walk",    shot: "speedtier_toji.png" },   // his dash action = toji_walk_uniform
 ]) {
   await boot(key);
-  const spd = (await P1()).baseSpeed;
+  const spd = Math.max((await P1()).baseSpeed, (await P1()).designSpeed || 0);   // own stat (round reset stamps baseSpeed 84)
   const r = await tapAndCatch();
   ok(spd >= 98 && r.flash > 0, `${key} (${uni}, speed ${spd}) → teleport fires (teleportFlash=${r.flash})`);
   ok(r.sheet && r.sheet.includes(sheet), `${key} renders his OWN dash sprite on the blink (${r.sheet})`);

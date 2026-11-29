@@ -64,7 +64,7 @@ try{
   check("BACKDASH: double-tap away moves AWAY from the foe (Δx<0)", back.dx < -8, `Δx=${Math.round(back.dx)}`);
   check("BACKDASH: still faces the opponent (facing stays +1)", back.facing===1, `facing=${back.facing}`);
   check("BACKDASH: engages the real ground dashTimer", back.sawTimer, `sawTimer=${back.sawTimer}`);
-  check("BACKDASH: reads as a retreat (walk pose, NOT the forward-dash lunge)", back.walkPose && !back.dashPose, `dashPose=${back.dashPose} walkPose=${back.walkPose}`);
+  check("BACKDASH: plays the dash pose (2026-11-21 design: a real, visible back-dash — physics.js BACKDASH)", back.dashPose, `dashPose=${back.dashPose} walkPose=${back.walkPose}`);
   check("BACKDASH: no teleport blink", !back.blinked, `blinked=${back.blinked}`);
 
   await wf(30); // let dash cooldown clear

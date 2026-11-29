@@ -14,7 +14,14 @@ const browser = await chromium.launch({ headless: true, args: ["--autoplay-polic
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const jsErrors = []; page.on("pageerror", e => jsErrors.push(String(e)));
 const P = (fn, ...a) => page.evaluate(fn, ...a);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Frame-based wait: `ms` is converted to sim frames at 60 Hz, so input holds/gaps mean the same thing on a slow
+// (or CPU-loaded) headless browser as at full speed. Falls back to wall time before the harness is up.
+const sleep = async ms => {
+  const n = Math.max(1, Math.round(ms / (1000 / 60)));
+  const f0 = await page.evaluate(() => window.__harness?.state?.().frame ?? null).catch(() => null);
+  if (f0 == null) return new Promise(r => setTimeout(r, ms));
+  await page.waitForFunction(([a, b]) => (window.__harness?.state?.().frame ?? Infinity) >= a + b, [f0, n], { timeout: 20000, polling: 8 }).catch(() => {});
+};
 const boot = async () => { await page.waitForFunction(() => !!window.__harness && !!window.__harness.narutoFeedMotion, null, { timeout: 15000 }); await page.mouse.click(640, 360); await P(() => window.__harness.boot()); };
 const clear = () => P(() => window.__harness.narutoChoreoClear());
 // OLD input: hold a direction + Special (brutality.p1Spec refills energy + fires via the real triggerSpecial)
@@ -52,7 +59,9 @@ try {
   // Directional ULTIMATE (STAGE 5): NEUTRAL = Nine-Tails (Kurama Avatar); DOWN and ↓←↓← (doubleQCB) are kept
   // as ALTERNATES → the same Nine-Tails. Two Thousand Combo moved to the summon→Ultimate swarm slot. Each
   // Kurama fire consumes the cinematic + a long recast, so the two routes are verified across two boots.
-  const kuramaSoon = async () => { for (let i = 0; i < 14; i++) { const k = await P(() => window.__harness.kuramaUltCine()); if (k && k.active) return true; await sleep(45); } return false; };
+  // The Ultimate first plays the NARUTO-STORYBOARD pre-roll (combat frozen ~150 frames), then Kurama — so allow
+  // ~270 frames (90 × 3-frame waits) instead of the pre-storyboard ~45.
+  const kuramaSoon = async () => { for (let i = 0; i < 90; i++) { const k = await P(() => window.__harness.kuramaUltCine()); if (k && k.active) return true; await sleep(45); } return false; };
   console.log("\n── Nine-Tails (Ultimate) — neutral = Kurama; ↓←↓← alternate = same Kurama ──");
   await page.keyboard.press("F3"); await sleep(80);   // infinite resources for the live ultimate press
   // Neutral Ultimate (no motion) = Nine-Tails (Kurama cinematic), NOT the clone choreography.

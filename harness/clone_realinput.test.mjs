@@ -13,7 +13,14 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/jav
 const server = await new Promise(r => { const s = http.createServer((q, res) => { const u = decodeURIComponent(q.url.split("?")[0]); const f = path.join(ROOT, u === "/" ? "/index.html" : u); if (!f.startsWith(ROOT)) { res.writeHead(403).end(); return; } fs.readFile(f, (e, d) => { if (e) { res.writeHead(404).end(); return; } res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); res.end(d); }); }); s.listen(0, "127.0.0.1", () => r(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
 let pass = 0, fail = 0; const check = (n, c, e = "") => { console.log(`${c ? "✓" : "✗"} ${n}${e ? "  — " + e : ""}`); c ? pass++ : fail++; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Frame-based wait: `ms` is converted to sim frames at 60 Hz, so input holds/gaps mean the same thing on a slow
+// (or CPU-loaded) headless browser as at full speed. Falls back to wall time before the harness is up.
+const sleep = async ms => {
+  const n = Math.max(1, Math.round(ms / (1000 / 60)));
+  const f0 = await page.evaluate(() => window.__harness?.state?.().frame ?? null).catch(() => null);
+  if (f0 == null) return new Promise(r => setTimeout(r, ms));
+  await page.waitForFunction(([a, b]) => (window.__harness?.state?.().frame ?? Infinity) >= a + b, [f0, n], { timeout: 20000, polling: 8 }).catch(() => {});
+};
 const browser = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const jsErrors = []; page.on("pageerror", e => jsErrors.push(String(e)));
@@ -25,6 +32,10 @@ const LIGHT = ["sasuke", "obito"];
 async function boot(char) {
   await page.goto(`${base}/index.html?harness=1&p1=${char}&p2=sasuke`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__harness && window.__harness.cloneChoreo, null, { timeout: 15000 });
+  // CLONE FIGHTERS (cloneFighter.js) replaced the authored clone moves for several of these characters; this test
+  // covers the real-input ROUTING into the authored summon→select pipeline, so switch clone fighters off
+  // (clone_fighters.test covers the new free-fighting clones).
+  await page.evaluate(async () => { (await import('./cloneFighter.js')).CF_TEST.off = true });
   await page.mouse.click(640, 360);
   await P(() => window.__harness.boot());
   await sleep(350);

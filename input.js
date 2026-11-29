@@ -9,6 +9,7 @@
  * - endInputFrame() is the single end-of-frame safety net for mouse clicks.
  */
 
+import { inputNow } from "./inputClock.js"   // command-input buffers age on the sim clock, not the wall clock
 import { squadMaskInput } from './spdSquadMask.js'   // S.P.D. Rangers dial swallow (2026-11-23)
 import { PAD_BUTTON, PAD_DPAD, PAD_AXES, PAD_MENU, PAD_GLYPHS } from "./padLayout.js"
 import { stickToNumpad, combineStickDpad, numpadToDirs } from "./padStick.js"
@@ -622,7 +623,7 @@ function _recentCloneSummonMotion(fighter) {
   const h = fighter.motionHistory
   if (!h || h.length < 3) return false
   const last3 = h.slice(-3)
-  const now = (typeof performance !== "undefined" ? performance.now() : Date.now())
+  const now = inputNow()
   if (now - (last3[0].time || 0) > 800) return false
   return last3[0].dir === "D" && last3[1].dir === "D" && last3[2].dir === "U"
 }

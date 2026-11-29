@@ -26,7 +26,7 @@ async function campaign(key) {
     obs.seen.push(...r.seen.map(x => ({ ...x, enc: info.encId })))
     if (info.stepType === 'fight' && info.awaitingBout) {
       obs.encs.add(info.encId)
-      if (info.oppIndex > 0) { const want = Math.max(1, Math.round(info.p1Max * info.carryPct)); if (Math.abs(info.carryPct - 0.7) > 1e-9 || info.p1Health !== want) { obs.carryOk = false; obs.carryBad.push([info.encId, info.oppIndex, info.p1Health, want, info.carryPct]) } }
+      if (info.oppIndex > 0) { const want = Math.max(1, Math.round(info.p1Max * info.carryPct)); if (Math.abs(info.carryPct - 0.7) > 0.005 /* ±0.5%: a regenerating fighter (Nezuko) can tick a few HP between the forced 50% and the KO */ || info.p1Health !== want) { obs.carryOk = false; obs.carryBad.push([info.encId, info.oppIndex, info.p1Health, want, info.carryPct]) } }
       if (info.p2 === key && !obs.mirror) obs.mirror = { p2Skin: info.p2Skin, p1Skin: info.playerSkin, enc: info.encId }
       if (['17', '21', '29'].includes(info.encId) && info.oppIndex === info.oppCount - 1) {   // final opponent → 50% → second map
         await page.evaluate(() => __harness.skipToBattle()); await S('setP2HealthFrac', 0.45); await wait(250)

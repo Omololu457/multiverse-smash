@@ -15,7 +15,7 @@ const b=await chromium.launch({headless:true});const page=await b.newPage({viewp
 const jsErrors=[];page.on("pageerror",e=>jsErrors.push(String(e)));
 const info=()=>page.evaluate(()=>window.__harness.ffaInfo());
 const frame=()=>page.evaluate(()=>window.__harness.state().frame);
-async function wf(n){const s=await frame();try{await page.waitForFunction(([a,x])=>window.__harness.state().frame>=a+x,[s,n],{timeout:12000,polling:8});}catch{}}
+async function wf(n){const s=await frame();try{await page.waitForFunction(([a,x])=>window.__harness.state().frame>=a+x,[s,n],{timeout:12000+n*150,polling:8});}catch{}}   // scale with n: a loaded headless browser can run the sim near 10 fps
 const H=(fi,i)=>fi.fighters[i].health;
 async function start(count,keys,teams,ai){ await page.evaluate(([c,k,t,a])=>window.__harness.ffaStart(c,k,t,a),[count,keys,teams,ai]); await wf(2); }
 async function healAll(){ const fi=await info(); for(let i=0;i<fi.fighters.length;i++) await page.evaluate(i=>window.__harness.ffaDamage(i,-99999),i); await wf(1); }
@@ -45,7 +45,7 @@ try{
   section("AI fights AUTONOMOUSLY — deals damage with no human input");
   await healAll(); await place([2000,2180,2360,2540]);
   const before=await info();
-  await wf(420);   // let the CPUs approach + brawl
+  await wf(900);   // let the CPUs approach + brawl (420 was too short for a second fighter to get hit reliably)
   const after=await info();
   const dmg=after.fighters.map((f,i)=>Math.round(H(before,i)-H(after,i)));
   const totalDmg=dmg.reduce((a,x)=>a+Math.max(0,x),0);

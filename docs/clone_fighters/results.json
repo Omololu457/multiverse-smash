@@ -1,8 +1,425 @@
 {
-  "pass": 9,
+  "pass": 68,
   "fail": 0,
   "errors": [],
   "summary": [
+    {
+      "char": "tobirama",
+      "dir": "N",
+      "set": "Water Clone Assault",
+      "clones": 1,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 162,
+      "frames": 156
+    },
+    {
+      "char": "tobirama",
+      "dir": "F",
+      "set": "Water Clone Severing Rush",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 124,
+      "frames": 115
+    },
+    {
+      "char": "tobirama",
+      "dir": "U",
+      "set": "Water Clone Geyser",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 124,
+      "frames": 129
+    },
+    {
+      "char": "tobirama",
+      "dir": "B",
+      "set": "Water Clone Dragon Gunner",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 120,
+      "frames": 123
+    },
+    {
+      "char": "tobirama",
+      "dir": "D",
+      "set": "Water Clone Guardian",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 131,
+      "frames": 229
+    },
+    {
+      "char": "tobirama",
+      "dir": "SWARM",
+      "set": "Water Clone Pincer",
+      "clones": 2,
+      "hits": 5,
+      "shots": 0,
+      "dmg": 261,
+      "frames": 159
+    },
+    {
+      "char": "hashirama",
+      "dir": "N",
+      "set": "Wood Clone Assault",
+      "clones": 1,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 116,
+      "frames": 174
+    },
+    {
+      "char": "hashirama",
+      "dir": "F",
+      "set": "Wood Clone Mokuton Rush",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 96,
+      "frames": 114
+    },
+    {
+      "char": "hashirama",
+      "dir": "U",
+      "set": "Wood Clone Root Launch",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 88,
+      "frames": 126
+    },
+    {
+      "char": "hashirama",
+      "dir": "B",
+      "set": "Wood Clone Kunai",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 64,
+      "frames": 97
+    },
+    {
+      "char": "hashirama",
+      "dir": "D",
+      "set": "Wood Clone Guard",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 89,
+      "frames": 223
+    },
+    {
+      "char": "hashirama",
+      "dir": "SWARM",
+      "set": "Wood Clone Pincer",
+      "clones": 2,
+      "hits": 5,
+      "shots": 0,
+      "dmg": 193,
+      "frames": 174
+    },
+    {
+      "char": "naruto",
+      "dir": "N",
+      "set": "Shadow Clone Assault",
+      "clones": 1,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 121,
+      "frames": 140
+    },
+    {
+      "char": "naruto",
+      "dir": "F",
+      "set": "Shadow Clone Rasengan Rush",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 99,
+      "frames": 97
+    },
+    {
+      "char": "naruto",
+      "dir": "U",
+      "set": "Shadow Clone Uzumaki Launch",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 90,
+      "frames": 117
+    },
+    {
+      "char": "naruto",
+      "dir": "B",
+      "set": "Shadow Clone Rasengan Volley",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 102,
+      "frames": 126
+    },
+    {
+      "char": "naruto",
+      "dir": "D",
+      "set": "Shadow Clone Guard",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 96,
+      "frames": 218
+    },
+    {
+      "char": "naruto",
+      "dir": "SWARM",
+      "set": "Shadow Clone Swarm",
+      "clones": 3,
+      "hits": 7,
+      "shots": 0,
+      "dmg": 243,
+      "frames": 143
+    },
+    {
+      "char": "naruto_seventh",
+      "dir": "N",
+      "set": "Shadow Clone Assault",
+      "clones": 1,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 125,
+      "frames": 134
+    },
+    {
+      "char": "naruto_seventh",
+      "dir": "F",
+      "set": "Shadow Clone Rasengan Rush",
+      "clones": 1,
+      "hits": 1,
+      "shots": 0,
+      "dmg": 73,
+      "frames": 81
+    },
+    {
+      "char": "naruto_seventh",
+      "dir": "U",
+      "set": "Shadow Clone Launch",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 87,
+      "frames": 103
+    },
+    {
+      "char": "naruto_seventh",
+      "dir": "B",
+      "set": "Shadow Clone Kunai Volley",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 94,
+      "frames": 95
+    },
+    {
+      "char": "naruto_seventh",
+      "dir": "D",
+      "set": "Shadow Clone Guard",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 97,
+      "frames": 224
+    },
+    {
+      "char": "naruto_seventh",
+      "dir": "SWARM",
+      "set": "Shadow Clone Swarm",
+      "clones": 3,
+      "hits": 6,
+      "shots": 0,
+      "dmg": 241,
+      "frames": 138
+    },
+    {
+      "char": "sasuke",
+      "dir": "N",
+      "set": "Shadow Clone Strike",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 98,
+      "frames": 108
+    },
+    {
+      "char": "sasuke",
+      "dir": "F",
+      "set": "Shadow Clone Chidori",
+      "clones": 1,
+      "hits": 1,
+      "shots": 0,
+      "dmg": 78,
+      "frames": 83
+    },
+    {
+      "char": "sasuke",
+      "dir": "U",
+      "set": "Shadow Clone Lion Launch",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 95,
+      "frames": 104
+    },
+    {
+      "char": "sasuke",
+      "dir": "B",
+      "set": "Shadow Clone Shuriken",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 74,
+      "frames": 89
+    },
+    {
+      "char": "sasuke",
+      "dir": "D",
+      "set": "Amenotejikara",
+      "authored": true,
+      "dmg": 31
+    },
+    {
+      "char": "sasuke",
+      "dir": "SWARM",
+      "set": "Shadow Clone Pincer",
+      "clones": 2,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 133,
+      "frames": 111
+    },
+    {
+      "char": "sasuke_adult",
+      "dir": "N",
+      "set": "Shadow Clone Sword Strike",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 93,
+      "frames": 92
+    },
+    {
+      "char": "sasuke_adult",
+      "dir": "F",
+      "set": "Shadow Clone Chidori",
+      "clones": 1,
+      "hits": 1,
+      "shots": 0,
+      "dmg": 72,
+      "frames": 79
+    },
+    {
+      "char": "sasuke_adult",
+      "dir": "U",
+      "set": "Shadow Clone Launch",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 87,
+      "frames": 98
+    },
+    {
+      "char": "sasuke_adult",
+      "dir": "B",
+      "set": "Shadow Clone Katon",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 93,
+      "frames": 95
+    },
+    {
+      "char": "sasuke_adult",
+      "dir": "D",
+      "set": "Shadow Clone Guard",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 96,
+      "frames": 210
+    },
+    {
+      "char": "sasuke_adult",
+      "dir": "SWARM",
+      "set": "Shadow Clone Pincer",
+      "clones": 2,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 160,
+      "frames": 95
+    },
+    {
+      "char": "sasuke_sensei",
+      "dir": "N",
+      "set": "Shadow Clone Raiton Strike",
+      "clones": 1,
+      "hits": 3,
+      "shots": 0,
+      "dmg": 136,
+      "frames": 106
+    },
+    {
+      "char": "sasuke_sensei",
+      "dir": "F",
+      "set": "Shadow Clone Chidori",
+      "clones": 1,
+      "hits": 1,
+      "shots": 0,
+      "dmg": 77,
+      "frames": 78
+    },
+    {
+      "char": "sasuke_sensei",
+      "dir": "U",
+      "set": "Shadow Clone Launch",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 93,
+      "frames": 90
+    },
+    {
+      "char": "sasuke_sensei",
+      "dir": "B",
+      "set": "Shadow Clone Katon",
+      "clones": 1,
+      "hits": 0,
+      "shots": 2,
+      "dmg": 116,
+      "frames": 101
+    },
+    {
+      "char": "sasuke_sensei",
+      "dir": "D",
+      "set": "Shadow Clone Guard",
+      "clones": 1,
+      "hits": 2,
+      "shots": 0,
+      "dmg": 102,
+      "frames": 201
+    },
+    {
+      "char": "sasuke_sensei",
+      "dir": "SWARM",
+      "set": "Shadow Clone Pincer",
+      "clones": 2,
+      "hits": 4,
+      "shots": 0,
+      "dmg": 204,
+      "frames": 108
+    },
     {
       "char": "madara",
       "dir": "N",
@@ -10,7 +427,7 @@
       "clones": 1,
       "hits": 3,
       "shots": 0,
-      "dmg": 51,
+      "dmg": 142,
       "frames": 131
     },
     {
@@ -20,7 +437,7 @@
       "clones": 1,
       "hits": 1,
       "shots": 0,
-      "dmg": 30,
+      "dmg": 82,
       "frames": 78
     },
     {
@@ -30,7 +447,7 @@
       "clones": 1,
       "hits": 2,
       "shots": 0,
-      "dmg": 40,
+      "dmg": 111,
       "frames": 111
     },
     {
@@ -40,7 +457,7 @@
       "clones": 1,
       "hits": 0,
       "shots": 2,
-      "dmg": 42,
+      "dmg": 118,
       "frames": 117
     },
     {
@@ -50,7 +467,7 @@
       "clones": 1,
       "hits": 2,
       "shots": 0,
-      "dmg": 40,
+      "dmg": 111,
       "frames": 214
     },
     {
@@ -60,7 +477,7 @@
       "clones": 3,
       "hits": 6,
       "shots": 0,
-      "dmg": 98,
+      "dmg": 273,
       "frames": 134
     }
   ]

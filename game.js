@@ -1,3 +1,4 @@
+import { inputNow, setInputClockSource } from "./inputClock.js"   // command-input buffers age on the sim clock, not the wall clock
 import { samuraiThemeCard } from './samuraiThemes.js'
 import { SAMURAI_ID, SAMURAI_FORMS, SAMURAI_EXTRA_SHEETS, samuraiStartSkin } from './samuraiData.js'
 import { updateLuffyCommandCombat } from './luffy.js'
@@ -2577,6 +2578,7 @@ const stages = STAGE_DEFS.map(s => ({
 // ------------------------------------------------------------------
 let groundY          = 0
 let globalFrameCount = 0
+setInputClockSource(() => globalFrameCount)   // command-input windows age per sim frame (inputClock.js)
 let gameState        = GAME_STATES.START
 let roundNumber      = 1
 let roundWins        = { p1: 0, p2: 0 }
@@ -5874,6 +5876,7 @@ function createFighter(charKey, char, x, facing, controls, side) {
     health: maxHealth, maxHealth,
     energy: startingEnergy, maxEnergy,
     baseSpeed: speed, baseJump: jump, speed, jump,
+    designSpeed: speed,   // the character's OWN speed stat — survives the round-reset speed stamp (revertGoku → 84) for speed-tier checks
     jumpForce:    -(stats.jumpPower || 32),
     maxJumps:     stats.maxJumps || movement.jumpCount || 1,
     jumpsUsed: 0, jumpCount: 0, jumpHeld: false, juggleCount: 0,
@@ -12431,7 +12434,7 @@ function recordDirectionInput(fighter, key) {
   if (key === c.up)    dir = "U"
   if (key === c.down)  dir = "D"
   if (!dir) return
-  fighter.directionHistory.push({ dir, time: performance.now() })
+  fighter.directionHistory.push({ dir, time: inputNow() })
   if (fighter.directionHistory.length > 16) fighter.directionHistory.shift()
 }
 
@@ -12453,7 +12456,7 @@ function betaHeldDirFromInput(inputState, facing) {
 
 function getRelativeDirectionsFromHistory(fighter, maxAge = COMMAND_INPUT_MAX_AGE) {
   if (!fighter) return []
-  const now    = performance.now()
+  const now    = inputNow()
   const recent = (fighter.directionHistory || []).filter(d => now - d.time <= maxAge)
   return recent.map(d => {
     if (d.dir === "U" || d.dir === "D") return d.dir
@@ -12495,7 +12498,9 @@ function isSpeedTierTeleport(fighter) {
   const key = (fighter?.rosterKey || fighter?.id || "").toLowerCase()
   if (SPEED_TIER_TELEPORT_KEYS.has(key)) return true
   if (fighter?.transformed && fighter.omnitrix?.formState?.speedTier) return true   // READY Omnitrix form opt-in (XLR8: Killua's blink-behind double-tap)
-  return (fighter?.baseSpeed ?? fighter?.speed ?? 0) >= SPEED_TIER_THRESHOLD
+  // designSpeed: the shared round reset (abilities.revertGoku) stamps baseSpeed 84 on every fighter, which silently
+  // dropped every 98+ character (Flash/Minato/Maki/Toji…) out of the speed tier — read their real stat too.
+  return Math.max(fighter?.baseSpeed ?? fighter?.speed ?? 0, fighter?.designSpeed ?? 0) >= SPEED_TIER_THRESHOLD
 }
 
 function teleportBehindTarget(fighter) {
@@ -12593,7 +12598,7 @@ function detectDoubleTapDashTeleport(fighter, key) {
   if (isGs(fighter)) return   // Satoru Gojo (Shinjuku): double-tap toward = teleport, away = long blink, read on the sim clock in gojoShinjukuState.js; gojo_shinjuku-gated
   if (isInv(fighter)) return   // Invincible: double-tap ← / → = ZIP, read on the sim clock in invincibleState.js; invincible-gated
   if (!fighter || fighter.hitstun > 0 || fighter.blockstun > 0) return
-  const now = performance.now()
+  const now = inputNow()   // double-tap window on the SIM clock (inputClock.js), like the motion windows
   const c   = fighter.controls
   const target    = getOpponent(fighter)
   const towardKey = target ? (target.x >= fighter.x ? c.right : c.left) : null
@@ -29386,6 +29391,7 @@ gameLoop()
     grabTeleport:     !!f._grabTeleport,         // pending Kamui opponent-teleport payload (shared combat contract, per-instance)
     grabTimer:        f.grabTimer || 0,          // frames until the grab's pop-up-and-drop throw resolves
     baseSpeed:        f.baseSpeed || f.speed || 0,   // base speed STAT (Toji-speed-tier threshold audit)
+    designSpeed:      f.designSpeed || 0,            // the character's own speed stat (what the speed tier reads)
     drawW:            f._lastDrawW || 0,             // actual RENDERED sprite width  (scale audit — on-screen bbox)
     drawH:            f._lastDrawH || 0,             // actual RENDERED sprite height (scale audit — on-screen bbox)
     dashCooldownMax:  f.dashCooldownMax || 0,        // Stage 4b: per-archetype dash cooldown (speed-tiered)
@@ -29838,7 +29844,7 @@ gameLoop()
       touchAt:   (id, x, y) => touch._test.start(id, x, y),   // raw touch at canvas point (e.g. a D-pad corner)
       touchEnd:  (id) => touch._test.end(id),
       // Live P1 state so a test can confirm touch input produced the same in-game effect as the keyboard.
-      p1state: () => p1 ? { x: Math.round(p1.x), y: Math.round(p1.y), vx: Math.round((p1.vx || 0) * 100) / 100, vy: Math.round((p1.vy || 0) * 100) / 100, facing: p1.facing, attacking: !!p1.attacking, move: p1.currentMove || null, blocking: !!p1.isBlocking, dashTimer: p1.dashTimer || 0, grabbing: !!p1._grabbing || !!p1.isGrabbing, ultHeld: !!p1._ultHeld, dashTapArmed: (p1.rightTapTime || 0) > 0 || (p1.leftTapTime || 0) > 0 } : null,
+      p1state: () => p1 ? { x: Math.round(p1.x), y: Math.round(p1.y), vx: Math.round((p1.vx || 0) * 100) / 100, vy: Math.round((p1.vy || 0) * 100) / 100, facing: p1.facing, attacking: !!p1.attacking, move: p1.currentMove || null, blocking: !!p1.isBlocking, dashTimer: p1.dashTimer || 0, grabbing: !!p1._grabbing || !!p1.isGrabbing, ultHeld: !!p1._ultHeld, dashTapArmed: (p1.rightTapTime || 0) > 0 || (p1.leftTapTime || 0) > 0, energy: p1.energy, castMove: p1._spriteCastMove || null, attackCooldown: p1.attackCooldown || 0 } : null,
       // Raw held keys P1 sees (proves touch set the same `keys[]` the keyboard would).
       p1keys: () => p1 ? replay.encodeInput(readRawControls(p1)) : 0,
     },
@@ -30903,6 +30909,7 @@ gameLoop()
     keys:  () => ({ ...keys }),                      // proves key delivery to input.js
     controls: () => ({ p1: { ...P1_CONTROLS }, p2: { ...P2_CONTROLS } }),   // CONTROLS LAB: live keyboard binds (read-only copy)
     p1:    () => snap(p1),
+    p1Fields: (names = []) => p1 ? Object.fromEntries(names.map(n => [n, p1[n] ?? null])) : null,   // raw fields snap() strips (debug probes)
     p2:    () => snap(p2),
     // Resolved HUD energy-bar label (universe-specific resource name) for each fighter — the SAME
     // resolveEnergyLabel() ui.js draws, read off the REAL fighter (snap omits traits/energyConfig).
@@ -31497,7 +31504,7 @@ gameLoop()
     // Madara Gunbai-reflect test). Mirrors p2ProjectileAtClone's enemy-projectile pattern.
     spawnEnemyBolt:    (opts = {}) => { if (!p1 || !p2) return null; const p = spawnProjectile(p2, "testBolt", { damage: opts.damage ?? 40, speed: 10, lifetime: 90, vx: -10, vy: 0, w: 28, h: 28, hitstun: 12, knockbackX: 5, spawnX: p1.x + (p1.w || 60) + 60, spawnY: p1.y + (p1.h || 100) * 0.4 }, {}); return p ? { name: p.name, vx: p.vx } : null },
     clearSummons:      () => { activeSummons.length = 0 },
-    gaSpawn2: (type = "overwatch", strike = false) => { if (!p1) return -1; const n = performance.now(); p1._gaStrikeMod = !!strike; p1._gaLastSpecialFrame = null; p1._gaSuperActive = true; p1.energy = 100; p1.attacking = false; p1.attackCooldown = 0; p1.hitstun = 0; if (type === "swarm") { p1.directionHistory = [{ dir: "D", time: n - 30 }, { dir: "D", time: n - 10 }]; p1._specialHeldDir = "D" } else if (type === "payload") { p1.directionHistory = [{ dir: "U", time: n - 30 }, { dir: "U", time: n - 10 }]; p1._specialHeldDir = "U" } else { p1.directionHistory = []; p1._specialHeldDir = ({ skyhook: "U", kestrel: "F", aegis: "B", bulwark: "D" }[type]) || null } const ok = triggerSpecial(p1, getAbilityContext()); const d = activeDrones[activeDrones.length - 1]; if (d) { d._ctx = getAbilityContext(); d.target = p2; d._opp = p2 } return ok ? activeDrones.length : -1 },   // non-clearing drone spawn (mode/swarm/payload) for render checks
+    gaSpawn2: (type = "overwatch", strike = false) => { if (!p1) return -1; const n = inputNow(); p1._gaStrikeMod = !!strike; p1._gaLastSpecialFrame = null; p1._gaSuperActive = true; p1.energy = 100; p1.attacking = false; p1.attackCooldown = 0; p1.hitstun = 0; if (type === "swarm") { p1.directionHistory = [{ dir: "D", time: n - 30 }, { dir: "D", time: n - 10 }]; p1._specialHeldDir = "D" } else if (type === "payload") { p1.directionHistory = [{ dir: "U", time: n - 30 }, { dir: "U", time: n - 10 }]; p1._specialHeldDir = "U" } else { p1.directionHistory = []; p1._specialHeldDir = ({ skyhook: "U", kestrel: "F", aegis: "B", bulwark: "D" }[type]) || null } const ok = triggerSpecial(p1, getAbilityContext()); const d = activeDrones[activeDrones.length - 1]; if (d) { d._ctx = getAbilityContext(); d.target = p2; d._opp = p2 } return ok ? activeDrones.length : -1 },   // non-clearing drone spawn (mode/swarm/payload) for render checks
     gaDrones2: () => activeDrones.map(d => ({ type: d.type, mode: d.mode, facing: d.facing, x: Math.round(d.x), y: Math.round(d.y), hp: Math.round(d.hp), dying: !!d.dying })),
     gaDebug: (on = true) => setDroneDebug(on),
     gaTestNet: (who = "p2") => { const f = who === "p2" ? p2 : p1; if (!f) return null; f._gaNetted = 60; let g = false; try { g = _gaForceGround2(f, 72) } catch (_) {} return { netted: f._gaNetted, grounded: g, forceTimer: f._forceGroundTimer || 0 } },

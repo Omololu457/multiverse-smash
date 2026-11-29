@@ -55,7 +55,7 @@ async function sawProjectile(name, timeout = 4000) {
   return page.waitForFunction(n => window.__harness.projectiles().some(p => p.name === n), name, { timeout, polling: 8 }).then(() => true).catch(() => false);
 }
 async function waitGrounded() {
-  await page.waitForFunction(() => { const p = window.__harness.p1(); return p.grounded && Math.abs(p.vy) < 0.5; }, null, { timeout: 8000, polling: 16 }).catch(() => {});
+  await page.waitForFunction(() => { const p = window.__harness.p1(); return p.grounded && Math.abs(p.vy) < 0.5; }, null, { timeout: 40000, polling: 16 }).catch(() => {});   // generous: a loaded headless browser can run near 10 fps
 }
 async function bootAs(p1key) {
   await page.goto(`${base}/index.html?harness=1&p1=${p1key}`, { waitUntil: "load" });
@@ -68,9 +68,9 @@ async function enterSusanoo() {
   await tapKey("u"); await waitFrames(4);   // Stage 1
 }
 async function escalateSusanoo() {
-  await waitFrames(20); await tapKey("u");                        // triggers the Sharingan cinematic
+  await waitFrames(20); await page.waitForFunction(() => { const p = window.__harness.p1(); return !(p.attackCooldown > 0) && !p.attacking; }, null, { timeout: 40000, polling: 16 }).catch(() => {}); await tapKey("u");                        // triggers the Sharingan cinematic
   // Wait for the cinematic to FULLY end (combat frozen until then; Lv2 + attackCooldown apply at resolve).
-  await page.waitForFunction(() => !window.__harness.sasukeCine().active && window.__harness.p1().susanooStage === 2, null, { timeout: 9000, polling: 16 });
+  await page.waitForFunction(() => !window.__harness.sasukeCine().active && window.__harness.p1().susanooStage === 2, null, { timeout: 60000, polling: 16 });   // cinematic runs in sim frames — generous for a loaded headless browser
   await waitFrames(6);
 }
 // qcf = down, forward, then special. Movement keys feed directionHistory (recordDirectionInput).
@@ -107,9 +107,14 @@ try {
   const oppRightOfMe = await page.evaluate(() => { const a = window.__harness.p1(), b = window.__harness.p2(); return (b.x > a.x); });
   // Lv1 grab first — its FX should drift down toward the opponent.
   await waitFrames(20);
+  // …and until the giant is actually READY (cooldown clear, not attacking) — a fixed wait can land mid-recovery.
+  await page.waitForFunction(() => { const p = window.__harness.p1(); return !(p.attackCooldown > 0) && !p.attacking && !(p.hitstun > 0); }, null, { timeout: 40000, polling: 16 }).catch(() => {});
+  // The grab FX lives only 24 frames — capture it the moment it exists (polling) rather than after fixed waits,
+  // which a slow/loaded headless browser can overrun.
+  const fxCapture = page.waitForFunction(() => window.__harness.projectiles().find(p => p.name === "susanooFx") || null, null, { timeout: 8000, polling: 8 })
+    .then(h => h.jsonValue()).catch(() => null);
   await tapKey("l");
-  await waitFrames(2);
-  const grabProj = (await page.evaluate(() => window.__harness.projectiles())).find(p => p.name === "susanooFx");
+  const grabProj = await fxCapture;
   check("Lv1 grab FX aims DOWNWARD (vy>0)", !!grabProj && grabProj.vy > 0, grabProj ? `vy=${grabProj.vy.toFixed(2)} vx=${grabProj.vx.toFixed(2)}` : "no FX");
   check("grab FX aims toward opponent (vx sign matches side)", !!grabProj && (oppRightOfMe ? grabProj.vx > 0 : grabProj.vx < 0), grabProj ? `vx=${grabProj.vx.toFixed(2)} oppRight=${oppRightOfMe}` : "");
   await waitFrames(55);
@@ -153,7 +158,9 @@ try {
   const hpAfter = done.health !== undefined ? await page.evaluate(() => window.__harness.p2().health) : 0;
   check("STRIKE 1 dealt damage (health dropped)", hpMid < hpBefore, `hp ${hpBefore} → ${hpMid}`);
   check("STRIKE 2 dealt a SECOND separate hit (health dropped again)", hpAfter < hpMid, `hp ${hpMid} → ${hpAfter}`);
-  check("total lightning damage < a Susanoo attack (≈88 raw before scale)", (hpBefore - hpAfter) < 120, `dealt ${hpBefore - hpAfter}`);
+  // Sasuke carries the OG roster buff (rosterParity.js sasuke dmg ×2.85, 2026-11-23) on EVERY move, Susanoo included —
+  // so compare against the weakest Susanoo hit (Lv1 grab 120) under the same multiplier.
+  check("total lightning damage < a Susanoo attack (Lv1 grab 120 × OG dmg 2.85)", (hpBefore - hpAfter) < 120 * 2.85, `dealt ${hpBefore - hpAfter}`);
   check("lightning resolves (phase cleared, un-rooted)", !done.lightningPhase && !done.rooted, `lp=${done.lightningPhase} rooted=${done.rooted}`);
 
   // cancel-on-hit during handseals

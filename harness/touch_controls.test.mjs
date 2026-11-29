@@ -118,7 +118,7 @@ try {
   await waitFrames(4);
   const spec = await st();
   await T(() => window.__harness.touch.releaseBtn("special"));
-  check("hold-direction + SPECIAL fires a special while the direction is held", spec.attacking === true && (heldRight & 0b10) !== 0, `move=${spec.move} keys=${heldRight.toString(2)}`);
+  check("hold-direction + SPECIAL fires a special while the direction is held", (spec.attacking === true || spec.attackCooldown > 0) && (heldRight & 0b10) !== 0, `move=${spec.move} cast=${spec.castMove} keys=${heldRight.toString(2)}`);   // Goku specials are cast moves (attackCooldown), not `attacking` normals
   await T(() => window.__harness.touch.joyEnd());
   await waitFrames(20);
 

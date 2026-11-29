@@ -30,7 +30,7 @@ const browser = await chromium.launch({ headless: true, args: ["--disable-backgr
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on("pageerror", e => console.log("  ⚠️ pageerror:", e.message));
 const stateF = () => page.evaluate(() => window.__harness.state());
-async function waitFrames(n) { const s = (await stateF()).frame; await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 20000, polling: 16 }); }
+async function waitFrames(n) { const s = (await stateF()).frame; await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 20000 + n * 150, polling: 16 }); }   // scale with n: a loaded headless browser can run the sim near 10 fps
 
 try {
   await page.goto(`${base}/index.html?harness=1&p1=killua&p2=killua`, { waitUntil: "load" });

@@ -947,8 +947,8 @@ function _resolveAction(fighter, currentAction = "idle") {
 // continuous motion. PURELY COSMETIC — no hitbox/timing/gameplay touched. Gated to ATTACK transitions
 // (the reported combo snap); ordinary locomotion and giants are left exactly as before. Because it just
 // re-draws the real sprite frame with alpha, it is art-style-agnostic (chibi/GBA-rip/hand-drawn alike).
-const XFADE_FRAMES = 4;     // ~67ms @60fps — long enough to read, short enough to stay responsive
-const XFADE_PEAK   = 0.55;  // starting ghost opacity (fades to 0)
+const XFADE_FRAMES = 3;
+const XFADE_PEAK   = 0.32;
 
 // ─────────────────────────────────────────────────────────────────
 // SPRITE HANDLER
@@ -1251,7 +1251,11 @@ export class SpriteHandler {
 
     // TRANSITION AFTER-IMAGE — draw the fading outgoing-attack pose UNDER the new sprite (main pose stays
     // crisp + responsive; the ghost only shows where it isn't occluded → a trail). Self-contained save.
-    if (this._xfade && this._xfade.life > 0) this._drawTransitionGhost(ctx);
+    if (this._xfade) {
+      const visibility = (fighter._fxAlpha ?? 1) * (fighter.rosterKey === 'violet' ? violetAlpha(fighter) : 1);
+      this._drawTransitionGhost(ctx, fighter.x - offsetX, drawY, dstW, dstH, visibility);
+      if (!fighter._animFrozen && --this._xfade.life <= 0) this._xfade = null;
+    }
 
     // IDENTITY-SWAP RECOGNITION TINT (ghostface_exe): a translucent flat-colour silhouette of the borrowed
     // sprite, keyed to which Ghostface skin is driving it, so a mirror-match "whose Sasuke is this?" reads at a
@@ -1333,23 +1337,30 @@ export class SpriteHandler {
       const tones = lvl >= 2 ? 2 : 3;                 // 2-tone (harder) at high tiers, 3-tone at low
       const contrast = 1.35 + lvl * 0.28;             // pre-emphasis so the flat shapes read boldly
       const pc = this._impactPostCanvas || (this._impactPostCanvas = document.createElement("canvas"));
-      if (pc.width !== drawWidth)  pc.width  = drawWidth;
-      if (pc.height !== drawHeight) pc.height = drawHeight;
-      const pctx = pc.getContext("2d", { willReadFrequently: true });
-      pctx.clearRect(0, 0, drawWidth, drawHeight);
-      pctx.imageSmoothingEnabled = false;
-      pctx.drawImage(sheet, sx, sy, drawWidth, drawHeight, 0, 0, drawWidth, drawHeight);
-      const img = pctx.getImageData(0, 0, drawWidth, drawHeight);
-      const d = img.data, step = tones - 1;
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] < 8) continue;                   // preserve the sprite's alpha silhouette
-        let l = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
-        l = (l - 0.5) * contrast + 0.5;               // contrast around mid-grey
-        l = l < 0 ? 0 : l > 1 ? 1 : l;
-        const v = (Math.round(l * step) / step * 255) | 0;   // QUANTIZE to `tones` flat levels
-        d[i] = d[i + 1] = d[i + 2] = v;
+      // Hitstop repeats the same source rectangle. Canvas-backed sheets can change in place.
+      const src = typeof HTMLImageElement !== "undefined" && sheet instanceof HTMLImageElement && sheet.currentSrc;
+      const cached = this._impactPostFrame;
+      if (!src || cached?.sheet !== sheet || cached.src !== src || cached.x !== sx || cached.y !== sy ||
+          pc.width !== drawWidth || pc.height !== drawHeight || cached.level !== lvl) {
+        if (pc.width !== drawWidth)  pc.width  = drawWidth;
+        if (pc.height !== drawHeight) pc.height = drawHeight;
+        const pctx = pc.getContext("2d", { willReadFrequently: true });
+        pctx.clearRect(0, 0, drawWidth, drawHeight);
+        pctx.imageSmoothingEnabled = false;
+        pctx.drawImage(sheet, sx, sy, drawWidth, drawHeight, 0, 0, drawWidth, drawHeight);
+        const img = pctx.getImageData(0, 0, drawWidth, drawHeight);
+        const d = img.data, step = tones - 1;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 8) continue;                   // preserve the sprite's alpha silhouette
+          let l = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
+          l = (l - 0.5) * contrast + 0.5;               // contrast around mid-grey
+          l = l < 0 ? 0 : l > 1 ? 1 : l;
+          const v = (Math.round(l * step) / step * 255) | 0;   // QUANTIZE to `tones` flat levels
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        pctx.putImageData(img, 0, 0);
+        this._impactPostFrame = src ? { sheet, src, x: sx, y: sy, level: lvl } : null;
       }
-      pctx.putImageData(img, 0, 0);
       impactPostCanvas = pc;
       fighter._lastSpriteFilter = "posterize" + tones + "tone";   // honest diagnostic (the ctx.filter charcoal is now the fallback)
     }
@@ -1455,8 +1466,6 @@ export class SpriteHandler {
     // holding its animation on those same frames makes the slowed frame-rate read on the sprite too.
     if ((fighter.hitstop || 0) <= 0 && !fighter._animFrozen && !fighter.domainFrozen && !fighter._timeSlowFlag) {
       this.updateFrames(frameData, fighter);
-      // Fade the transition ghost only on LIVE frames (holds it through hitstop/freeze like the animation).
-      if (this._xfade) { if (--this._xfade.life <= 0) this._xfade = null; }
     }
 
     // Spawn event support
@@ -1467,14 +1476,18 @@ export class SpriteHandler {
   // the exact drawImage of the frame it was captured from — same sheet/source-rect/scale/facing/tint — at
   // its ORIGINAL world X, with alpha decaying over XFADE_FRAMES. Self-contained save/restore so it never
   // perturbs the main sprite draw. Purely cosmetic.
-  _drawTransitionGhost(ctx) {
+  _drawTransitionGhost(ctx, x, y, w, h, visibility) {
     const g = this._xfade;
     if (!g || g.life <= 0 || !_sheetReady(g.sheet)) return;
-    const alpha = XFADE_PEAK * (g.life / g.max);
+    const oldX = g.fx - g.offsetX;
+    const overlapW = Math.max(0, Math.min(x + w, oldX + g.dstW) - Math.max(x, oldX));
+    const overlapH = Math.max(0, Math.min(y + h, g.drawY + g.dstH) - Math.max(y, g.drawY));
+    if (overlapW * overlapH >= 0.65 * Math.min(w * h, g.dstW * g.dstH)) return;
+    const alpha = XFADE_PEAK * (g.life / g.max) * visibility;
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha *= alpha;
     if (g.filter && g.filter !== "none") ctx.filter = g.filter;
     if (g.facing === -1) {
       ctx.scale(-1, 1);

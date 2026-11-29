@@ -259,7 +259,8 @@ import {
   inputSettings, getFighterInput, peekFighterInput, beginInputFrame, updateDebugInputToggles, getDebugInputState,
   recordInputFrame, recordInputSequence, getInputHistory, endInputFrame,
   clearInputBuffers, PS5_MAP, STICK_DEADZONE, padDirections, getPadNumpad, jumpOnUp, setJumpOnUp, toggleJumpOnUp, inputCallCount, getConnectedPadCount, getPlayerGamepad,
-  readRawControls, readRawControlsUnmasked, writeRawControls, pollMenuGamepad, padGlyphs, getPadType
+  readRawControls, readRawControlsUnmasked, writeRawControls, readReplayControls, writeReplayControls, releaseFFAPadAssignments,
+  pollMenuGamepad, padGlyphs, getPadType
 } from "./input.js"
 import * as replay from "./replay.js"   // Stage 11B: input recording (replay foundation)
 import * as netMatch from "./net/netMatch.js"   // LAN multiplayer (Stage 2): OPT-IN remote input. Inert (isActive()=false) unless a LAN match is explicitly begun → standalone is byte-identical.
@@ -4835,6 +4836,11 @@ function updateFFACombat(fighter, others, opts) {
   const inputState = getFighterInput(fighter)
   const vKeys      = mapInputToVirtualKeys(inputState, fighter.controls)
   let ctrlState  = buildNormalControlState(fighter, vKeys)
+  if (isTransformDevice(fighter) && !fighter.isCharging && !fighter.hitstop && !fighter._attackInputLock &&
+      !fighter.omnitrix?.startup && inputState.special) {
+    fighter._specialHeldDir = betaHeldDirFromInput(inputState, fighter.facing)
+    if (triggerSpecial(fighter, getFFATransformContext(fighter))) ctrlState = {}
+  }
   if (fighter._squad?.id === SAMURAI_ID && !fighter.isCharging) {
     const context = { ...getAbilityContext(), getOpponent: () => nearest, samuraiArena: true }
     const acted = (inputState.ultimate && !fighter._kotoMirror && triggerUltimate(fighter, context)) ||
@@ -4958,7 +4964,11 @@ function setupFFAFighters(count, charKeys, teams, aiSlots = []) {
     const aiDiff   = aiSlots[slot] || null
     const controls = aiDiff ? makeAIControls(slot) : (ffaState.net ? makeNetControls(slot) : FFA_CONTROLS[slot])   // online: driven only by the agreed lockstep masks
     const f = createFighter(key, char, x, x < ww / 2 ? 1 : -1, controls, FFA_SIDES[slot])
+    // FFA has no alien picker. Do not inherit an earlier 1v1's loadout or experimental setting.
+    f.benExperimental = false
+    f.selectedAliens = null
     applySkin(f, (ffaState.net && ffaState.net.skins[slot]) || "default")
+    setupTransformDevice(f, f.skinId)
     f.ffaSlot = slot
     f.eliminated = false
     if (aiDiff) {
@@ -4996,6 +5006,7 @@ function startFFAMatch() {
     bdSetSeed(ffaState.net.seed); bdReset()
   }
   ffaState.fighters = setupFFAFighters(ffaState.playerCount, ffaState.charKeys, ffaState.teams, ffaState.aiSlots)
+  preloadMatch(ffaState.fighters.map(f => ({ key: f.rosterKey, skin: f.skinId })), true)
   clearAbilityState(); clearEffects(); clearDomains(); clearCubeTraps(); clearObitoDimensions()
   hitSparks.length = 0; damageNumbers.length = 0; activeDomains.length = 0
   if (typeof clearInputBuffers === "function") clearInputBuffers(ffaState.fighters)
@@ -5011,6 +5022,7 @@ function startFFAMatch() {
 // read the injected masks instead of live device state. 1v1 battle loop + the online FFA loop.
 function _markRemoteInput(f) {
   if (!f) return
+  if (f._replayRaw && !replay.isPlayback()) delete f._replayRaw
   if (isKrybot(f)) f._krybotRemoteInput = replay.isPlayback() || netMatch.isActive()
   if (isSpdBlue(f)) f._spdBlueRemoteInput = replay.isPlayback() || netMatch.isActive()
   if (isSpdGreen(f)) f._spdGreenRemoteInput = replay.isPlayback() || netMatch.isActive()
@@ -5056,6 +5068,12 @@ function updateFFABattle() {
   }
 
   if (countdown > 0) {
+    // Keep the final countdown beat while assets decode locally. Online loading can
+    // differ by peer, so only the existing fixed countdown gates lockstep there.
+    if (countdown === 1 && !ffaState.net && !_preloadReady && --_preloadGraceFrames > 0) {
+      camera.updateMulti(ffaAliveFighters(), canvas)
+      return
+    }
     if (countdown === 1) sound.play?.(SFX.UI_MATCH_START)
     countdown = Math.max(0, countdown - 1)
     camera.updateMulti(ffaAliveFighters(), canvas)
@@ -5091,10 +5109,7 @@ function updateFFABattle() {
   }
 
   const live2 = ffaAliveFighters()
-  // PHYSICS: pairwise body collision over EVERY pair (up to 6 at 4 players).
-  for (let i = 0; i < live2.length; i++)
-    for (let j = i + 1; j < live2.length; j++)
-      physics.resolvePlayerCollision(live2[i], live2[j])
+  physics.resolveGroupCollisions(live2)
 
   updateFFAFacing(live2)
   updateFFAEffects(live2)
@@ -5103,6 +5118,7 @@ function updateFFABattle() {
 
   // PROJECTILES: hit any non-owner fighter.
   updateCombatProjectiles(activeProjectiles, getStageWorldWidth(), live2)
+  updatePendingSpawns()
   resolveProjectileHitsMulti(activeProjectiles, live2, hitSparks, damageNumbers)
   revealClonesHitByProjectiles(activeProjectiles)   // decoy: projectile→clone poof (multi/FFA path)
 
@@ -5473,6 +5489,11 @@ function drawStageHazards(ctx) {
 function refreshStageMetrics() { groundY = canvas.height - getStageFloorHeight() - getStageGroundOffset() }
 function getOpponent(f)        { return f === p1 ? p2 : p1 }
 
+function getFFATransformContext(fighter) {
+  const target = f => ffaNearest(f, ffaState.fighters)
+  return { ...getAbilityContext(), p1: fighter, p2: target(fighter), getOpponent: target }
+}
+
 function getAbilityContext() {
   return {
     p1, p2, getOpponent, camera, activeDomains,
@@ -5765,7 +5786,7 @@ function isPvP() { return matchConfig.mode === "pvp" }
 // ------------------------------------------------------------------
 function mapInputToVirtualKeys(inputState, controls) {
   if (!inputState) return {}
-  const v = {}
+  const v = { _jumpDown: inputState._jumpDown }
   if (inputState.left)    v[controls.left]    = true
   if (inputState.right)   v[controls.right]   = true
   // Up+Special (simultaneous) suppresses the jump so a grounded Up-direction special (Yuji's Cursed-Energy
@@ -5788,6 +5809,12 @@ function mapInputToVirtualKeys(inputState, controls) {
 // ------------------------------------------------------------------
 // FIGHTER FACTORY
 // ------------------------------------------------------------------
+function setupTransformDevice(fighter, skinId) {
+  if (!isTransformDevice(fighter)) return
+  applyBen10VariantStats(fighter, skinId)
+  setupBen10(fighter, fighter.selectedAliens || undefined)
+}
+
 // MK-feel Stage 4b: dash FREQUENCY as a clean function of the speed archetype. The spec's premise
 // ("dash fields are defaulted for everyone") was wrong — every character hand-set dashSpeed/
 // dashDuration/dashCooldownMax, but the COOLDOWNS were inconsistent with speed (e.g. Minato spd 98
@@ -5989,9 +6016,8 @@ function resetRound() {
   // BEN 10 (Phase 2): the three variants (Alien Force / Classic / Prime) carry their own base stats —
   // apply AFTER applySkin (which re-reads char/skin spriteScale) so the variant's health pool + move
   // speed + jump land on top. No-op for every non-ben10/albedo fighter.
-  applyBen10VariantStats(p1, matchConfig.p1Skin)
-  applyBen10VariantStats(p2, matchConfig.p2Skin)
-  for (const f of [p1, p2]) if (isTransformDevice(f)) setupBen10(f, f.selectedAliens || undefined)
+  setupTransformDevice(p1, matchConfig.p1Skin)
+  setupTransformDevice(p2, matchConfig.p2Skin)
   // Shisui (Trinity) — INTRO: the Loyalist arrives with a Mangekyō flash + a banter line above the head.
   for (const f of [p1, p2]) {
     if (f && (f.rosterKey || "").toLowerCase() === "shisui_trinity") {
@@ -6161,8 +6187,8 @@ function resetRound() {
   clearAIControlKeys(p2)
 
   endDomainCinematic()   // guarantee camera limits restore even if a domain was mid-cinematic
-  if (typeof camera.reset  === "function") camera.reset()
   updateCameraBounds()
+  if (typeof camera.reset === "function") camera.reset()
   if (p1 && p2 && typeof camera.update === "function") camera.update(p1, p2, canvas)
 }
 
@@ -6782,6 +6808,7 @@ let _preloadProgress = { done: 0, total: 0 }
 let _preloadPromise  = Promise.resolve({ failures: [] })
 const PRELOAD_GRACE_FRAMES = 180            // intro frames to wait on preload before FAIL-OPEN (never hang)
 let _preloadGraceFrames = 0
+let _preloadId = 0
 
 // Collect the distinct .sheet paths one fighter can render: the character's own animationData merged
 // with the active skin's per-action overrides (the renderer reads the merged set via _skinAnim, so a
@@ -6800,32 +6827,41 @@ function collectFighterSheets(rosterKey, skinId) {
   return [...paths]
 }
 
-function preloadMatch(cfg) {
+function preloadMatch(selections, allForms = false) {
+  const preloadId = ++_preloadId
   _preloadReady    = false
   _preloadGraceFrames = PRELOAD_GRACE_FRAMES   // reset the fail-open budget for this match
   _preloadFailures = []
   _preloadProgress = { done: 0, total: 0 }
-  const bump = () => { _preloadProgress.done++; try { window.__setLoadProgress?.(_preloadProgress.done, _preloadProgress.total) } catch (_) {} }
-
-  // One combined, deduped list (both fighters' body+skin sheets + both fighters' FX) through ONE bounded
-  // pool — so the concurrency cap is global, not multiplied across separate preloadFighter/FX calls.
-  const paths = new Set()
-  if (cfg.p1CharKey) for (const p of collectFighterSheets(cfg.p1CharKey, cfg.p1Skin)) paths.add(p)
-  if (cfg.p2CharKey) for (const p of collectFighterSheets(cfg.p2CharKey, cfg.p2Skin)) paths.add(p)
-  if ([cfg.p1CharKey, cfg.p2CharKey, ...(cfg.extraCharKeys || [])].includes(SAMURAI_ID)) {
-    for (const key of characters[SAMURAI_ID].squadForms) {
-      for (const path of collectFighterSheets(key, null)) paths.add(path)
-    }
-    for (const path of SAMURAI_EXTRA_SHEETS) paths.add(path)
+  const bump = () => {
+    if (preloadId !== _preloadId) return
+    _preloadProgress.done++
+    try { window.__setLoadProgress?.(_preloadProgress.done, _preloadProgress.total) } catch (_) {}
   }
-  for (const p of fxSheetsForFighters(cfg.p1CharKey, cfg.p2CharKey)) paths.add(p)
 
-  const jobs = [preloadSheets([...paths], bump)]
+  // One bounded pool handles all selected body, skin and FX sheets.
+  const paths = new Set()
+  const keys = new Set()
+  for (const { key, skin } of selections) {
+    if (!key) continue
+    keys.add(key)
+    for (const path of collectFighterSheets(key, skin)) paths.add(path)
+    if (key === SAMURAI_ID) for (const path of SAMURAI_EXTRA_SHEETS) paths.add(path)
+    if (allForms || key === SAMURAI_ID) {
+      const char = characters[key]
+      for (const form of char?.squadForms || char?.duoForms || []) {
+        keys.add(form)
+        for (const path of collectFighterSheets(form, null)) paths.add(path)
+      }
+    }
+  }
+  if (allForms) for (const key of keys) loadSpriteSheets(key)
+  for (const p of fxSheetsForFighters(...keys)) paths.add(p)
 
-  _preloadPromise = Promise.all(jobs).then(results => {
-    _preloadProgress.total = results.reduce((n, r) => n + (r?.total || 0), 0)
-    _preloadProgress.done  = _preloadProgress.total
-    _preloadFailures = results.flatMap(r => r?.failures || [])
+  _preloadPromise = preloadSheets([...paths], bump).then(({ total, failures }) => {
+    if (preloadId !== _preloadId) return
+    _preloadProgress = { done: total, total }
+    _preloadFailures = failures
     _preloadReady = true
     // Report failures LOUDLY by filename at match start — a 404 or decode error here is otherwise
     // invisible until the offending move draws a fallback mid-fight (see AUDIO_INVENTORY phantom refs).
@@ -6835,7 +6871,11 @@ function preloadMatch(cfg) {
     }
     try { window.__setLoadProgress?.(_preloadProgress.done, _preloadProgress.total) } catch (_) {}
     return { failures: _preloadFailures, progress: { ..._preloadProgress } }
-  }).catch(() => { _preloadReady = true; return { failures: _preloadFailures } })  // never wedge the intro
+  }).catch(() => {
+    if (preloadId !== _preloadId) return
+    _preloadReady = true
+    return { failures: _preloadFailures }
+  })  // never wedge the intro
 
   return _preloadPromise
 }
@@ -6854,6 +6894,8 @@ function beginReplayPlayback(rep) {
   matchConfig.p1Aliens = rep.p1Aliens || null; matchConfig.p2Aliens = rep.p2Aliens || null
   matchConfig.p1Skin = rep.p1Skin || "default"
   matchConfig.p2Skin = rep.p2Skin || "default"
+  const recordedStage = stages.find(stage => stage.name === rep.stage)
+  if (recordedStage) matchConfig.selectedStage = recordedStage
   if (rep.mode) matchConfig.mode = rep.mode
   _storyAbort()   // MSV1-STORY: a replay never drives the story run; a story relay bout re-applies its recorded health carry
   if (rep.mode === "story" && Number.isFinite(rep.storyCarry)) { storyState.carryPct = rep.storyCarry; storyState._applyCarry = true }
@@ -6932,6 +6974,7 @@ function saveLastReplay() {
 }
 
 function startMatch() {
+  releaseFFAPadAssignments()
   NET_LOCAL_INPUT_REF._dashTap = false
   NET_LOCAL_INPUT_REF.leftTapTime = NET_LOCAL_INPUT_REF.rightTapTime = 0
   sound.stopAllSfx?.({ includePersistent: true })   // new match → no cue from a prior match/menu bleeds in
@@ -6979,7 +7022,10 @@ function startMatch() {
   for (const _k of squadPreloadKeys(matchConfig)) { preloadCharacterSprites?.(_k); loadSpriteSheets(_k) }   // S.P.D. Rangers: all five Rangers' sheets   // MSV1-MERGE: both forms' sheets
   // Full decode-and-gate preload: body sheets (both fighters + skins) AND spawned FX. This Promise is
   // what gates the INTRO→BATTLE hop so no move first-use-faults to the _FALLBACK box mid-fight.
-  preloadMatch(matchConfig)
+  preloadMatch([
+    { key: matchConfig.p1CharKey, skin: matchConfig.p1Skin },
+    { key: matchConfig.p2CharKey, skin: matchConfig.p2Skin },
+  ])
 
   resetRound()
 
@@ -13029,7 +13075,7 @@ function updateMovementInput(fighter) {
     fighter.isBlocking = false; fighter.isCharging = false
     // No steering/jump/guard during committed attacks. Shared physics still
     // integrates velocity and bounds; the character timeline owns that velocity.
-    physics.moveFighter(fighter, {}, fighter.controls)
+    physics.moveFighter(fighter, { _jumpDown: inputState._jumpDown }, fighter.controls)
     return
   }
 
@@ -21800,7 +21846,9 @@ function updateFighterState(fighter) {
         spawnX: updated.x + updated.w / 2, spawnY: updated.y + updated.h / 2,
         visualOnly: true, lifetime: 20, sheet: a.sheet, spriteFrames: a.frames,
         spriteW: a.w, spriteH: a.h, spriteSpeed: 2, spriteScale: 1.5 }, {})
-    } tickBenAlienForm(updated, readRawControls(updated) || {}, getAbilityContext())   // READY-form tick (no-op unless one defines it)
+    }
+    const context = gameState === GAME_STATES.FFA_BATTLE ? getFFATransformContext(updated) : getAbilityContext()
+    tickBenAlienForm(updated, readRawControls(updated) || {}, context)   // READY-form tick (no-op unless one defines it)
     if (updated._benSfx) { ben10Sfx(updated, updated._benSfx); updated._benSfx = null } }
   else if (!isOmniManFlying(updated)) regenEnergy(updated)   // Omni-Man: no passive regen WHILE flying, or the flight drain would never deplete the shared pool (he regens normally on the ground)
   if (updated._meterDrain && !updated.infiniteEnergy && (updated.maxEnergy || 0) > 0) updated.energy = Math.max(0, (updated.energy || 0) - 0.5)   // Stage 24A "Meter Drain" modifier
@@ -22648,8 +22696,10 @@ function updateBattle() {
 
   academyTick()        // CHARACTER ACADEMY drill timing + READ-ONLY success detection (no-op unless academySession)
   updateCPUInput()
-  updateGamepadEdges(p1)   // controller players: feed motion history + double-tap + L2 tap-toggle
-  updateGamepadEdges(p2)
+  if (!replay.isPlayback()) {
+    updateGamepadEdges(p1)   // controller players: feed motion history + double-tap + L2 tap-toggle
+    updateGamepadEdges(p2)
+  }
 
   // Stage 11B/11C: replay input at the SAME per-frame point (after AI + gamepad wrote `keys`, before
   // combat consumes them). PLAYBACK overwrites keys from the recorded masks; otherwise RECORD the raw
@@ -22678,10 +22728,10 @@ function updateBattle() {
     netMatch.prune(_replayFrame - 120)   // keep the input buffers bounded on a long match
   } else if (replay.isPlayback()) {
     const m = replay.playbackMaskAt(_replayFrame)
-    if (m) { writeRawControls(p1, replay.decodeInput(m.p1)); writeRawControls(p2, replay.decodeInput(m.p2)) }
+    if (m) { writeReplayControls(p1, replay.decodeRecordedInput(m.p1)); writeReplayControls(p2, replay.decodeRecordedInput(m.p2)) }
     if (_replayFrame % replay.HASH_INTERVAL === 0) replay.playbackCheckState(_replayFrame, _replaySnap(p1), _replaySnap(p2))
   } else if (replay.isRecording()) {
-    replay.recordInputs(_replayFrame, replay.encodeInput(readRawControls(p1)), replay.encodeInput(readRawControls(p2)))
+    replay.recordInputs(_replayFrame, replay.encodeRecordedInput(readReplayControls(p1)), replay.encodeRecordedInput(readReplayControls(p2)))
     if (_replayFrame % replay.HASH_INTERVAL === 0) replay.recordState(_replayFrame, _replaySnap(p1), _replaySnap(p2))
   }
   // RICK PRIME rewind buffer: sample full match state every REWIND_SAMPLE_INTERVAL frames, but ONLY when no
@@ -29680,7 +29730,7 @@ gameLoop()
       rawMask:    (who = "p1") => replay.encodeInput(readRawControls(who === "p2" ? p2 : p1)),
       rawInput:   (who = "p1") => readRawControls(who === "p2" ? p2 : p1),
       encode:     (raw) => replay.encodeInput(raw),
-      decode:     (mask) => replay.decodeInput(mask),
+      decode:     (mask) => replay.decodeRecordedInput(mask),
       balanceStamp: () => replay.BALANCE_STAMP,
       // ── 11C playback ──
       stopAndGet:    () => replay.finishRecording(),       // finalize the in-progress recording → replay obj
@@ -32113,17 +32163,17 @@ gameLoop()
     // teams: optional per-slot "A"/"B" array → team mode; omit/[] → pure FFA.
     // aiSlots: optional per-slot difficulty ("easy"/"adaptive"/"impossible") or null=human →
     // AI-fills those slots (default omitted → all human, so existing FFA/team tests are unaffected).
-    ffaStart: (count = 3, charKeys = ["gojo", "sukuna", "naruto", "yuji"], teams = [], aiSlots = []) => {
+    ffaStart: (count = 3, charKeys = ["gojo", "sukuna", "naruto", "yuji"], teams = [], aiSlots = [], skipCountdown = true) => {
       ffaState.playerCount = Math.min(FFA_MAX_PLAYERS, Math.max(2, count))
       ffaState.charKeys = charKeys.slice(0, ffaState.playerCount)
       ffaState.teams = (teams || []).slice(0, ffaState.playerCount)
       ffaState.aiSlots = (aiSlots || []).slice(0, ffaState.playerCount)
       startFFAMatch()
-      countdown = 0   // skip the pre-fight countdown for tests
+      if (skipCountdown) countdown = 0
     },
     ffaInfo: () => ({
       active: ffaState.active, over: ffaState.over, mode: matchConfig.mode, gameState,
-      stage: matchConfig.selectedStage?.name, stageWidth: getStageWorldWidth(),
+      stage: matchConfig.selectedStage?.name, stageWidth: getStageWorldWidth(), countdown,
       teamMode: ffaState.teamMode, winnerTeam: ffaState.winnerTeam,
       winnerSlot: ffaState.winner ? (ffaState.winner.ffaSlot ?? null) : null,
       alive: ffaAliveFighters().length,
@@ -32131,6 +32181,7 @@ gameLoop()
       camZoom: camera.zoom,
       fighters: ffaState.fighters.map(f => f && ({
         slot: f.ffaSlot, key: f.rosterKey, skinId: f.skinId || null, playerNumber: f.playerNumber, team: f.team || null,
+        activeAlien: f.activeAlien || null,
         x: Math.round(f.x), y: Math.round(f.y), health: Math.round(f.health), maxHealth: f.maxHealth,
         eliminated: !!f.eliminated, facing: f.facing, attacking: !!f.attacking,
         isAI: !!f._aiControlled, aiDifficulty: f.aiDifficulty || null, aiTarget: f._aiTargetSlot ?? null

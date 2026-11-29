@@ -243,6 +243,7 @@ export function applyHitstopForHit(attacker, defender, atk) {
 // asserted by hitstop.test.mjs §5). Keyed by the same tier the clean hit would use.
 export function getBlockHitstopFrames(atk) {
   if (_hitstopStyle !== "scaled" || !atk) return 0
+  if (atk.saitamaFlurry) return 2
   const B = HITSTOP_BLOCK_SCALED
   if (atk.isUltimate) return B.ultimate
   if (atk.isSpecial)  return B.special
@@ -597,6 +598,7 @@ export function getComboHitstunScale(fighter) { return _comboScale(fighter, COMB
 export function getHitstopFrames(atk, owner) {
   const T = _hsTable()
   if (!atk) return T.default
+  if (atk.saitamaFlurry) return 2
   if (atk.dp && atk.dp.hitstop != null) return atk.dp.hitstop   // Dash Parr multi-hit specials: light freeze between punches (dp exists only on dash_parr attacks)
   // FEEL PASS (Phase 1): a sparse per-move override wins over the tier (Scaled only; Classic is the
   // byte-exact snapshot and ignores overrides). "skip" → 0 (a cinematic owns this move's impact).

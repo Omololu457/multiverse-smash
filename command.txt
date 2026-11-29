@@ -1,380 +1,149 @@
-========================================================================
-MULTIVERSE SMASH — MAPS AND CHARACTERS
-========================================================================
-Inventory from the current game files. Brackets contain the internal fighter
-key so versions with similar names can be looked up in the code.
-
-MAPS (35)
----------
-
-- Jujutsu High Courtyard (Jujutsu Kaisen) — A hilltop school courtyard at dusk, with a tiled
-    fighting floor, temple rooftops and spectators from Jujutsu High.
-
-- Shibuya Incident (Jujutsu Kaisen) — A night market street under a cursed dome, with city
-    towers, neon signs and escalating destruction in the background.
-
-- Hidden Leaf Village (Naruto) — A sandy platform on a floating piece of Konoha, with village
-    rooftops and the Hokage Monument behind it.
-
-- Sunagakure (Naruto) — A sandstone plaza with domed homes, the Kazekage's building and sheer
-    desert cliffs. A sandstorm brings Shukaku into view.
-
-- Forest of Death (Naruto) — A fight under the roots of a giant tree, surrounded by dense
-    forest, snakes and the Chūnin Exam tower in the distance.
-
-- Valley of the End (Naruto) — A wet riverbank beneath the waterfall and the two colossal
-    statues of Hashirama and Madara.
-
-- Planet Namek (Dragon Ball) — Namek's alien terrain under Frieza's invasion, with his ship
-    overhead, soldiers, explosions and fleeing villagers.
-
-- World Tournament Arena (Dragon Ball) — The white-tiled outdoor tournament ring, with an
-    entrance hall, banners, packed stands and an announcer.
-
-- Infinity Castle (Demon Slayer) — A lantern-lit wooden platform inside the demons' sprawling
-    castle, with rooms floating at different depths.
-
-- Asakusa (Demon Slayer) — A Taishō-era Tokyo shopping street at night, with lanterns, shop
-    signs, townspeople and the Ryōunkaku tower.
-
-- Mugen Train (Demon Slayer) — A nighttime rail yard beside lit maroon carriages. Demons and
-    Demon Slayers clash on the roofs and track bed.
-
-- Citadel of Ricks (Rick and Morty) — A space-station hall with a portal-fluid reactor, opening
-    portals and huge windows overlooking the Citadel and passing spacecraft.
-
-- Bellwood (Ben 10) — A neighborhood main street with Mr. Smoothy, pigeons and onlookers. The
-    fight draws a crowd, car alarms and police.
-
-- Null Void (Ben 10) — A prison dimension full of drifting rock islands, glowing mist, scattered
-    wreckage and a rift that pulls debris inward.
-
-- Soul Society (Bleach) — A Seireitei courtyard framed by white walls, slate roofs and cherry
-    blossoms, with Soul Reapers watching from the edges.
-
-- Woodsboro (Scream / Horror) — A suburban street after dark. Phones ring, porch lights flicker,
-    masked figures appear and police lights wash over the houses.
-
-- Yorknew City (Hunter × Hunter) — The auction-week market district, with a tram, vendor stalls,
-    rooftop Phantom Troupe figures and searchlights around the auction tower.
-
-- Heaven's Arena (Hunter × Hunter) — A raised stone ring high above the clouds, with tall
-    windows, tiered seats, banners and a scoreboard.
-
-- Viltrumite Warzone (Invincible) — Scorched ruins beneath a red sky. Viltrumites fight overhead
-    and a giant warrior statue overlooks the battlefield.
-
-- Angel Grove (Power Rangers) — A wrecked downtown street where civilians flee, Rangers fight
-    Krybots and Megazords battle giant monsters in the distance.
-
-- Command Center (Power Rangers) — The open desert outside Angel Grove, with the Rangers'
-    hilltop headquarters, teleport effects and Putty attacks in the background.
-
-- PK Academy (The Disastrous Life of Saiki K.) — A bright schoolyard with cherry blossoms and
-    students. A meteor appears late in the fight and Saiki stops it at the KO.
-
-- Analysis Nexus (Original) — A dark teal data-grid arena with a luminous central core, orbiting
-    rings and holographic readouts that react to the fight.
-
-- The Originals (Original) — Rifts cycle between Omololu's multiverse lab, Dseyl's
-    floating-island sky and Enoch's glacier-and-volcano landscape.
-
-- Multiverse Roulette (Original) — A rift arena that starts with a randomly chosen stage
-    backdrop and shifts to others during the match. Music comes from the stage playlists.
-
-- Shadow Garden (Jujutsu Kaisen) — Megumi's Chimera Shadow Garden rendered as a pool of living
-    shadow. Shikigami emerge during the fight and Mahoraga rises at the KO.
-
-- Harbor Dock (Original arena) — A waterfront dock with barrels and bollards, moving water and a
-    bobbing boat full of cheering spectators.
-
-- Training Center (Original arena) — A bright 3D hologram room with a projection screen, a
-    raised platform and a glowing cyan training ring.
-
-- The Batcave (DC) — Batman's underground hangar, with a steel Bat-symbol deck, the Batwing, the
-    Batcomputer and bats moving through the cavern.
-
-- Krypton (DC) — Krypton's citadel on the planet's last day, with its dome torn open and an
-    attack underway overhead.
-
-- Arlong Park (One Piece) — Arlong's compound, with red gates, tangerine trees, fish-men,
-    villagers and the sea cow. Arlong's tower topples at the KO.
-
-- The Baratie (One Piece) — The deck of the floating restaurant, with cooks and spectators, a
-    moored pirate ship, a sea battle and a Sea King offshore.
-
-- Queens Alley (Marvel) — A New York alley at twilight with brownstones, fire escapes, graffiti
-    and the Manhattan skyline. Spider-Man swings overhead.
-
-- Stark Lab (Marvel) — An armor workshop with suits in glass pods, robot arms,
-    holograms, a glowing reactor and a prototype aircraft.
-
-- Battle Royale Colosseum (Free-for-all) — An extra-wide sand arena for free-for-all, with an
-    iron gate, braziers, banners, a cheering crowd and fireworks.
-
-PLAYABLE ROSTER (108 SELECT SCREEN ENTRIES)
--------------------------------------------
-Fighters are grouped by their source series. Invincible and Omni-Man are filed
-under DC in the game data, as is Homelander. Soldier Boy is filed under Marvel.
-
-Dragon Ball
-- Goku [goku] — Saiyan all-rounder who climbs a Ki-powered transformation ladder from base to
-    Ultra Instinct.
-- Goku Black [goku_black] — Sword-and-Ki fighter who pressures with an energy blade and a Sword
-    Slash ultimate.
-- Vegeta [vegeta] — Ki fighter with beam and blast attacks who powers up to Super Saiyan Blue
-    Evolution.
-- Dark Vegeta [vegeta_dark] — A separate aggressive Vegeta build with Villainous Onslaught.
-- Beerus [beerus] — Mobile God of Destruction who combines close strikes with Ki projectiles.
-
-Jujutsu Kaisen
-- Gojo Satoru [gojo] — The original Gojo fighter, mixing close combat and ranged technique with
-    Unlimited Void.
-- Satoru Gojo (Shinjuku) [gojo_shinjuku] — A dedicated Limitless fighter who switches between
-    ranged control and rushdown.
-- Sukuna [sukuna] — The original close-range curse fighter with Malevolent Shrine.
-- Ryomen Sukuna (Shinjuku) [sukuna_shinjuku] — A separate King of Curses build centered on
-    slashes and Malevolent Shrine.
-- Alternate Sukuna [alt_sukuna] — A separate Sukuna moveset with close-range curse pressure and
-    Malevolent Shrine.
-- Aoi Todo [aoi_todo] — A brawler who uses Boogie Woogie to reposition and finishes with Black
-    Flash.
-- Maki Zenin [maki] — A fast cursed-tool fighter who can enter her Shibuya awakening.
-- Toji Fushiguro [toji] — A fast weapon specialist with a Reincarnated Form ultimate.
-- Yuji Itadori [yuji] — A close-range rushdown fighter who builds pressure into Black Flash.
-- Kasumi Miwa [miwa] — A sword duelist who controls the space around her with Simple Domain.
-- Yuta Okkotsu [yuta] — A swordsman who mixes close attacks and ranged pressure with Rika's
-    assist.
-- Megumi Fushiguro [megumi_fushiguro] — A Ten Shadows tactician who sends out shikigami and
-    opens Chimera Shadow Garden.
-- Hiromi Higuruma [higuruma] — A gavel fighter who builds Case File and Precedent before Deadly
-    Sentencing.
-
-Naruto / Boruto
-- Naruto [naruto] — A clone-and-Rasengan fighter whose ultimate is Uzumaki Two Thousand Combo.
-- Sasuke [sasuke] — A close-range Uchiha fighter who can escalate his Susanoo.
-- Sasuke (Adult) [sasuke_adult] — The adult Rinnegan build with directional gravity supers.
-- Itachi Uchiha [itachi] — A tactical Uchiha fighter with genjutsu and Susanoo.
-- Tobirama Senju [tobirama] — A tactical controller with Water Style and Edo Tensei summons.
-- Hashirama Senju [hashirama] — A Wood Style fighter who controls space and uses Sealing Jutsu.
-- Minato Namikaze [minato] — A Flying Raijin teleport fighter with a Nine-Tails Chakra Mode.
-- Madara Uchiha [madara] — An Uchiha battlefield controller with ranged techniques and Susanoo.
-- Obito Uchiha [obito] — A Kamui fighter whose ultimate calls the Ten-Tails.
-- Tobi [tobi] — A separate Obito identity with a giant Nine-Tails cinematic.
-- Pain [pain] — A gravity controller with push, pull and Chibaku Tensei.
-- Jiraiya [jiraiya] — A summon-based zoner with Sage Mode and Gamabunta.
-- Isshiki Otsutsuki [isshiki] — Controls space with shrinking techniques, rods and Daikokuten
-    cubes.
-- Sakura Haruno [sakura] — A power brawler with support tools and a ground-shattering ultimate.
-- Sasuke (Sensei) [sasuke_sensei] — A sword-and-ninjutsu variant who calls down Kirin.
-- Hinata Hyuga [hinata] — A precise Gentle Fist fighter with Twin Lion Fists.
-- Gaara [gaara] — A long-range controller who uses sand to limit movement.
-- Six Paths of Pain [six_paths_pain] — A separate multi-body build that brings the Paths into a
-    coordinated attack.
-- Kakashi [kakashi] — A versatile ninja with ranged techniques, summons and Raikiri.
-- Kakashi (ANBU) [kakashi_anbu] — The younger ANBU build with Copy Ninja, Raikiri and Kamui
-    Rift.
-- Kakashi (Kamui) [kakashi_war] — The war-era build focused on Kamui Raikiri and Obito's Gift.
-- Naruto (Seventh Hokage) [naruto_seventh] — The Hokage build with Kurama Bond and Tailed Beast
-    Bomb routes.
-- Shisui (Fallen) [shisui_fallen] — The Curse-Breaker, an alternate Shisui built for fast
-    technical rushdown.
-
-Demon Slayer
-- Zenitsu Agatsuma [zenitsu] — A high-speed Thunder Breathing swordsman with Godspeed.
-- Kyojuro Rengoku [rengoku] — A heavy-hitting Flame Breathing swordsman.
-- Shinobu Kocho [shinobu] — A quick thrust-and-poison fighter with Insect Breathing.
-- Inosuke Hashibira [inosuke] — A dual-blade rushdown fighter with Beast Breathing.
-- Nezuko Kamado [nezuko] — A fast demon brawler with explosive blood and ally calls.
-
-Rick and Morty
-- Rick Sanchez [rick] — A gadget zoner with gunfire, portals and Self-Destruct.
-- Rick Prime [rickPrime] — A gadget fighter with the Temporal Rewind ultimate.
-
-Ben 10
-- Ben 10 (Ben Tennyson) [ben10] — An Omnitrix shapeshifter who selects alien forms from a
-    configurable loadout.
-- Albedo [albedo] — An Ultimatrix shapeshifter with his own versions of the shared alien forms.
-- Kevin Levin [kevin_levin] — Absorbs materials to change his attacks and can enter Ultimate
-    Kevin.
-- Gwen Tennyson [gwen] — A ranged mana caster with summons and a giant Mana Blade.
-- Vilgax [vilgax] — A powerful alien bruiser with ranged pressure and Chimerian Onslaught.
-
-Invincible
-- Invincible (Mark Grayson) [invincible] — An aerial glass cannon who dives into close-range
-    pressure.
-- Omni-Man (Viltrumite) [omniman_viltrum] — A momentum-based flying brawler with Escape
-    Velocity.
-
-DC
-- The Flash [flash] — A speedster who overwhelms opponents with rushdown and Flash Time.
-- Batman [batman] — A tactical brawler who uses gadgets, a support fleet and Knightfall.
-- Superman [superman] — A flying all-rounder with heat vision and World of Cardboard.
-- Green Arrow [green_arrow] — Controls range with trick arrows and deployable support.
-- Cyborg [cyborg] — Uses a sonic cannon, missiles and a heat-based artillery kit.
-- Beast Boy [beast_boy] — Chains short animal transformations into rushdown combos.
-- Raven [raven] — A levitating spellcaster with projectiles and telekinetic setups.
-- Starfire [starfire] — An aerial zoner with starbolts and twin eye beams.
-- Robin [robin] — A mobile staff fighter with smoke, bombs and gadget traps.
-
-The Boys
-- Homelander [homelander] — A flying bruiser with heat vision and a Flight 37 cinematic.
-- Soldier Boy [soldier_boy] — A grounded shield-and-gun bruiser with Armed Mode and Nuclear
-    Burst.
-
-Power Rangers
-- Samurai Rangers [samurai_rangers] — One team that switches among Red, Blue, Green, Yellow,
-    Pink and Gold. All six share Mega Mode and can call four Megazords.
-- Mighty Morphin Rangers [mmpr_rangers] — A team slot that switches among Red, Black, Pink,
-    Green and White.
-- S.P.D. Rangers [spd_rangers] — A team slot that switches among Red, Blue, Green, Yellow, Pink
-    and Omega.
-- Ninja Storm CGPT [ninja_storm_cgpt] — An original Wind Ninja Academy fighter using wind, earth
-    and a shadow clone.
-- Dino Thunder Rangers [dinothunder] — A team slot that switches among Conner, Ethan, Kira and
-    Trent.
-- Ninja Storm Squad [ns_squad] — A team slot that switches among Shane, Dustin, Tori, Blake and
-    Cam.
-- Ninja Storm Rangers [ninja_storm_rangers] — The dual-stance build that switches between Shane
-    and Dustin.
-- Krybot [krybot] — A Troobian infantry fighter with blaster fire and coordinated backup.
-
-Hunter × Hunter
-- Isaac Netero [netero] — Uses rapid martial arts and the 100-Type Guanyin Bodhisattva.
-- Killua Zoldyck [killua] — A lightning-fast assassin who can use Godspeed.
-- Hisoka Morrow [hisoka] — A technical trickster with Bungee Gum and Bloodlust Overdrive.
-- Chrollo Lucilfer [chrollo] — A tactical melee fighter using stolen Nen abilities through Skill
-    Hunter.
-
-The Disastrous Life of Saiki K.
-- Saiki Kusuo [saiki] — A fast psychic zoner with telekinetic attacks and Giant Bomb Throw.
-
-The Incredibles
-- Violet Parr [violet] — Uses invisibility, force fields and traps to control space.
-- Dash (Dash Parr) [dash_parr] — Builds momentum through speed and fast rushdown.
-- Syndrome [syndrome] — Commands drones, turrets and an Omnidroid arsenal.
-- Frozone [frozone] — Skates on ice and chains Chill, Freeze and Shatter.
-- Mr. Incredible [mr_incredible] — A heavyweight pressure fighter with a temporary prime form.
-- Elastigirl [elastigirl] — Controls midrange and grabs with elastic limbs.
-
-Horror
-- Ghostface [ghostface] — A stalking knife fighter who swaps killer identities and uses ambush
-    setups.
-- Jason Voorhees [jason] — A heavyweight grappler based on the Friday the 13th slasher.
-
-Bleach
-- Ichigo Kurosaki [ichigo] — A fast swordsman who projects Getsuga Tenshō at range.
-- Zaraki Kenpachi [zaraki] — A cleaver-wielding bruiser with Shikai and a Bankai finisher.
-- Zaraki Kenpachi (Shikai) [zaraki_shikai] — A dedicated roster entry for Kenpachi's Shikai
-    build, with the Bankai finisher.
-- Mayuri Kurotsuchi [mayuri] — A tactical ranged fighter with poison and Konjiki Ashisogi Jizō.
-- Byakuya Kuchiki [byakuya] — A sword fighter who controls the field with Senbonzakura petals.
-
-One-Punch Man
-- Saitama [saitama] — A punch-heavy bruiser with a cinematic Serious Punch.
-- Genos [genos] — A cyborg who combines fast strikes and ranged blasts with Overdrive.
-
-Death Note
-- Light Yagami [light] — A tactical summoner who uses Ryuk and Death Note setups.
-- L (L Ryūzaki) [l_ryuuzaki] — An analytical fighter using counters, call-ins and The Final
-    Deduction.
-
-Marvel
-- Spider-Man (Peter Parker) [spiderman] — A mobile web fighter with rushdown and Maximum Web.
-
-Hajime no Ippo
-- Ippo Makunouchi [ippo] — A close-range boxer who builds into the Dempsey Roll.
-
-One Piece
-- Roronoa Zoro [zoro] — A stance-based swordsman with Santoryu and Ashura attacks.
-- Buggy the Clown [buggy] — Controls space with detachable body parts and Buggy Ball Barrage.
-- Sanji [sanji] — A Black Leg kick specialist who chains attacks into longer courses.
-- Arlong [arlong] — A sawshark fish-man bruiser who controls water zones.
-- Monkey D. Luffy [luffy] — An elastic brawler who uses long-reaching strikes and Full-Stretch
-    Finale.
-
-Original fighters
-- Omololu [omololu] — A tactical original fighter with pattern analysis and Recursive Cadence.
-- Dseyl [dseyl] — An original inventor who uses flight, drones and Flash Time.
-- Enoch [enoch] — A mobile original fighter who controls space with frost, fire and elemental
-    trails.
-
-Divine
-- Jesus [jesus] — A divine fighter who mixes close-range attacks with Blessed Energy pressure.
-
-Baki
-- Baki Hanma [baki] — A close-range martial artist with the Demon Back transformation.
-
-PLAYABLE RANGER TEAM FORMS (26)
-------------------------------
-Select the corresponding team fighter to switch between these Rangers in a match.
-
-Samurai Rangers
-- Jayden Shiba, Red Samurai Ranger (Fire) [samurai_red_ranger]
-- Kevin, Blue Samurai Ranger (Water) [blue_samurai_ranger]
-- Mike, Green Samurai Ranger (Forest) [green_samurai_ranger]
-- Emily, Yellow Samurai Ranger (Earth) [yellow_samurai_ranger]
-- Mia Watanabe, Pink Samurai Ranger (Sky) [pink_samurai_ranger]
-- Antonio Garcia, Gold Samurai Ranger (Light) [gold_samurai_ranger]
-
-Mighty Morphin Rangers
-- Jason Lee Scott, Red Ranger [red_ranger_mmpr]
-- Adam Park, Black Ranger [mmpr_black]
-- Kimberly Hart, Pink Ranger [mmpr_pink]
-- Tommy Oliver, Green Ranger [green_ranger]
-- Tommy Oliver, White Ranger [mmpr_white]
-
-S.P.D. Rangers
-- Jack Landors, S.P.D. Red Ranger [spd_red]
-- Sky Tate, S.P.D. Blue Ranger [spd_blue]
-- Bridge Carson, S.P.D. Green Ranger [spd_green]
-- Elizabeth “Z” Delgado, S.P.D. Yellow Ranger [spd_yellow]
-- Sydney “Syd” Drew, S.P.D. Pink Ranger [spd_pink]
-- Sam, S.P.D. Omega Ranger [omega_ranger]
-
-Ninja Storm Squad
-- Shane Clarke, Red Wind Ranger [ns_red]
-- Dustin Brooks, Yellow Wind Ranger [ns_yellow]
-- Tori Hanson, Blue Wind Ranger [ns_blue]
-- Blake Bradley, Navy Thunder Ranger [ns_navy]
-- Cam Watanabe, Green Samurai Ranger [ns_green]
-
-Dino Thunder Rangers
-- Conner McKnight, Red Dino Ranger [dt_red]
-- Ethan James, Blue Dino Ranger [dt_blue]
-- Kira Ford, Yellow Dino Ranger [dt_yellow]
-- Trent Fernandez-Mercer, White Dino Ranger [dt_white]
-
-BEN 10 AND ALBEDO — ALIEN FORMS (24)
-------------------------------------
-These forms are available for the normal Ben 10 and Albedo loadouts.
-
-- Swampfire [swampfire]
-- Heatblast [heatblast]
-- Megawhatt [megawhatt]
-- Goop [goop]
-- XLR8 [xlr8]
-- Eyeguy [eyeguy]
-- Ghostfreak [ghostfreak]
-- Alien X [alienx]
-- Brainstorm [brainstorm]
-- Terraspin [terraspin]
-- Wildvine [wildvine]
-- Jetray [jetray]
-- Diamondhead [diamondhead_ov]
-- Upgrade [upgrade_ov]
-- Humongousaur [humongousaur]
-- Feedback [feedback_ov]
-- Arcticguana [arcticguana]
-- BenWolf [benwolf]
-- Big Chill [bigchill]
-- Ripjaws [ripjaws]
-- Rath [rath]
-- Water Hazard [waterhazard]
-- Highbreed [highbreed]
-- Wildmutt [wildmutt_ov]
-
-Sources in this checkout
-game.js (STAGE_DEFS and selection rules), stageLayers.js (stage visuals),
-characters.js (playable roster), squad modules (team forms), and aliens.js
-(available Omnitrix forms).
+MULTIVERSE SMASH — SECOND GAME AUDIT
+2026-11-27  |  Current local build, including the jump and Free-for-All fixes
+
+FOLLOW-UP FIXES AND VERIFICATION
+
+- 01. Saitama's flurry now counts re-hits on active simulation ticks
+  and uses short hitstop per punch. The tap tier cleared in 51 ticks
+  on hit and 49 on block. The hold tier cleared in 81 ticks on hit
+  and 79 on block.
+- 02. Controller replay capture now covers the entire roster. It records
+  Up, Jump and the Jump-on-Up preference separately. The Goku test
+  matched all three replay checkpoints. Playback restores the recorded
+  stage, and a standard match releases Free-for-All's extra controller
+  slots and resets the camera using the new stage bounds. Older replays
+  are incompatible with the updated build.
+- 03. Ben 10 and Albedo now fire Energy Shot and Swampfire Flame Jet
+  in Free-for-All. The test detected the actual delayed projectiles
+  for both fighters. Both keep their 2,447 HP pool when transforming.
+- 04. The manifest now uses the same image cache as the renderer.
+  Blue stayed unready during the deliberately delayed sheet request
+  and drew normally once it finished. Standard matches still preload
+  the team before combat. A harness that skips loading can still show
+  the fallback while the image is genuinely unavailable.
+- 05–08 remain open. The changes above did not redesign frame pacing,
+  migrate wall-clock commands, change 1v1 wall separation, or resolve
+  the separate Albedo mirror test expectation. End-to-end online and
+  packaged release verification also remain open.
+
+ORIGINAL AUDIT FINDINGS
+
+REPRODUCED IN PLAY
+
+01. Saitama's neutral Special can hold the punch animation for several seconds.
+    In Training Mode, place Saitama one body-width from a standing opponent
+    and tap Special. The close-range Consecutive Normal Punches connected.
+    At 155 simulation ticks after the tap, the attack still had 24 ticks on
+    its own timer. At 230 ticks it still had 19 left and hitstop was active.
+    It eventually cleared by the 500-tick sample. This is a confirmed
+    extended lock, rather than a permanent softlock in the tested case.
+    The 10-punch move has 38 authored frames before hitstop. The multi-hit
+    function can re-arm hits while the attack clock is frozen, so inspect
+    the re-hit and hitstop ordering before changing the move's frame data.
+    Source: abilities.js:8154–8168 and :8324–8332, combat.js:4309–4310
+    and :4438–4498. Verify both tap and hold versions, on hit and on block.
+
+02. Goku's controller jump is missing from replay input.
+    In a fresh Goku vs. Yuji Training match, the pad Jump button made Goku
+    visibly rise. The finalized replay contained no P1 jump input. Playback
+    accepted the recording but diverged at frame 60, matching only two of
+    three state checkpoints. A separate keyboard jump recording on the
+    same matchup captured the jump and matched all three checkpoints.
+    The raw input recorder polls pads only for an explicit roster list,
+    while the live input path accepts pad input for other fighters too.
+    Source: input.js:727–766 and game.js:22710–22715. Test the raw pad
+    capture across the roster and distinguish Up direction from Jump when
+    playback injects controls. Online input uses related code. I did not
+    verify that this exact failure happens in an online match.
+
+03. Ben 10's Special works in 1v1 and did nothing in Free-for-All.
+    In 1v1, pressing L as human Ben spawned ben_energy_shot. In a
+    three-player Free-for-All, the same input produced no projectile.
+    Ben could then transform to Swampfire, but the next Special also
+    produced no projectile. Spawn health and transformation still passed.
+    The Free-for-All combat path has individual kit handlers and no
+    transform-device Special handler. It also skips the deferred-spawn
+    update used in 1v1, so adding only the input handler may leave
+    delayed projectiles missing. Albedo shares that device code path.
+    Source: game.js:4760–4916 and :5105–5115 versus :23363,
+    abilities.js:29987–30004. Verify the target and projectile in a real
+    three-player match before extending this to other kits.
+
+04. Samurai Blue can show a procedural box during a cold tag-in.
+    The Samurai suite intermittently failed the Blue render check. In a
+    controlled reproduction, I held back only the versioned idle image
+    response and tagged into Blue. The sprite readiness indicator said
+    ready and named the correct file while the visible body was a box.
+    The same frame drew the real Ranger after the image finished loading.
+    The manifest and renderer requested the same PNG with different URLs
+    and used different image objects. The controlled case used the
+    harness quick-start, which skips the normal preload wait. I did not
+    reproduce this in a standard match with completed preloading.
+    Source: spritesheets.js:1017–1058, sprite.js:174–182 and :1027–1038,
+    game.js:29961. Make readiness refer to the exact image being drawn,
+    then rerun cold tag-ins for every Ranger. The file exists in the build.
+
+OTHER CODE FINDINGS AND PERFORMANCE
+
+05. Low render rates make offline fights run in slow motion.
+    I drove the actual browser game loop at a synthetic 30 frames/s and
+    then at 60 frames/s. The same nominal second advanced 30 fight ticks
+    versus 60. The offline loop advances one tick per rendered frame
+    and caps the backlog. Long recovery can feel like a freeze on a slow
+    display. This test confirms the timing behavior. It does not measure
+    how often a real machine drops to 30 frames/s.
+    Source: game.js:28815–28853. Profile a heavy arena and four-player
+    match before decoupling rendering from the simulation.
+
+06. Some combat timing still depends on elapsed wall time.
+    Saitama's tap/hold punch tier and direction-history expiry use
+    performance.now(). Recorded input frames alone do not express those
+    timing decisions. Sprite draws also run frame-linked spawn hooks.
+    These are timing risks to isolate before changing the game loop.
+    Source: game.js:11945–11957 and :12409–12445, sprite.js:1472 and
+    :1564–1580. Keep move timing and spawn ownership in simulation ticks
+    where the feature needs matching playback.
+
+07. The 1v1 collision solver can push a body past the wall.
+    In a solver-only test, two overlapping 60-pixel bodies at x=0 and x=30
+    ended at x=-15 and x=45. The improved Free-for-All solver respects
+    bounds. I did not isolate a persistent 1v1 wall overlap in a match.
+    Source: physics.js:541–579 and game.js:23203–23205. Test corner
+    pressure before applying the group solver's wall handling to 1v1.
+
+08. The Albedo mirror test still expects identical damage.
+    The suite reported 11 passes and 70 failures again. Most mirror
+    traces diverged on damage dealt. The roster already gives Ben and
+    Albedo separate outgoing damage modifiers, while this test expects
+    every gameplay value to match. Decide which behavior is intended
+    before changing their balance or the test.
+    Source: rosterBalance.js, harness/albedo_mirror.test.mjs.
+
+RECHECKED THIS BUILD
+
+- All 2,867 tracked JavaScript files parsed. I checked 77,051 sprite
+  references across 108 selectable fighters, 26 team forms and 2,507
+  skin definitions. Those references exist and are on the client file
+  list. The 129 explicit preview, music and playlist entries across
+  all 35 maps also exist and are listed for packaging.
+- All 108 fighter slots jumped in the sampled neutral and recovery
+  checks. In the close-range sweep, the dummy lost HP in 106 Light,
+  107 Heavy, 107 Launcher-input and 96 Special-input samples. Those
+  counts describe the input windows tested, since other moves can
+  require different inputs or conditions.
+- Saitama was the one fighter still flagged as attacking at the
+  sampled recovery point. The targeted longer run is described in 01.
+  No permanent move-animation softlock was reproduced.
+- The keyboard and controller jump-release regression, four-body
+  Free-for-All collision test, delayed FFA preload test, and Ben/Albedo
+  transform and shared-HP tests passed.
+- In the 108-slot idle render check, each real fighter made one main
+  body draw. That check does not count intentional clones, trails or
+  other effects. The earlier overlapping Goku attack echo is covered
+  by the existing opacity/overlap fix. The Samurai placeholder above
+  is a separate loading issue.
+- This is a source and local browser audit. It did not verify a
+  packaged Steam install, every cinematic or skin in action, the full
+  campaign, or end-to-end online matches.
+
+The findings above record the behavior before this follow-up.

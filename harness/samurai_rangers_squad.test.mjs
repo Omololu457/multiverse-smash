@@ -23,6 +23,12 @@ let browser
 try {
   browser = await chromium.launch({ headless: true })
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  let releaseBlueIdle
+  const blueIdle = new Promise(resolve => { releaseBlueIdle = resolve })
+  await page.route(/\/samurai_rangers\/water_base_idle\.png\?v=/, async route => {
+    await blueIdle
+    await route.continue()
+  })
   page.on('pageerror', error => errors.push(error.message))
   page.on('response', response => {
     if (response.status() >= 400 && response.url().includes('/assets/samurai_rangers/')) errors.push(response.url())
@@ -95,6 +101,11 @@ try {
     assert.equal(form.energyMax, 160)
     assert.equal(form.move, undefined)
     assert.equal(form.mega, undefined)
+    if (form.key === 'blue_samurai_ranger') {
+      const ready = await page.evaluate(() => __harness.spriteReady().ready)
+      releaseBlueIdle()
+      assert.equal(ready, false, 'Blue must stay unready while the sheet used by the renderer is delayed')
+    }
     await assertRendered(form)
   }
   console.log('All six Rangers switch with shared health and meter.')

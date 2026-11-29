@@ -347,6 +347,10 @@ function updateBuffer(buffer) {
 // the single pad to P2. (Manual per-pad assignment = future follow-up.)
 const connectedPads  = []                             // pad.index values, in connection order (from the event)
 const padAssignments = { 1: null, 2: null, 3: null, 4: null }   // playerNum → bound gamepad.index (or null)
+export function releaseFFAPadAssignments() {
+  padAssignments[3] = null
+  padAssignments[4] = null
+}
 
 // How many gamepads are currently connected — the FFA setup screen caps player count
 // to (2 keyboard + this many) so no uncontrollable fighter can spawn.
@@ -481,30 +485,46 @@ export function pollMenuGamepad() {
   }
 }
 
-function pollGamepad(playerNum, buffer, fighter) {
+function releaseConsumedJump(fighter, buffer, jumpDown) {
+  if (!jumpDown && fighter?.jumpHeld) {
+    fighter.jumpHeld = false
+    buffer.jump = 0
+  }
+}
+
+const PAD_ACTIONS = Object.entries(PAD_BUTTON)
+
+function readPadControls(playerNum) {
   const gp = getPlayerGamepad(playerNum)
   if (!gp) return null
+  const raw = { ...padDirections(playerNum, gp), recordedPad: true, recordedJumpOnUp: jumpOnUp(playerNum) }
+  for (const [action, button] of PAD_ACTIONS) raw[action] = !!gp.buttons[button]?.pressed
+  return raw
+}
 
-  const btn  = (i) => !!gp.buttons[i]?.pressed
-  const dir = padDirections(playerNum, gp)   // one numpad direction (stick + d-pad, gated + SOCD-cleaned)
+function pollGamepad(playerNum, buffer, fighter, raw = readPadControls(playerNum)) {
+  if (!raw) return null
+  const dir = raw   // one numpad direction (stick + d-pad, gated + SOCD-cleaned)
   const upHeld = dir.up, downHeld = dir.down, leftHeld = dir.left, rightHeld = dir.right
 
   // Pad → canonical actions, from padLayout.js PAD_LAYOUT (the single source of truth; full keyboard parity).
   //   Up + attack = grounded up-attack/launcher (the Jump button alone stays jump → no collision).
   // Dash (double-tap d-pad) + the Charge tap-toggle are edge-detected in
   // game.js updateGamepadEdges; here we only read held/buffered state.
-  const lightBtn = btn(PAD_BUTTON.light)
-  const heavyBtn = btn(PAD_BUTTON.heavy)
+  const lightBtn = raw.light
+  const heavyBtn = raw.heavy
   const doingUpAttack = upHeld && (lightBtn || heavyBtn)
 
-  const jumpBtn = btn(PAD_BUTTON.jump)
+  const jumpBtn = raw.jump
   // JUMP ON UP (per-player setting, default OFF on a pad) + the CLONE-SUMMON JUMP GRACE mirrored from the
   // keyboard path below (same _recentCloneSummonMotion test: a fresh ↓↓↑ withholds the jump its trailing Up
   // would fire). Flying fighters keep Up as "ascend" either way (physics reads the same Up key for both).
-  const upJumps = jumpOnUp(playerNum)
+  const upJumps = raw.recordedJumpOnUp
+  const jumpDown = jumpBtn || (upHeld && upJumps)
+  releaseConsumedJump(fighter, buffer, jumpDown)
   // Up + Special held together = a GROUNDED up-special, the Up does not jump — the keyboard path's
   // doingUpSpecial rule, mirrored (without it a pad's Up kept re-arming a buffered jump that fired on release).
-  const doingUpSpecial = upHeld && btn(PAD_BUTTON.special)
+  const doingUpSpecial = upHeld && raw.special
   const summonJumpGrace = !!(upHeld && fighter && _recentCloneSummonMotion(fighter))
   const flying = !!(fighter && (fighter._flightActive || isFlying(fighter)))
   if (jumpBtn) buffer.jump = BUFFER_WINDOW                 // the Jump button always jumps
@@ -518,11 +538,12 @@ function pollGamepad(playerNum, buffer, fighter) {
   // Withhold the physics Up key (mapInputToVirtualKeys) when Up must not jump: during the summon grace (unless
   // Jump is physically held), or with Jump-on-Up OFF (unless a real Jump-button press is buffered).
   const noJumpUp = upHeld && !flying && (((doingUpSpecial || summonJumpGrace) && !jumpBtn) || (!upJumps && !(buffer.jump > 0)))
-  if (btn(PAD_BUTTON.special))  buffer.special  = BUFFER_WINDOW
-  if (btn(PAD_BUTTON.ultimate)) buffer.ultimate = BUFFER_WINDOW
+  if (raw.special)  buffer.special  = BUFFER_WINDOW
+  if (raw.ultimate) buffer.ultimate = BUFFER_WINDOW
 
   return {
     _noJumpUp: noJumpUp,
+    _jumpDown: jumpDown,
     left:     leftHeld,
     right:    rightHeld,
     down:     downHeld,
@@ -534,9 +555,9 @@ function pollGamepad(playerNum, buffer, fighter) {
     special:  buffer.special  > 0,
     ultimate: buffer.ultimate > 0,
     dash:     buffer.dash     > 0,        // set by updateGamepadEdges on double-tap
-    grab:     btn(PAD_BUTTON.grab),
-    charge:   btn(PAD_BUTTON.charge),
-    block:    btn(PAD_BUTTON.block)       // dedicated guard button (MK-feel Stage 1c; no longer on Down)
+    grab:     raw.grab,
+    charge:   raw.charge,
+    block:    raw.block       // dedicated guard button (MK-feel Stage 1c; no longer on Down)
   }
 }
 
@@ -639,11 +660,13 @@ function _resolveFighterInput(fighter, pn) {
 
   updateBuffer(buffer)
 
+  if (fighter._replayRaw?.recordedPad) return pollGamepad(pn, buffer, fighter, fighter._replayRaw)
+
   // 1. Controller — SKIPPED for AI-driven fighters (FFA AI-fill): the CPU writes its intent
   // into this fighter's synthetic keyboard binds via applyAIInputToKeys, so it must read the
   // keyboard/buffer path below, never a physical pad that happens to be bound to this slot's
   // player number. (1v1 P1/P2 never set _aiControlled → this branch is unchanged for them.)
-  if (type === "controller" && !fighter._aiControlled && !fighter._kevinRemoteInput && !fighter._krybotRemoteInput && !fighter._spdBlueRemoteInput && !fighter._spdGreenRemoteInput && !fighter._dashParrRemoteInput && !fighter._spdPinkRemoteInput && !fighter._mmprBlackRemoteInput && !fighter._greenRangerRemoteInput && !fighter._mmprWhiteRemoteInput && !fighter._mmprPinkRemoteInput && !fighter._spdYellowRemoteInput && !fighter._cyborgRemoteInput && !fighter._beastBoyRemoteInput && !fighter._ravenRemoteInput && !fighter._starfireRemoteInput && !fighter._robinRemoteInput && !fighter._megumiRemoteInput && !fighter._higurumaRemoteInput && !fighter._syndromeRemoteInput && !fighter._dseylRemoteInput && !fighter._frozoneRemoteInput && !fighter._enochRemoteInput && !fighter._batmanRemoteInput && !fighter._mrRemoteInput && !fighter._elastigirlRemoteInput && !fighter._msv1RemoteInput && !fighter._nsrRemoteInput && !fighter._gsRemoteInput && !fighter._invRemoteInput && !fighter._sksRemoteInput && !fighter._omvRemoteInput) {
+  if (type === "controller" && !fighter._replayRaw && !fighter._aiControlled && !fighter._kevinRemoteInput && !fighter._krybotRemoteInput && !fighter._spdBlueRemoteInput && !fighter._spdGreenRemoteInput && !fighter._dashParrRemoteInput && !fighter._spdPinkRemoteInput && !fighter._mmprBlackRemoteInput && !fighter._greenRangerRemoteInput && !fighter._mmprWhiteRemoteInput && !fighter._mmprPinkRemoteInput && !fighter._spdYellowRemoteInput && !fighter._cyborgRemoteInput && !fighter._beastBoyRemoteInput && !fighter._ravenRemoteInput && !fighter._starfireRemoteInput && !fighter._robinRemoteInput && !fighter._megumiRemoteInput && !fighter._higurumaRemoteInput && !fighter._syndromeRemoteInput && !fighter._dseylRemoteInput && !fighter._frozoneRemoteInput && !fighter._enochRemoteInput && !fighter._batmanRemoteInput && !fighter._mrRemoteInput && !fighter._elastigirlRemoteInput && !fighter._msv1RemoteInput && !fighter._nsrRemoteInput && !fighter._gsRemoteInput && !fighter._invRemoteInput && !fighter._sksRemoteInput && !fighter._omvRemoteInput) {
     const gpInput = pollGamepad(pn, buffer, fighter)
     if (gpInput) return gpInput
   }
@@ -665,7 +688,9 @@ function _resolveFighterInput(fighter, pn) {
   // 1-frame simultaneous press) stages the formation GROUNDED instead of leaping. Bounded by the motion's
   // own 800ms window; a normal jump (up with NO preceding ↓↓↑) is unaffected.
   const summonJumpGrace = !!(keys[ctrl.up] && _recentCloneSummonMotion(fighter))
-  if ((keys[ctrl.jump] || keys[ctrl.up]) && !doingUpSpecial && !summonJumpGrace) buffer.jump = BUFFER_WINDOW
+  const jumpDown = !!(keys[ctrl.jump] || keys[ctrl.up])
+  releaseConsumedJump(fighter, buffer, jumpDown)
+  if (jumpDown && !doingUpSpecial && !summonJumpGrace) buffer.jump = BUFFER_WINDOW
 
   // ATTACK-INPUT LOCK: a few-frame window during which attack buttons are swallowed. Generic field set
   // by the Ben 10 Omnitrix morph (↓↓+button) so the slot-select press is NOT also read as an attack/
@@ -677,6 +702,7 @@ function _resolveFighterInput(fighter, pn) {
     // `_noJumpUp` tells mapInputToVirtualKeys to withhold the UP vKey (the one physics actually jumps on),
     // not just the buffered jump — covers both the simultaneous up+special AND the ↓↓↑ summon grace.
     _noJumpUp: doingUpSpecial || summonJumpGrace,
+    _jumpDown: jumpDown,
     left: !!keys[ctrl.left],
     right: !!keys[ctrl.right],
     down: !!keys[ctrl.down],
@@ -703,6 +729,22 @@ function _resolveFighterInput(fighter, pn) {
 // normal buffering pipeline reproduces the exact resolved input.
 export const REPLAY_INPUT_FIELDS = ["left", "right", "down", "up", "jump", "light", "heavy", "upAttack", "special", "ultimate", "dash", "grab", "charge", "block"]
 
+export function readReplayControls(fighter) {
+  if (!fighter) return null
+  const pn = fighter.playerNumber || 1
+  if (!fighter._aiControlled && inputSettings[PLAYER_TYPES[pn] || "p2Type"] === "controller") {
+    const pad = readPadControls(pn)
+    if (pad) return { ...pad, dash: !!fighter._dashTap, upAttack: pad.up && (pad.light || pad.heavy) }
+  }
+  return _readRawControls(fighter)
+}
+
+export function writeReplayControls(fighter, raw) {
+  if (!fighter) return
+  fighter._replayRaw = raw
+  writeRawControls(fighter, raw)
+}
+
 export function readRawControls(fighter) {
   const raw = _readRawControls(fighter)
   if (!raw || !(fighter?._squadEat || fighter?._squadInject)) return raw
@@ -712,6 +754,7 @@ export function readRawControls(fighter) {
 // unmasked snapshot (the S.P.D. dial reads this one so it can see the swallowed button being released)
 export const readRawControlsUnmasked = fighter => _readRawControls(fighter)
 function _readRawControls(fighter) {
+  if (fighter?._replayRaw) return { ...fighter._replayRaw }
   if (fighter?.rosterKey === 'kevin_levin' && fighter._kevinRemoteInput && fighter._kevinInjectedRaw) return { ...fighter._kevinInjectedRaw }
   if (fighter?.rosterKey === 'mr_incredible' && fighter._mrRemoteInput && fighter._mrInjectedRaw) return { ...fighter._mrInjectedRaw } // preserve pad Up vs Cross in replay/LAN
   if (!fighter || !fighter.controls) return null

@@ -17,12 +17,9 @@ export const REPLAY_VERSION = 1;
 // Reject-on-mismatch stamp (SECTION D decision): a replay recorded under a different balance will
 // desync, so playback (11C) refuses a replay whose balanceStamp != current. BUMP THIS whenever a
 // gameplay-affecting balance value changes (damage scale, move data, hitstun, etc.).
-export const BALANCE_STAMP = "rebalance-2026-11-26-v2";
+export const BALANCE_STAMP = "rebalance-2026-11-27-v2";
 
-// 14-field input bitmask. Bit order is REPLAY_INPUT_FIELDS' order — stable and shared with input.js so
-// encode/decode and playback all agree. (jump shares the up key and dash is double-tap-derived, so
-// those bits are redundant/always-0 respectively, but keeping full parity with getFighterInput keeps
-// playback's writeRawControls a straight inverse.)
+// These base input bits are shared by recordings and the LAN wire format.
 export function encodeInput(raw) {
   let m = 0;
   for (let i = 0; i < REPLAY_INPUT_FIELDS.length; i++) if (raw && raw[REPLAY_INPUT_FIELDS[i]]) m |= (1 << i);
@@ -32,6 +29,23 @@ export function decodeInput(mask) {
   const o = {};
   for (let i = 0; i < REPLAY_INPUT_FIELDS.length; i++) o[REPLAY_INPUT_FIELDS[i]] = !!(mask & (1 << i));
   return o;
+}
+
+// Local replay masks add pad metadata without changing the 14-bit LAN format.
+const RECORDED_PAD = 1 << REPLAY_INPUT_FIELDS.length;
+const RECORDED_JUMP_ON_UP = RECORDED_PAD << 1;
+export function encodeRecordedInput(raw) {
+  const mask = encodeInput(raw);
+  if (!raw?.recordedPad) return mask;
+  return mask | RECORDED_PAD | (raw.recordedJumpOnUp ? RECORDED_JUMP_ON_UP : 0);
+}
+export function decodeRecordedInput(mask) {
+  const raw = decodeInput(mask);
+  if (mask & RECORDED_PAD) {
+    raw.recordedPad = true;
+    raw.recordedJumpOnUp = !!(mask & RECORDED_JUMP_ON_UP);
+  }
+  return raw;
 }
 
 let _rec = null;   // active recording, or null

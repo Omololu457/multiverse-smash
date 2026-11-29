@@ -1,6 +1,7 @@
 
 // spritesheets.js
 import { SAMURAI_ELEMENT_IDLE_SHEETS, SAMURAI_ID } from './samuraiData.js'
+import { cachedSpriteSheet } from './sprite.js'
 // ─────────────────────────────────────────────────────────────────
 // PER-CHARACTER SPRITE REGISTRY
 // ─────────────────────────────────────────────────────────────────
@@ -1027,15 +1028,11 @@ export function loadSpriteSheets(rosterKey) {
   if (Array.isArray(actions)) {
     const prefix = entry.prefix || rosterKey
     for (const action of actions) {
-      const img = new Image()
-      img.src = `./${prefix}_${action}_sheet.png`
-      map[action] = img
+      map[action] = cachedSpriteSheet(`./${prefix}_${action}_sheet.png`)
     }
   } else if (actions && typeof actions === "object") {
     for (const [action, path] of Object.entries(actions)) {
-      const img = new Image()
-      img.src = path
-      map[action] = img
+      map[action] = cachedSpriteSheet(path)
     }
   }
 

@@ -1,76 +1,92 @@
-// harness/ben10_start_human.test.mjs
-// Loadout simplification pass, STAGE 2 — a match STARTS with Ben/Albedo in HUMAN form (not pre-
-// transformed into loadout slot 1), with the damage-based HP buff applied to the shared health pool,
-// human normals + Hoverboard special work, and the CHARGE+direction transform still engages an alien.
-import { chromium } from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".mp3": "audio/mpeg", ".json": "application/json" };
-const server = await new Promise(r => { const s = http.createServer((q, res) => { const u = decodeURIComponent(q.url.split("?")[0]); const f = path.join(ROOT, u === "/" ? "/index.html" : u); if (!f.startsWith(ROOT)) { res.writeHead(403).end(); return; } fs.readFile(f, (e, d) => { if (e) { res.writeHead(404).end(); return; } res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); res.end(d); }); }); s.listen(0, "127.0.0.1", () => r(s)); });
-const base = `http://127.0.0.1:${server.address().port}`;
-let pass = 0, fail = 0;
-const section = t => console.log(`\n── ${t} ──`);
-const check = (n, c, e = "") => { console.log(`${c ? "✓" : "✗"} ${n}${e ? "  — " + e : ""}`); c ? pass++ : fail++; };
-const browser = await chromium.launch({ args: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--autoplay-policy=no-user-gesture-required"] });
+// Real keyboard inputs, frame-stepped through the standard and Free-for-All match paths.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { serve } from './ben10_test_utils.mjs'
 
-async function verify(charKey) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const jsErr = []; page.on("pageerror", e => jsErr.push(String(e)));
-  const p1 = () => page.evaluate(() => window.__harness.p1());
-  const cmd = () => page.evaluate(() => window.__harness.benCmd("p1"));
-  const st = () => page.evaluate(() => window.__harness.state());
-  async function wf(n) { const s = (await st()).frame; await page.waitForFunction(([a, c]) => window.__harness.state().frame >= a + c, [s, n], { timeout: 20000, polling: 16 }); }
-
-  section(`${charKey.toUpperCase()} — starts HUMAN`);
-  await page.goto(`${base}/index.html?harness=1&p1=${charKey}&p2=${charKey}`, { waitUntil: "load" });
-  await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
-  await page.mouse.click(640, 360);
-  await page.evaluate(() => window.__harness.boot());
-  await page.waitForFunction(() => { const p = window.__harness.p1(); return p && p.spriteReady; }, null, { timeout: 15000, polling: 32 }).catch(() => {});
-  await wf(3);
-
-  // (1) Match-start state — read straight off the real boot path (no loadout rebuild yet).
-  const s0 = await p1(); const c0 = await cmd();
-  check("starts NOT transformed", s0.transformed === false, `transformed=${s0.transformed}`);
-  check("activeAlien is null (human)", s0.activeAlien === null, `activeAlien=${s0.activeAlien}`);
-  check("benCmd form = 'human'", c0.form === "human", `form=${c0.form}`);
-  check("default variant gets 2447 shared HP", s0.maxHealth === 2447, `maxHealth=${s0.maxHealth}`);
-  check("health is full at human maxHealth", s0.health === s0.maxHealth, `health=${s0.health}/${s0.maxHealth}`);
-
-  // (2) Human normals fire while human.
-  await page.keyboard.down("j"); await wf(2);
-  const cAtk = await cmd();
-  await page.keyboard.up("j"); await wf(10);
-  check("human LIGHT normal fires (still human)", !!cAtk.attacking && cAtk.form === "human", `attacking=${cAtk.attacking} form=${cAtk.form}`);
-
-  // (3) Human Hoverboard special fires while human (routes via executeBen10Special, activeAlien===null).
-  await page.evaluate(() => window.__harness.fillEnergy?.());
-  await wf(14);
-  await page.keyboard.down("l"); await wf(3);
-  const cHov = await cmd();
-  await page.keyboard.up("l"); await wf(10);
-  check("human SPECIAL (Hoverboard) fires + stays human", (!!cHov.attacking || !!cHov.move) && cHov.form === "human", `move=${cHov.move} attacking=${cHov.attacking} form=${cHov.form}`);
-
-  // (4) Set a known loadout, then CHARGE+Down must transform into slot 1 (xlr8) — mechanic unchanged.
-  const L = await page.evaluate(() => window.__harness.benLoadout(["xlr8", "diamondhead", "feedback"]));
-  check("loadout rebuilt (still starts human after rebuild)", (await cmd()).form === "human", `slots=${(L.aliens || []).join(",")}`);
-  await wf(52);
-  await page.evaluate(() => window.__harness.fillEnergy?.());
-  await page.keyboard.down("p"); await wf(1);
-  await page.keyboard.down("s"); await wf(2); await page.keyboard.up("s");
-  await page.keyboard.up("p"); await wf(3);
-  const cT = await cmd(); const sT = await p1();
-  check("CHARGE+Down transforms into slot 1 (xlr8)", cT.form === "xlr8" && sT.transformed === true, `form=${cT.form} transformed=${sT.transformed}`);
-
-  check("no JS errors", jsErr.length === 0, jsErr.slice(0, 2).join(" | "));
-  await page.close();
-}
-
+const server = await serve()
+let browser
 try {
-  await verify("ben10");
-  await verify("albedo");
-} catch (e) { console.log("FATAL", e); fail++; }
-finally {
-  await browser.close(); server.close();
-  console.log(`\n  BEN10/ALBEDO START-HUMAN: ${pass} passed, ${fail} failed`);
-  process.exit(fail ? 1 : 0);
+  browser = await chromium.launch()
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0 })
+  const tap = async key => {
+    await page.keyboard.down(key)
+    await page.evaluate(() => __harness.aiVsAi.step(2))
+    await page.keyboard.up(key)
+    await page.evaluate(() => __harness.aiVsAi.step(2))
+  }
+
+  for (const key of ['ben10', 'albedo']) {
+    await page.goto(server.base + `/index.html?harness=1&p1=${key}&p2=yuji&seed=7`)
+    await page.waitForFunction(() => !!window.__harness)
+    await page.evaluate(() => {
+      __harness.start({ p1Aliens: ['xlr8'] })
+      __harness.skipToBattle()
+      __harness.aiVsAi.step(8)
+    })
+
+    const human = await page.evaluate(() => __harness.p1())
+    assert.equal(human.transformed, false, key)
+    assert.equal(human.activeAlien, null, key)
+    assert.equal(human.maxHealth, 2447, key)
+    assert.equal(human.health, human.maxHealth, key)
+
+    await tap('j')
+    assert.equal(await page.evaluate(() => __harness.benCmd().attacking), true, key)
+    await page.evaluate(() => __harness.aiVsAi.step(70))
+
+    await tap('l')
+    await page.evaluate(() => __harness.aiVsAi.step(10))
+    assert.equal(await page.evaluate(() => __harness.benCmd().form), 'human', key)
+    assert.ok(await page.evaluate(() => __harness.projectiles().some(p => p.name === 'ben_energy_shot')), key)
+    await page.evaluate(() => __harness.aiVsAi.step(70))
+
+    await tap('s')
+    await tap('s')
+    await tap('j')
+    await page.evaluate(() => __harness.aiVsAi.step(44))
+    const alien = await page.evaluate(() => __harness.p1())
+    assert.equal(alien.activeAlien, 'xlr8', key)
+    assert.equal(alien.maxHealth, human.maxHealth, key)
+    console.log(`${key} starts human, fires Energy Shot, and transforms with shared HP.`)
+  }
+
+  await page.evaluate(() => __harness.ffaStart(4, ['ben10', 'albedo', 'goku', 'yuji']))
+  const initial = await page.evaluate(() => __harness.ffaInfo().fighters.slice(0, 2))
+  assert.deepEqual(initial.map(f => [f.key, f.activeAlien, f.maxHealth]), [['ben10', null, 2447], ['albedo', null, 2447]])
+  await tap('l')
+  await tap('4')
+  await page.evaluate(() => __harness.aiVsAi.step(8))
+  assert.equal(await page.evaluate(() => __harness.projectiles().filter(p => p.name === 'ben_energy_shot').length), 2)
+
+  await page.evaluate(() => __harness.ffaStart(4, ['ben10', 'albedo', 'goku', 'yuji']))
+  await page.evaluate(() => __harness.aiVsAi.step(35))
+
+  for (const [down, light] of [['s', 'j'], ['ArrowDown', '1']]) {
+    await tap(down)
+    await tap(down)
+    await tap(light)
+  }
+  await page.evaluate(() => __harness.aiVsAi.step(44))
+  const after = await page.evaluate(() => __harness.ffaInfo().fighters.slice(0, 2))
+  assert.deepEqual(after.map(f => [f.activeAlien, f.maxHealth]), [['swampfire', 2447], ['swampfire', 2447]])
+  for (const special of ['l', '4']) {
+    await tap(special)
+    const spawned = await page.evaluate(() => {
+      for (let n = 0; n < 19; n++) {
+        __harness.aiVsAi.step(1)
+        if (__harness.projectiles().some(p => /^sf_flame_\d+$/.test(p.name))) return true
+      }
+      return false
+    })
+    assert.equal(spawned, true, special)
+    await page.evaluate(() => __harness.aiVsAi.step(40))
+  }
+  assert.deepEqual(errors, [])
+  console.log('Both devices fire Energy Shot and Flame Jet in Free-for-All and keep the 2447 HP pool.')
+} finally {
+  await browser?.close()
+  server.close()
 }

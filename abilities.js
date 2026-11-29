@@ -8162,6 +8162,7 @@ export function fireSaitamaPunchCombo(fighter, tier, context) {
   const md  = SAITAMA_COMBO[key]
   if (!spendEnergy(fighter, md.cost)) return false
   const attack = createAttackFromMove(fighter, key, md, { minActiveStart: md.startup, minActiveEnd: md.startup + md.active })
+  attack.saitamaFlurry = true
   setAttackState(fighter, attack, md.startup + md.active + md.recovery)
   fighter._rekkaNext        = null
   fighter._saitamaComboActive = true    // watched in updateSaitamaCommandCombat → drives the re-hit flurry
@@ -8321,9 +8322,10 @@ export function updateSaitamaCommandCombat(fighter, inputState, context, getPhas
 
   // PUNCH-COMBO FLURRY re-hit: while the tap/hold combo attack is ACTIVE, re-arm its hasHit latch every
   // SAITAMA_COMBO_REHIT frames so it lands a rapid multi-hit string (10×/20×). Clears when the move ends.
+  // Ignore frozen frames so one active frame cannot repeatedly re-arm its hit.
   if (fighter._saitamaComboActive) {
     if (fighter.attacking && /^saitamaCombo(10|20)$/.test(fighter.currentMove || "")) {
-      if (phase === "active" && fighter.currentAttack) {
+      if (phase === "active" && fighter.currentAttack && !(fighter.hitstop > 0)) {
         fighter._saitamaComboRehit = (fighter._saitamaComboRehit || 0) + 1
         if (fighter._saitamaComboRehit >= SAITAMA_COMBO_REHIT) { fighter._saitamaComboRehit = 0; fighter.currentAttack.hasHit = false }
       }

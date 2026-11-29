@@ -62,7 +62,11 @@ export const physics = {
   flightSpeed: 13,
 
   moveFighter(fighter, keys = {}, controls = {}, camera = null) {
-    if (!fighter || fighter.hitstop > 0) return
+    if (!fighter) return
+    // Release the consumed jump even if hitstop or a committed move blocks movement.
+    const U = !!(keys[controls.jump] || keys[controls.up])
+    if (!(keys._jumpDown ?? U)) fighter.jumpHeld = false
+    if (fighter.hitstop > 0) return
     if ((fighter._benPinT || 0) > 0) fighter._benPinT--   // READY-form PIN (Alien X Gravity): no jump + ×0.5 walk while > 0; field-gated, self-clearing
     { const _sf = fighter._benShortFuse; if (_sf) { if (_sf.left > 0) _sf.left--; else if (_sf.imm > 1) _sf.imm--; else delete fighter._benShortFuse } }   // READY-form SHORT FUSE stamp (Water Hazard): 240f active → 360f immunity → gone; field-gated, self-clearing (plain data)
     // READY-form SLOW status (ADD_ALIEN.md; Arcticguana Frost Cloud): a ready form's tick stamps its OPPONENT with
@@ -176,10 +180,6 @@ export const physics = {
     // ONLY by the sprite resolver's gated crouch branch (renders a crouch strip if the char ships one —
     // a no-op for every char without an animationData.crouch). Cleared below when not crouching.
     fighter._crouching = !!(D && fighter.onGround && !L && !R && !fighter._flightActive)
-    // Jump reads the dedicated jump binding first, falling back to `up` for
-    // maps that share one key (the live P1/P2 maps set up===jump). This keeps
-    // jumping correct even if a future config splits the two bindings.
-    const U = !!(keys[controls.jump] || keys[controls.up])
     // Dash = double-tap A/D (game.js sets _dashTap; there is no dash KEY anymore).
     // Six Eyes Focus binding vow disables dashing.
     // Ben 10 Ghostfreak TERROR (a 2-frame lease on the VICTIM, refreshed by his form tick while it runs): no dash / run /
@@ -367,8 +367,6 @@ export const physics = {
         fighter.isLaunched = true
         fighter.jumpHeld = true
         fighter.airHits = 0
-      } else if (!U) {
-        fighter.jumpHeld = false
       }
     } else {
       fighter.vx *= fighter.onGround ? elFriction(fighter, this.friction) : this.airFriction
@@ -538,7 +536,7 @@ export const physics = {
     fighter._prevFeetY = fighter.y + fighter.h
   },
 
-  resolvePlayerCollision(p1, p2) {
+  resolvePlayerCollision(p1, p2, group = false, damp = true) {
     if (!p1 || !p2) return
     if (sanjiPhasing(p1, p2)) return   // Sanji spinning THROUGH on his hands (handstand spin / Party Table Kick Course)
     if (zoroPhasing(p1, p2)) return   // Roronoa Zoro dashing THROUGH the opponent (Oni Giri / Shishi Sonson / Ashura)
@@ -553,13 +551,44 @@ export const physics = {
     const dy = Math.abs((p1.y + p1.h / 2) - (p2.y + p2.h / 2))
     const minY = p1.h / 2 + p2.h / 2
 
-    if (Math.abs(dx) < minX && dy < minY) {
-      const overlap = minX - Math.abs(dx)
-      const dir = dx > 0 ? 1 : -1
+    const overlap = minX - Math.abs(dx)
+    if (!(overlap > (group ? 0.25 : 0) && dy < minY)) return false
+    const dir = dx > 0 ? 1 : -1
+    if (group) {
+      const left = dir < 0 ? p1 : p2
+      const right = dir < 0 ? p2 : p1
+      const mid = (this.stageLeft + this.stageWidth) / 2
+      const leftBound = left._susanooActive && left._arenaHalfLock === "right" ? mid : this.stageLeft
+      const rightBound = right._susanooActive && right._arenaHalfLock === "left" ? mid : this.stageWidth
+      const roomLeft = Math.max(0, left.x - leftBound)
+      const roomRight = Math.max(0, rightBound - right.x - right.w)
+      const pushLeft = Math.min(roomLeft, Math.max(overlap / 2, overlap - roomRight))
+      const pushRight = Math.min(roomRight, overlap - pushLeft)
+      if (pushLeft + pushRight === 0) return false
+      left.x -= pushLeft
+      right.x += pushRight
+    } else {
       p1.x += (overlap / 2) * dir
       p2.x -= (overlap / 2) * dir
+    }
+    if (damp) {
       p1.vx *= 0.5
       p2.vx *= 0.5
+    }
+    return true
+  },
+
+  resolveGroupCollisions(fighters) {
+    // Later pairs can overlap earlier pairs again. Keep the work bounded to 6 pairs
+    // per pass and stop as soon as every movable pair is separated to subpixel precision.
+    for (let pass = 0; pass < 24; pass++) {
+      let moved = false
+      for (let i = 0; i < fighters.length; i++) {
+        for (let j = i + 1; j < fighters.length; j++) {
+          if (this.resolvePlayerCollision(fighters[i], fighters[j], true, pass === 0)) moved = true
+        }
+      }
+      if (!moved) return
     }
   },
 

@@ -19,6 +19,7 @@ import * as C from '../combat.js'
 import { physics } from '../physics.js'
 import { characters } from '../characters.js'
 import { getSkinAnimationData, getSkins } from '../skins.js'
+import { rosterDamageBoost } from '../rosterParity.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 let passed = 0, failed = 0
@@ -31,12 +32,16 @@ const VARIANTS = ['default', 'ben10Classic', 'ben10Prime']
 
 // ── A. audit lint ──────────────────────────────────────────────────────────────────────────────────────────────
 const NOT_GAMEPLAY = /^(player\.js|roster\.js|kits\.js|sound\.js|theme\.js|arcade\.js|arlongSkins\.js|spdRedSkins\.js|omegaSkins\.js):/
+// Render / voice-only Ben checks added after this lint was written (2026-11-19..26), all deliberately Ben-only and NOT gameplay:
+//   ui.js (HUD alien portrait — "Albedo keeps his own red / themed crop"), ben10VoiceMap.js (humanOwner maps albedo on the
+//   line above), benThemeRecolor.js (Ben's 20 theme skins; Albedo has his own albedo_themes), game.js _benSkinCard (skin-select card art).
+const RENDER_ONLY = [/^(ui\.js|ben10VoiceMap\.js|benThemeRecolor\.js):/, /^game\.js:\d+:\s*if \(charKey !== "ben10"\) return null/]
 test('A. audit lint: every gameplay "ben10" literal also handles albedo', () => {
   const re = `(===|!==|==|!=)\\s*["'\`]ben10["'\`]|["'\`]ben10["'\`]\\s*(===|!==|==|!=)|startsWith\\(["'\`]ben10|includes\\(["'\`]ben10["'\`]\\)|case ["'\`]ben10["'\`]|\\[["'\`]ben10["'\`]`
   const out = execSync(`grep -nE '${re.replace(/'/g, "'\\''")}' *.js || true`, { cwd: ROOT, encoding: 'utf8' })
   const bad = []
   for (const line of out.split('\n').filter(Boolean)) {
-    if (NOT_GAMEPLAY.test(line)) continue
+    if (NOT_GAMEPLAY.test(line) || RENDER_ONLY.some(r => r.test(line))) continue
     const [file, ln] = line.split(':'); const n = +ln
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n')
     const near = src.slice(n - 1, n + 1).join('\n')                       // the line + the next (case pairs)
@@ -121,7 +126,16 @@ for (const v of VARIANTS) for (const alien of READY) {
   test(`B. mirror ${v} × ${alien}: identical gameplay numbers every frame`, () => {
     const b = script('ben10', v, alien), a = script('albedo', v, alien)
     assert.equal(a.trace.length, b.trace.length)
-    for (let i = 0; i < b.trace.length; i++) { const d = firstDiff(b.trace[i], a.trace[i]); if (d) assert.fail(`frame ${i}: ${d}`) }
+    // 2026-11-25/27 roster balance (rosterBalance.js) gives Ben (dmg ×1.75) and Albedo (dmg ×1.57) DIFFERENT outgoing-damage rows
+    // on purpose (each tuned from its own live AI-vs-AI win rate). The KIT must still mirror: every hit lands on the same frame
+    // and, with each side's roster boost divided out (combat.applyScaledDamage: raw × rosterDamageBoost(attacker), rounded to
+    // whole HP), deals the same raw damage — so compare per-frame HP loss / boost within the two roundings, then the rest exactly.
+    const mb = rosterDamageBoost({ rosterKey: 'ben10' }), ma = rosterDamageBoost({ rosterKey: 'albedo' }), tol = 2 * (0.5 / mb + 0.5 / ma)
+    const lost = (tr, i) => { const prev = tr[i - 1].dummy.hp, cur = tr[i].dummy.hp; return cur > prev ? 1000 - cur : prev - cur }   // dummy reset to 1000 between specials
+    for (let i = 1; i < b.trace.length; i++) { const db = lost(b.trace, i), da = lost(a.trace, i)
+      if ((b.trace[i].dummy.hp <= 0 || a.trace[i].dummy.hp <= 0) && db > 0 && da > 0) continue   // 2026-11-30: a hit that KOs the 1000-HP dummy is clamped at 0 (Alien X's buffed Decree) — both landed, raw not comparable
+      if (Math.abs(db / mb - da / ma) > tol || (db > 0) !== (da > 0)) assert.fail(`frame ${i}: dummy HP lost ben10 ${db} (/${mb}) vs albedo ${da} (/${ma})`) }
+    for (let i = 0; i < b.trace.length; i++) { const d = firstDiff({ ...b.trace[i], dummy: { ...b.trace[i].dummy, hp: 0 } }, { ...a.trace[i], dummy: { ...a.trace[i].dummy, hp: 0 } }); if (d) assert.fail(`frame ${i}: ${d}`) }
   })
 }
 

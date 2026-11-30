@@ -43,6 +43,7 @@ export function makeBenAlienUlts(TABLE) {
     S.reentry = true
     try { r = triggerUltimate(f, context, opts) } finally { S.reentry = false }
     if (!r) return r                                                    // refused (meter / gate) → nothing to frame
+    { const fs = f.omnitrix?.formState; if (fs && fs.godAt != null && fs.godAt === fs.t) return r }   // Alien X GOD POWER (↑/←/→ + U): not an ultimate cinematic — no freeze / banner (pure read)
     camRestore()
     const ultObj = f.omnitrix?.formState?.ult || null
     Object.assign(S, { mode: 'open', k: 0, real: 0, f, t, A, alien: f.activeAlien, hp0: t.health, watchHp: t.health, stops: 0, ultObj,

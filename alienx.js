@@ -19,7 +19,8 @@ const normal = (damage, startup, active, recovery, advantage, extra = {}) => ({
   hitstun: 18, knockbackX: 3, knockbackY: -2, frameExact: true, ...extra })
 
 // DELIBERATION IS COSTLY: Omnitrix Power drains ×1.5 while Alien X is active (~13 s from full; base 5/s → 7.5/s).
-export const AX_DRAIN_MULT = 1.5
+// 2026-11-30 owner "buff him as much as you can": the drain is now a DISCOUNT (×0.6) — Alien X stays out far longer.
+export const AX_DRAIN_MULT = 0.6
 // THREE VOICES (stance, GAME_STATE): Block + Light taps cycle Ben → Bellicus → Serena → Ben. 20f switch (Stance frame),
 // 120f cooldown, refused in hitstun, during his own active frames and during the ultimate. Resets to Ben on swap / revert /
 // KO / rematch (fresh formState) and after the ultimate.
@@ -28,56 +29,92 @@ export const AX_DRAIN_MULT = 1.5
 //   SERENA   restraint: defense +20%, damage −15%, guard drains 40% slower (block chip ×0.6), Decree Power −3 (min 6).
 export const AX_VOICES = ["ben", "bellicus", "serena"]
 export const AX_VOICE = { SWITCH: 20, COOLDOWN: 120, SWALLOW: 10,
-  ben:      { dmg: 1.00, def: 1.00, startup: 0, cost: 0, chip: 1.0, label: "BEN" },
-  bellicus: { dmg: 1.20, def: 0.85, startup: 2, cost: 0, chip: 1.0, label: "BELLICUS" },
-  serena:   { dmg: 0.85, def: 1.20, startup: 0, cost: -3, chip: 0.6, label: "SERENA" } }
-export const AX_MIN_DECREE_COST = 6
+  // 2026-11-30 max buff: no voice has a downside any more — Bellicus is pure offense, Serena pure defense, Ben both.
+  ben:      { dmg: 1.10, def: 1.10, startup: 0, cost: 0, chip: 0.8, label: "BEN" },
+  bellicus: { dmg: 1.40, def: 1.00, startup: -2, cost: 0, chip: 1.0, label: "BELLICUS" },
+  serena:   { dmg: 1.00, def: 1.45, startup: 0, cost: -3, chip: 0.4, label: "SERENA" } }
+export const AX_MIN_DECREE_COST = 4
 // VOID → UNMADE (status on the OPPONENT, owned by this form's GAME_STATE — swap / revert / KO clear it). Clean hits from
 // Nullify, Gravity and Void Grasp add ONE pip per cast (however many ticks hit), max 3, Ben voice only; none from blocks,
 // FX or Starfall Dash. Pips expire 240f after the last. 3 pips → UNMADE (pips consumed): for 300f the opponent's NEXT
 // special is negated (startup plays, Power spent, no hitbox / projectile — abilities.triggerSpecial negate hook).
 // Consumed on use or when the 300f expire; no refresh while active; 420f immunity after.
-export const AX_VOID = { MAX: 3, EXPIRE: 240, UNMADE: 300, IMMUNE: 420 }
+export const AX_VOID = { MAX: 3, EXPIRE: 420, UNMADE: 480, IMMUNE: 240 }   // 2026-11-30: pips from EVERY voice, longer Unmade, shorter immunity
 // FLIGHT (flight.js profile "alienx"): hold Jump in the air (≥ 8f) to hover-fly; max 120f per airtime, cruise 4.0, high
 // drag, never above the jump apex + 140 px, knocked out of the sky (40f grounded lock) by a hard hit, never refills jumps.
-export const AX_FLIGHT = { MAX: 120, CAP: 140, HOLD: 8 }
+export const AX_FLIGHT = { MAX: 300, CAP: 240, HOLD: 6 }   // 2026-11-30: 120 → 300f, cap 140 → 240 px
 // DECREES (the five specials; pre-mod; startup / damage / on-block). Slow, committed, non-cancellable on whiff. Bellicus
 // adds +2f to every Decree startup (decreeStartup); Serena takes 3 off every Decree Power cost, min 6 (decreeCost). The
 // ultimate is not a Decree for these voice rules (its cost / timing are fixed).
-export const AX_COST = { nullify: 12, gravity: 16, rewind: 20, grasp: 14, starfall: 12, ultimate: 60, judgment: 18, supernova: 18 }
+export const AX_COST = { nullify: 8, gravity: 10, rewind: 14, grasp: 9, starfall: 7, ultimate: 50, judgment: 12, supernova: 12, meteor: 10, blink: 8, volley: 9 }   // 2026-11-30 −30–40 %
 // CELESTIAL JUDGMENT (2026-11-23, grounded ↑ + P): a pillar of starlight TRACKS the opponent for TRACK f, locks, then crashes
 // down at LAND — a launcher, +1 Void pip. SUPERNOVA (air ↑ / ← + P): he goes nova — a radial star burst (R) around him after
 // STARTUP, knocks away, +1 pip; cooldown CD.
-export const AX_JUDGMENT = { TRACK: 18, LAND: 26, ACTIVE: 4, RECOVERY: 18, W: 110, H: 320, DMG: 85, ON_BLOCK: -8 }
-export const AX_SUPERNOVA = { STARTUP: 12, ACTIVE: 5, RECOVERY: 16, R: 150, DMG: 75, CD: 240 }
-export const AX_NULLIFY = { STARTUP: 24, ACTIVE: 6, RECOVERY: 20, DIST: 220, R: 70, DMG: 40, ON_BLOCK: -12 }
-export const AX_GRAVITY = { STARTUP: 28, GAP: 6, RECOVERY: 22, R: 70, DMG1: 20, DMG2: 25, AIR: 55, PIN: 30, ON_BLOCK: -14, SLAM_VY: 16, BOUNCE_VY: -10, BOUNCE_WAIT: 45 }
-export const AX_REWIND = { BACK: 60, HEAL: 40, RECOVERY: 30, COOLDOWN: 900 }
-export const AX_GRASP = { STARTUP: 16, RANGE: 120, WHIFF: 28, TICKS: [8, 16, 24], TICK: 15, HOLD: 30, THROW: 200, CARRY: 12, RECOVERY: 12, DASH_WINDOW: 14 }
-export const AX_STARFALL = { STARTUP: 4, DIST: 300, FRAMES: 20, DMG: 50, LAND: 10 }
+export const AX_JUDGMENT = { TRACK: 14, LAND: 20, ACTIVE: 5, RECOVERY: 14, W: 130, H: 340, DMG: 125, ON_BLOCK: -4 }
+export const AX_SUPERNOVA = { STARTUP: 9, ACTIVE: 6, RECOVERY: 12, R: 185, DMG: 115, CD: 150 }
+export const AX_NULLIFY = { STARTUP: 16, ACTIVE: 8, RECOVERY: 14, DIST: 220, R: 90, DMG: 70, ON_BLOCK: -6 }
+export const AX_GRAVITY = { STARTUP: 20, GAP: 6, RECOVERY: 16, R: 85, DMG1: 35, DMG2: 45, AIR: 90, PIN: 45, ON_BLOCK: -8, SLAM_VY: 16, BOUNCE_VY: -10, BOUNCE_WAIT: 45 }
+export const AX_REWIND = { BACK: 60, HEAL: 120, RECOVERY: 20, COOLDOWN: 480 }
+export const AX_GRASP = { STARTUP: 10, RANGE: 150, WHIFF: 20, TICKS: [8, 16, 24], TICK: 26, HOLD: 30, THROW: 200, CARRY: 12, RECOVERY: 12, DASH_WINDOW: 14 }
+export const AX_STARFALL = { STARTUP: 3, DIST: 320, FRAMES: 18, DMG: 80, LAND: 6 }
 // ABSOLUTE DECREE: grab-style opener 40 → starfield + float casting Circle f1–12 → 3 rings × 25 → Big Bang 135 (250 raw)
-export const AX_ULT = { OPENER_AT: 16, OPENER: 40, WHIFF: 60, RISE: 18, FLOAT: 70, RINGS_AT: [40, 56, 72], RING: 35, BANG_AT: 96, BANG: 170, END: 116, LOCKOUT: 140 }   // 2026-11-23 buff: rings 25→35, Big Bang 135→170
+export const AX_ULT = { OPENER_AT: 12, OPENER: 55, WHIFF: 40, RISE: 18, FLOAT: 70, RINGS_AT: [40, 56, 72], RING: 50, BANG_AT: 96, BANG: 240, END: 116, LOCKOUT: 60 }   // 2026-11-23 rings 25→35, Bang 135→170; 2026-11-30 opener 40→55, rings 35→50, Bang 170→240 (445 raw), 50 Power, 60f lockout
+// ── 2026-11-30 NEW DECREES + PASSIVES (owner: "add more stuff for alien x like moves … buff him as much as you can") ──
+// METEOR DECREE (air ↓ + P): hangs, then crashes straight down as a falling star (DIVE hit), and the landing sends a
+// SHOCKWAVE both ways (launcher, +1 Void pip). Once per airtime (its own flag — Starfall stays available).
+export const AX_METEOR = { STARTUP: 6, VY: 24, MAXF: 40, DIVE: 55, SHOCK: 95, SHOCK_W: 380, SHOCK_H: 120, LAND: 14 }
+// REALITY BLINK (grounded ←← + P): he steps out of reality and reappears BEHIND the opponent (invulnerable through the
+// blink), facing them, and strikes. +1 Void pip. Cooldown CD.
+export const AX_BLINK = { OUT: 6, STRIKE: 4, ACTIVE: 4, RECOVERY: 12, DMG: 75, BEHIND: 70, CD: 90 }
+// STAR VOLLEY (air ← + P): a fan of 3 star bolts forward-down — Alien X finally has a zoning tool. +1 pip per cast.
+export const AX_VOLLEY = { STARTUP: 6, RECOVERY: 14, N: 3, DMG: 34, SPEED: 15, LIFE: 70 }
+// CELESTIAL REGENERATION (passive): after REGEN_WAIT f without taking damage, +1 HP every REGEN_EVERY f.
+// COSMIC ARMOR (passive): his heavy + launcher normals have super armor.
+// ASCENDANCE (after a landed Absolute Decree): ASCEND f of ×ASCEND_DMG damage / ×ASCEND_DEF defense.
+// ── 2026-11-30 GOD POWERS (owner: "give him god powers … changing maps to space or the middle of the ocean, the 3
+// personalities, changing the characters, controlling the opponent"). All on the ULTIMATE button + the held direction
+// (no chords; ↓ + U stays the DNA scan):
+//   U            Absolute Decree (the cinematic ultimate)
+//   ↑ + U        COUNCIL OF THREE — Bellicus and Serena step out of him as giant star-silhouettes for DUR f: Bellicus fires a
+//                star bolt at the foe every FIRE f, Serena heals him and deletes one foe projectile near him every WARD f.
+//   ← + U        REALITY REWRITE — rewrites the map: SPACE (low gravity for everyone, floaty juggles) ↔ the middle of the
+//                OCEAN (the foe wades: ×SLOW movement, sinks slowly; Alien X floats unaffected). Alternates each cast.
+//   → + U        REWRITE BEING — rewrites the foe: shrunk to ×SCALE size, ×SLOW movement, deals ×DEALT damage to him, takes
+//                ×TAKEN from him.
+//   →→ + U       PUPPET DECREE — mind control: for DUR f the foe cannot attack, block, Special or Ultimate, and YOUR
+//                left / right / jump move THEM (Alien X stays still, channeling — you can still attack). A hit on him ends it.
+export const AX_GOD = {
+  CAST: 22, ULT_LOCK: 30, DECREE_LOCK: 480,   // the engine's universal 1200f ultimate lockout is capped: god powers use their own cooldowns
+  council: { cost: 30, DUR: 600, CD: 900, FIRE: 45, BOLT: 30, BOLT_SPEED: 13, HEAL_EVERY: 5, WARD: 90, WARD_R: 220, DEF: 1.25 },
+  reality: { cost: 25, DUR: 900, CD: 420, LOWG: 0.42, SLOW: 0.6, SINK: 4 },
+  rewrite: { cost: 30, DUR: 480, CD: 900, SCALE: 0.55, SLOW: 0.7, DEALT: 0.5, TAKEN: 1.3 },
+  puppet:  { cost: 40, DUR: 180, CD: 900, WALK: 5.5, HOP: -14 },
+}
+export const AX_PASSIVE = { REGEN_WAIT: 90, REGEN_EVERY: 8, ASCEND: 720, ASCEND_DMG: 1.30, ASCEND_DEF: 1.30 }
 
 export const ALIENX = {
   id: "alienx", poolKey: "alienx", displayName: "Alien X", slot: 8,
   status: "ready", sheetPath: "./ben10_alienx_ready_idle_uniform.png",
   ledgerPath: "docs/ben10/aliens/alienx/SPRITE_LEDGER.md",
-  mods: { speed: 0.80, damage: 1.20, defense: 1.25, weight: 1.40 },
+  mods: { speed: 1.05, damage: 1.35, defense: 1.40, weight: 1.60 },   // 2026-11-30 max buff (was 0.80 / 1.20 / 1.25 / 1.40)
   movement: "flight", maxJumps: 2,              // the shared double jump; flight never refills it
   flightProfile: "alienx",                      // flight.js FLIGHT_PROFILES.alienx (per-alien flight profile hook)
   drainMult: AX_DRAIN_MULT,                     // per-alien Power drain multiplier hook (fighters.updateTransformDevice)
   moves: { jab: "Jab", heavy: "Heavy", low: "Low", launcher: "Launcher", air: "Air",
     special1: "Nullify", special2: "Gravity", special3: "Rewind", special4: "Void Grasp", special5: "Starfall Dash", special6: "Celestial Judgment", special7: "Supernova",
+    special8: "Meteor Decree", special9: "Reality Blink", special10: "Star Volley",
     ultimate: "Absolute Decree" },
   basic_attacks: {
-    light:  normal(22, 6, 3, 12, 0),                                                      // Attacks f1
-    heavy:  normal(64, 15, 4, 26, -7, { knockbackX: 8, rangeX: 190 }),                     // Attacks f2-4, 190 px
-    down:   normal(30, 8, 3, 16, -4, { hitLevel: "low" }),                                 // Attacks f5-6, hits low
-    up:     normal(54, 13, 4, 28, -10, { launcher: true, launchVy: -15, selfVy: 0 }),      // Attacks f8-9
-    air:    normal(36, 8, 4, 12, 2)                                                        // Attacks f10
+    // 2026-11-30 max buff: harder + faster; heavy / launcher carry COSMIC ARMOR (super armor)
+    light:  normal(30, 5, 3, 10, 2),                                                      // Attacks f1
+    heavy:  normal(85, 13, 5, 20, -3, { knockbackX: 9, rangeX: 210, superArmor: true }),   // Attacks f2-4, 210 px
+    down:   normal(42, 7, 3, 13, -1, { hitLevel: "low" }),                                 // Attacks f5-6, hits low
+    up:     normal(72, 11, 5, 22, -5, { launcher: true, launchVy: -16, selfVy: 0, superArmor: true }),   // Attacks f8-9
+    air:    normal(48, 7, 4, 10, 3)                                                        // Attacks f10
   },
   anim: ANIM,
-  onApply, tick, moveFrames, damageTaken, negateSpecial, onContact, fireSpecial, fireUltimate,
+  phasing: f => !!axState(f)?.puppet,   // the PUPPET walks straight through him
+  onApply, onClear, tick, moveFrames, damageTaken, damageDealt, negateSpecial, onContact, fireSpecial, fireUltimate,
   drawHud: drawAlienXHud, drawFx: drawAlienXFx, drawUnder: drawAlienXUnder
 }
 
@@ -88,7 +125,11 @@ export function freshAlienXState() {
     airborne: false, apexY: null, capY: null, jumpHeld: 0, flightUsed: 0, flights: 0,
     hist: [], histI: 0, rewindCd: 0, fwdPrev: false, fwdTapT: -999, dashTapT: -999, starUsed: false,
     nullify: null, gravity: null, bounce: null, grasp: null, star: null, judge: null, nova: null, novaCd: 0, lastUltRaw: 0,
-    stats: { nullified: 0, rewinds: 0, healed: 0, grasps: 0, techs: 0, starfalls: 0 },
+    meteor: null, meteorUsed: false, blink: null, blinkCd: 0, volley: null, bwdPrev: false, bwdTapT: -999, backTapT: -999,
+    lastHp: null, calmT: 0, ascendT: 0,
+    held: { l: false, r: false, u: false, d: false }, floorY: null,
+    ultCap: 0, godAt: null, council: null, councilCd: 0, realm: null, realmNext: "space", realmCd: 0, rewrite: null, rewriteCd: 0, puppet: null, puppetCd: 0, gods: 0,
+    stats: { nullified: 0, rewinds: 0, healed: 0, grasps: 0, techs: 0, starfalls: 0, meteors: 0, blinks: 0, volleys: 0, regen: 0 },
     void: { pips: 0, pipT: 0, lastPipCast: -1, unmadeT: 0, immune: 0, unmades: 0, negated: 0, negatedAt: -999 } }
 }
 export const axState = f => (f?.omnitrix?.formState?.kind === "alienx" && f.transformed && f.activeAlien === "alienx") ? f.omnitrix.formState : null
@@ -109,7 +150,10 @@ function tick(f, input, ctx, api) {
   tickVoid(s)
   tickFlight(f, s, input || {})
   const opp = api && api.getOpponent ? api.getOpponent(f) : null
-  if (f.onGround || f.grounded) s.starUsed = false                       // Starfall Dash: once per airtime
+  if (f.onGround || f.grounded) { s.starUsed = false; if (!s.meteor) s.meteorUsed = false }   // Starfall / Meteor: once per airtime
+  tickPassives(f, s)
+  { const i = input || {}; s.held.l = !!i.left; s.held.r = !!i.right; s.held.u = !!(i.up || i.jump); s.held.d = !!i.down
+    if (f.onGround || f.grounded) s.floorY = f.y + (f.h || 110) }
   if (s.rewindCd > 0) s.rewindCd--
   tickDashTap(f, s, input || {})
   tickNullify(f, s, api, opp)
@@ -118,7 +162,11 @@ function tick(f, input, ctx, api) {
   tickStarfall(f, s, api)
   tickJudgment(f, s, api, opp)
   tickSupernova(f, s, api)
+  tickMeteor(f, s, api)
+  tickBlink(f, s, api, opp)
+  tickVolley(f, s, api)
   tickUlt(f, s, opp, api)
+  tickGod(f, s, api, opp, input || {}, ctx)
   recordHistory(f, s)
 }
 
@@ -137,6 +185,7 @@ function tickFlight(f, s, input) {
     if (!f.attacking && !(f._spriteCastTimer > 0 && f._spriteCastMove !== "axFly")) { f._spriteCastMove = "axFly"; f._spriteCastTimer = 2 }
     return
   }
+  if (s.puppet) return                                                              // Jump drives the puppet
   if (grounded || !jump || s.jumpHeld < AX_FLIGHT.HOLD || s.flightUsed >= AX_FLIGHT.MAX || f.attacking ||
       (f.hitstun || 0) > 0 || s.ult || s.switchT > 0) return
   const jc = f.jumpCount
@@ -182,8 +231,9 @@ function tickVoice(f, s, input) {
 // stance modifiers: damage / defense multipliers re-derived every frame from the form's base (mods × Vow)
 function applyVoiceMods(f, s) {
   const v = voiceOf(s)
-  f.damageMultiplier = s.baseDmg * v.dmg
-  f.defenseMultiplier = benAlienDefenseMult(ALIENX.mods) * v.def
+  const asc = s.ascendT > 0
+  f.damageMultiplier = s.baseDmg * v.dmg * (asc ? AX_PASSIVE.ASCEND_DMG : 1)
+  f.defenseMultiplier = benAlienDefenseMult(ALIENX.mods, "alienx") * v.def * (asc ? AX_PASSIVE.ASCEND_DEF : 1) * (s.council ? AX_GOD.council.DEF : 1)
 }
 // Decree timing / cost under the current voice (Bellicus +2f startup; Serena −3 Power, min 6)
 export const decreeStartup = (s, base) => base + voiceOf(s).startup
@@ -198,8 +248,14 @@ function moveFrames(f, key, md) {
 // damageTaken hook (combat.applyScaledDamage): Serena's guard drains 40% slower = block chip ×0.6.
 function damageTaken(f, raw, opts) {
   const s = axState(f); if (!s) return raw
+  if (s.rewrite && opts && opts.attacker && opts.attacker !== f) raw *= AX_GOD.rewrite.DEALT       // REWRITE BEING: the shrunk foe
   if (opts && opts.source === "block-chip") return raw * voiceOf(s).chip
   return raw
+}
+// damageDealt hook (ben10State.benAlienDamageMods): the REWRITTEN foe takes ×1.3 from him.
+function damageDealt(f, target, raw) {
+  const s = axState(f); if (!s || !s.rewrite || !target || target === f) return raw
+  return raw * AX_GOD.rewrite.TAKEN
 }
 
 // ── VOID → UNMADE ─────────────────────────────────────────────────────────────────────────────────────────
@@ -213,7 +269,6 @@ function tickVoid(s) {
 export function addVoid(s, cast) {
   const v = s.void
   if (cast == null || cast === v.lastPipCast) return false
-  if (s.voice !== "ben") return false
   if (v.unmadeT > 0 || v.immune > 0) return false
   v.lastPipCast = cast
   v.pips = Math.min(AX_VOID.MAX, v.pips + 1); v.pipT = AX_VOID.EXPIRE
@@ -237,7 +292,13 @@ const cx = o => o.x + (o.w || 60) / 2
 function fireSpecial(f, ctx, api) {
   const s = axState(f); if (!s) return false
   const dir = f._specialHeldDir || null
-  if (!(f.onGround || f.grounded)) return (dir === null || dir === "F" || dir === "D") ? castStarfall(f, s, api) : (dir === "U" || dir === "B") ? castSupernova(f, s, api) : false
+  if (!(f.onGround || f.grounded)) {
+    if (dir === "D") return castMeteor(f, s, api) || castStarfall(f, s, api)          // air ↓ + P: Meteor Decree (Starfall if spent)
+    if (dir === "B") return castVolley(f, s, api) || castSupernova(f, s, api)         // air ← + P: Star Volley
+    if (dir === "U") return castSupernova(f, s, api)
+    return castStarfall(f, s, api)
+  }
+  if (dir === "B" && s.t - s.backTapT <= AX_GRASP.DASH_WINDOW) return castBlink(f, s, api)   // ←← + P: Reality Blink
   if (dir === "U") return castJudgment(f, s, api)
   if (dir === "B") return castGravity(f, s, api)
   if (dir === "D") return castRewind(f, s, api, ctx)
@@ -252,10 +313,16 @@ function tickDashTap(f, s, input) {
     s.fwdTapT = s.t
   }
   s.fwdPrev = fwd
+  const bwd = face > 0 ? !!input.left : !!input.right                       // ←← (Reality Blink), same rule mirrored
+  if (bwd && !s.bwdPrev && !input.down) {
+    if (s.t - s.bwdTapT <= AX_GRASP.DASH_WINDOW) s.backTapT = s.t
+    s.bwdTapT = s.t
+  }
+  s.bwdPrev = bwd
 }
 function canAct(f, s) {
   return f.transformed && f.activeAlien === "alienx" && !f.attacking && !((f.attackCooldown || 0) > 0) && !((f.hitstun || 0) > 0) &&
-    !((f.blockstun || 0) > 0) && !(f._benPowerCommit > 0) && !s.ult && !(s.switchT > 0) && !s.grasp && !s.star
+    !((f.blockstun || 0) > 0) && !(f._benPowerCommit > 0) && !s.ult && !(s.switchT > 0) && !s.grasp && !s.star && !s.meteor && !s.blink
 }
 function beginCast(f, s, api, pose, cost, total, { commit = true } = {}) {
   if (!canAct(f, s)) return false
@@ -468,6 +535,208 @@ function tickSupernova(f, s, api) {
   if (n.t >= n.st + AX_SUPERNOVA.ACTIVE + AX_SUPERNOVA.RECOVERY) { delete f._benGlide; s.nova = null }
 }
 
+// ── 2026-11-30 PASSIVES ─────────────────────────────────────────────────────────────────────────────────
+// Celestial Regeneration: any HP loss resets the calm timer; after REGEN_WAIT calm frames, +1 HP every REGEN_EVERY.
+function tickPassives(f, s) {
+  if (s.ascendT > 0) s.ascendT--
+  const hp = f.health || 0
+  if (s.lastHp != null && hp < s.lastHp) s.calmT = 0; else s.calmT++
+  if (s.calmT >= AX_PASSIVE.REGEN_WAIT && hp > 0 && !f.eliminated && (s.calmT - AX_PASSIVE.REGEN_WAIT) % AX_PASSIVE.REGEN_EVERY === 0) {
+    const mx = f.maxHealth || hp
+    if (hp < mx) { f.health = Math.min(mx, hp + 1); s.stats.regen++ }
+  }
+  s.lastHp = f.health || 0
+}
+
+// METEOR DECREE (air ↓ + P) — hang, then dive straight down as a falling star; landing = two-way shockwave
+function castMeteor(f, s, api) {
+  if (s.meteorUsed || s.star) return false
+  const st = decreeStartup(s, AX_METEOR.STARTUP)
+  if (!beginCast(f, s, api, "axFly", decreeCost(s, AX_COST.meteor), st + AX_METEOR.MAXF + AX_METEOR.LAND, { commit: false })) return false
+  s.meteorUsed = true
+  if (f._flightCtl) f._flightCtl.phase = FLIGHT_PHASE.GROUNDED
+  s.meteor = { t: 0, st, face: f.facing || 1, cast: s.castId, landT: -1, lx: 0, ly: 0 }
+  s.stats.meteors++
+  return true
+}
+function tickMeteor(f, s, api) {
+  const m = s.meteor; if (!m) return
+  m.t++
+  const grounded = !!(f.onGround || f.grounded), live = m.t - m.st
+  const clearDive = () => { const L = api.activeProjectiles(); for (let i = L.length - 1; i >= 0; i--) if (L[i].owner === f && L[i].name === "ax_meteor") L.splice(i, 1) }
+  if (m.landT >= 0) { if (m.t - m.landT >= AX_METEOR.LAND) s.meteor = null; return }
+  if ((f.hitstun || 0) > 0) { delete f._benGlide; clearDive(); s.meteor = null; return }
+  if (live < 0) { f.vx = 0; f.vy = 0; f._benGlide = { vx: 0, vy: 0 }; f._spriteCastMove = "axCastHold"; f._spriteCastTimer = 2; return }
+  if (live === 0) api.spawnProjectile(f, "ax_meteor", { damage: AX_METEOR.DIVE, speed: 0, vx: m.face * 0.01, vy: AX_METEOR.VY,
+    spawnX: cx(f), spawnY: f.y + f.h * 0.7, w: 90, h: 90, rectHitbox: true, lifetime: AX_METEOR.MAXF, isSpecial: true,
+    hitstun: 24, blockstun: 12, knockbackX: 3, knockbackY: 8, alien: { ax: "meteor", pip: true, cast: m.cast, hidden: true } }, {})
+  f._spriteCastMove = "axFly"; f._spriteCastTimer = 2
+  if ((live > 0 && grounded) || live >= AX_METEOR.MAXF) {                 // impact: shockwave both ways
+    delete f._benGlide; clearDive()
+    m.landT = m.t; m.lx = cx(f); m.ly = f.y + (f.h || 110)
+    hitbox(f, api, "ax_meteor_shock", m.face, { damage: AX_METEOR.SHOCK, spawnX: m.lx, spawnY: m.ly - AX_METEOR.SHOCK_H / 2,
+      w: AX_METEOR.SHOCK_W, h: AX_METEOR.SHOCK_H, lifetime: 4, hitstun: 30, blockstun: 14, knockbackX: 6, knockbackY: -12, launcher: true,
+      alien: { ax: "meteorShock", pip: true, cast: m.cast, hidden: true } })
+    api.shake?.(12, 12)
+    f.attackCooldown = AX_METEOR.LAND
+    return
+  }
+  f._benGlide = { vx: 0, vy: AX_METEOR.VY }
+}
+
+// REALITY BLINK (grounded ←← + P) — vanish, reappear behind the opponent facing them, strike
+function castBlink(f, s, api) {
+  if (s.blinkCd > 0) return false
+  const opp = api.getOpponent(f); if (!opp || opp.eliminated) return false
+  const total = AX_BLINK.OUT + AX_BLINK.STRIKE + AX_BLINK.ACTIVE + AX_BLINK.RECOVERY
+  if (!beginCast(f, s, api, "axCast", decreeCost(s, AX_COST.blink), total)) return false
+  s.blink = { t: 0, cast: s.castId, fx: cx(f), fy: f.y + f.h * 0.5, tx: 0, ty: 0, face: f.facing || 1 }
+  s.blinkCd = AX_BLINK.CD; s.stats.blinks++
+  f.invulnTimer = Math.max(f.invulnTimer || 0, AX_BLINK.OUT + AX_BLINK.STRIKE)
+  return true
+}
+function tickBlink(f, s, api, opp) {
+  if (s.blinkCd > 0) s.blinkCd--
+  const b = s.blink; if (!b) return
+  b.t++
+  if (b.t === AX_BLINK.OUT && opp) {                                         // reappear on the far side
+    const side = cx(opp) >= b.fx ? 1 : -1
+    f.x = cx(opp) + side * AX_BLINK.BEHIND - (f.w || 60) / 2
+    f.y = Math.min(f.y, opp.y + (opp.h || 110) - (f.h || 110))
+    f.facing = -side; b.face = -side; b.tx = cx(f); b.ty = f.y + f.h * 0.5
+    f.vx = 0
+  }
+  if (b.t === AX_BLINK.OUT + AX_BLINK.STRIKE) {
+    hitbox(f, api, "ax_blink", b.face, { damage: AX_BLINK.DMG, spawnX: cx(f) + b.face * 55, spawnY: f.y + f.h * 0.5, w: 120, h: 120,
+      lifetime: AX_BLINK.ACTIVE, hitstun: 26, blockstun: 14, knockbackX: 8, knockbackY: -6, alien: { ax: "blink", pip: true, cast: b.cast, hidden: true } })
+    api.shake?.(5, 6)
+  }
+  if (b.t >= AX_BLINK.OUT + AX_BLINK.STRIKE + AX_BLINK.ACTIVE + AX_BLINK.RECOVERY) s.blink = null
+}
+
+// STAR VOLLEY (air ← + P) — a fan of 3 star bolts, forward and down
+function castVolley(f, s, api) {
+  if (s.volley) return false
+  const st = decreeStartup(s, AX_VOLLEY.STARTUP)
+  if (!beginCast(f, s, api, "axCastHold", decreeCost(s, AX_COST.volley), st + AX_VOLLEY.RECOVERY, { commit: false })) return false
+  s.volley = { t: 0, st, face: f.facing || 1, cast: s.castId }; s.stats.volleys++
+  return true
+}
+function tickVolley(f, s, api) {
+  const v = s.volley; if (!v) return
+  v.t++
+  if (v.t < v.st) { f.vx *= 0.5; f.vy = Math.min(f.vy || 0, 1) }
+  if (v.t === v.st) {
+    for (let i = 0; i < AX_VOLLEY.N; i++) {
+      const vy = [0, 4, 8][i] || 0, vx = v.face * Math.sqrt(Math.max(1, AX_VOLLEY.SPEED * AX_VOLLEY.SPEED - vy * vy))
+      api.spawnProjectile(f, "ax_star", { damage: AX_VOLLEY.DMG, speed: AX_VOLLEY.SPEED, vx, vy, spawnX: cx(f) + v.face * 30, spawnY: f.y + f.h * 0.45,
+        w: 22, h: 22, radius: 11, color: "#fde68a", lifetime: AX_VOLLEY.LIFE, isSpecial: true, hitstun: 16, blockstun: 8, knockbackX: 4, knockbackY: -2,
+        alien: { ax: "volley", pip: true, cast: v.cast } }, {})
+    }
+  }
+  if (v.t >= v.st + AX_VOLLEY.RECOVERY) s.volley = null
+}
+
+// ── GOD POWERS ──────────────────────────────────────────────────────────────────────────────────────────
+// the direction held (relative to facing) when Ultimate is pressed; Down is left to the DNA scan
+export function heldDir(f, s) {
+  const h = s.held, face = f.facing || 1
+  if (h.u) return "U"
+  const fwd = face > 0 ? h.r : h.l, back = face > 0 ? h.l : h.r
+  return fwd && !back ? "F" : back && !fwd ? "B" : null
+}
+// the foe each god power touches, kept OUTSIDE GAME_STATE only so onClear can undo the render shrink on swap / revert / KO
+const VICTIM = new WeakMap()
+function godCast(f, s, api, cost) {
+  if (!beginCast(f, s, api, "axCastHold", cost, AX_GOD.CAST)) return false
+  s.gods++; s.godAt = s.t; s.ultCap = AX_GOD.ULT_LOCK; api.shake?.(6, 10); f.colorFlash = Math.max(f.colorFlash || 0, 12)
+  return true
+}
+function castCouncil(f, s, api) {
+  const g = AX_GOD.council; if (s.councilCd > 0 || s.council) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  s.council = { t: 0, cast: s.castId, fired: 0, warded: 0, healed: 0 }; s.councilCd = g.CD
+  return true
+}
+function castReality(f, s, api) {
+  const g = AX_GOD.reality; if (s.realmCd > 0) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  s.realm = { kind: s.realmNext, t: 0, cast: s.castId }; s.realmNext = s.realmNext === "space" ? "ocean" : "space"; s.realmCd = g.CD
+  return true
+}
+function castRewrite(f, s, api) {
+  const g = AX_GOD.rewrite, opp = api.getOpponent(f); if (s.rewriteCd > 0 || s.rewrite || !opp || opp.eliminated) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  s.rewrite = { t: 0, cast: s.castId }; s.rewriteCd = g.CD; VICTIM.set(f, opp)
+  return true
+}
+function castPuppet(f, s, api) {
+  const g = AX_GOD.puppet, opp = api.getOpponent(f); if (s.puppetCd > 0 || s.puppet || !opp || opp.eliminated) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  s.puppet = { t: 0, cast: s.castId, prevJump: false }; s.puppetCd = g.CD; VICTIM.set(f, opp)
+  return true
+}
+function unshrink(opp) { if (opp && opp._axShrunk) { if (opp._trapShrinkFrac === AX_GOD.rewrite.SCALE) opp._trapShrinkFrac = null; delete opp._axShrunk } }
+// ben10State.clearBenFormState asks this before the form state is dropped (swap / revert / KO / rematch)
+function onClear(f) { unshrink(VICTIM.get(f)); VICTIM.delete(f) }
+function tickGod(f, s, api, opp, input, ctx) {
+  for (const k of ["councilCd", "realmCd", "rewriteCd", "puppetCd"]) if (s[k] > 0) s[k]--
+  if (s.ultCap > 0) { f.ultimateCooldown = Math.min(f.ultimateCooldown || 0, s.ultCap); s.ultCap = 0 }   // set by the cast; applied the frame after triggerUltimate stamped its lockout
+  const lo = ctx?.stageLeft ?? 0, hi = (ctx?.stageWidth ?? ctx?.worldWidth ?? 1600)
+  // COUNCIL OF THREE
+  const c = s.council
+  if (c) { const g = AX_GOD.council; c.t++
+    if (opp && !opp.eliminated && c.t % g.FIRE === 0) {                      // Bellicus: an aimed star bolt
+      const sx = cx(f) - (f.facing || 1) * 70, sy = f.y - 30, tx = cx(opp), ty = opp.y + (opp.h || 110) * 0.45
+      const d = Math.max(1, Math.hypot(tx - sx, ty - sy))
+      api.spawnProjectile(f, "ax_bellicus", { damage: g.BOLT, speed: g.BOLT_SPEED, vx: (tx - sx) / d * g.BOLT_SPEED, vy: (ty - sy) / d * g.BOLT_SPEED,
+        spawnX: sx, spawnY: sy, w: 24, h: 24, radius: 12, color: "#f87171", lifetime: 90, isSpecial: true, hitstun: 16, blockstun: 8,
+        knockbackX: 4, knockbackY: -2, alien: { ax: "bellicus", pip: true, cast: c.cast * 1000 + c.t } }, {})
+      c.fired++
+    }
+    if (c.t % g.HEAL_EVERY === 0 && f.health > 0 && f.health < (f.maxHealth || f.health)) { f.health = Math.min(f.maxHealth, f.health + 1); c.healed++ }   // Serena
+    if (opp && c.t % g.WARD === 0) { const L = api.activeProjectiles()
+      for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.owner === opp && !p.visualOnly && Math.hypot((p.x || 0) - cx(f), (p.y || 0) - (f.y + f.h / 2)) <= g.WARD_R) { L.splice(i, 1); c.warded++; break } } }
+    if (c.t >= g.DUR) s.council = null
+  }
+  // REALITY REWRITE (the map)
+  const r = s.realm
+  if (r) { const g = AX_GOD.reality; r.t++
+    for (const p of [f, opp]) { if (!p || p.eliminated) continue
+      const air = !(p.onGround || p.grounded), free = !(p._flightCtl && isFlying(p)) && !p._benGlide && !(p === f && (s.ult || s.meteor))
+      if (r.kind === "space" && air && free && (p.vy || 0) > -30) p.vy = (p.vy || 0) - g.LOWG                         // low gravity
+      if (r.kind === "ocean" && p !== f) { p._benSlow = { ttl: 2, k: g.SLOW }; if (air && free && (p.vy || 0) > g.SINK) p.vy = g.SINK }   // the foe wades / sinks slowly
+    }
+    if (r.t >= g.DUR) s.realm = null
+  }
+  // REWRITE BEING
+  const w = s.rewrite
+  if (w) { const g = AX_GOD.rewrite; w.t++
+    if (opp && !opp.eliminated && w.t < g.DUR) { if (opp._trapShrinkFrac == null || opp._axShrunk) { opp._trapShrinkFrac = g.SCALE; opp._axShrunk = true }
+      opp._benSlow = { ttl: 2, k: g.SLOW * (s.realm?.kind === "ocean" ? AX_GOD.reality.SLOW : 1) } }
+    else { unshrink(opp); s.rewrite = null }
+  }
+  else if (opp && opp._axShrunk) unshrink(opp)                               // never leave a stale shrink behind
+  // PUPPET DECREE (mind control)
+  const pu = s.puppet
+  if (pu) { const g = AX_GOD.puppet; pu.t++
+    if (!opp || opp.eliminated || pu.t > g.DUR || ((f.hitstun || 0) > 0)) { s.puppet = null; if (opp) opp._kotoMirror = 0 }
+    else {
+      opp._kotoMirror = Math.max(opp._kotoMirror || 0, 2)                    // engine lock: no Specials / Ultimate (Shisui's hook)
+      opp.attackCooldown = Math.max(opp.attackCooldown || 0, 2); opp.isBlocking = false; opp.isCharging = false
+      if (opp.attacking && !opp.hitstun) { opp.attacking = false; opp.currentAttack = null }
+      opp._benSlow = { ttl: 2, k: 0 }                                           // their own legs don't answer
+      f._benSlow = { ttl: 2, k: 0 }                                             // he channels: his directions drive THEM
+      f._benPinT = Math.max(f._benPinT || 0, 2)                                // …and his Jump too (physics: no jump while pinned)
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0)
+      if (dir) { opp.x = Math.max(lo, Math.min(hi - (opp.w || 60), opp.x + dir * g.WALK)); opp.facing = dir }
+      const jump = !!(input.up || input.jump)
+      if (jump && !pu.prevJump && (opp.onGround || opp.grounded) && !(opp.hitstun > 0)) { opp.vy = g.HOP; opp.onGround = opp.grounded = false }
+      pu.prevJump = jump
+    }
+  }
+}
+
 // contact hook (combat → ben10State.benAlienContact): clean hits from Nullify / Gravity add ONE pip per cast (Void Grasp
 // adds its own on connect); Gravity's 2nd grounded hit pins, the air slam bounces; the ultimate's opener captures.
 function onContact(f, target, { proj = null, blocked = false } = {}) {
@@ -482,9 +751,13 @@ function onContact(f, target, { proj = null, blocked = false } = {}) {
 // ── ultimate: ABSOLUTE DECREE (same input as Omnitrix Overload, alien form only) ──────────────────────────────
 function fireUltimate(f, ctx, api) {
   const s = axState(f); if (!s) return false
+  const gd = heldDir(f, s)
+  if (gd === "U") return castCouncil(f, s, api)
+  if (gd === "B") return castReality(f, s, api)
+  if (gd === "F") return s.t - s.dashTapT <= AX_GRASP.DASH_WINDOW + 6 ? castPuppet(f, s, api) : castRewrite(f, s, api)
   if (!beginCast(f, s, api, "axGrasp", AX_COST.ultimate, AX_ULT.OPENER_AT + AX_ULT.WHIFF)) return false
   const face = f.facing || 1
-  s.ult = { phase: "opener", t: 0, face, raw: 0, cast: s.castId }
+  s.ult = { phase: "opener", t: 0, face, raw: 0, cast: s.castId }; s.ultCap = AX_GOD.DECREE_LOCK
   api.focusCamera?.(f, api.getOpponent(f), 0.92, 20)
   api.scheduleBenSpawn(f, AX_ULT.OPENER_AT, () => hitbox(f, api, "ax_ult_open", face, {
     damage: AX_ULT.OPENER, spawnX: cx(f) + face * (f.w / 2 + 50), spawnY: f.y + f.h * 0.5, w: 120, h: 110, lifetime: 3,
@@ -522,6 +795,7 @@ function endUlt(f, s, opp) {
   if (u?.home) { f.x = u.home.x; f.y = u.home.y; f.vx = 0; f.vy = 0 }     // positions restore
   if (opp && u?.thome) { opp.x = u.thome.x; opp.y = u.thome.y; opp.hitstun = Math.max(opp.hitstun || 0, 30); opp.vx = (u.face || 1) * 10; opp.vy = -8 }
   s.lastUltRaw = u?.raw || 0
+  if (s.lastUltRaw > 0) s.ascendT = AX_PASSIVE.ASCEND                       // a landed Decree → ASCENDANCE
   s.ult = null
   resetVoice(s); s.voiceCd = 0                                             // Stance resets to Ben
   f.attackCooldown = AX_ULT.LOCKOUT; f._benPowerCommit = AX_ULT.LOCKOUT; f._spriteCastMove = null; f._spriteCastTimer = 0
@@ -539,6 +813,9 @@ export function drawAlienXHud(ctx, f, { x, enY, enH = 8, pbw, flip }) {
   const v = s.void
   const vt = v.unmadeT > 0 ? "UNMADE" : v.immune > 0 ? "IMMUNE" : "◆".repeat(v.pips) + "◇".repeat(AX_VOID.MAX - v.pips)
   ctx.fillStyle = v.unmadeT > 0 ? "#c084fc" : "#e5e7eb"; ctx.fillText(`VOID ${vt}`, flip ? x + 8 + pbw : x + 8, y + 10)
+  const god = [s.ascendT > 0 && `ASCENDANT ${Math.ceil(s.ascendT / 60)}s`, s.council && "COUNCIL", s.realm && s.realm.kind.toUpperCase(),
+    s.rewrite && "REWRITE", s.puppet && `PUPPET ${Math.ceil((AX_GOD.puppet.DUR - s.puppet.t) / 60)}s`].filter(Boolean)
+  if (god.length) { ctx.fillStyle = "#fde68a"; ctx.fillText(god.join(" · "), flip ? x + 8 + pbw : x + 8, y + 20) }
   ctx.restore()
 }
 // world-space overlays: the UNMADE void glyph over the opponent (+ a burst when a special is negated). Render-only.
@@ -564,6 +841,22 @@ export function drawAlienXFx(c, f, frame = 0, opp = null) {
       for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; c.fillStyle = i % 2 ? "#ffffff" : "#fb923c"
         for (let q = 2; q < 7; q++) c.fillRect(Math.round(ox + Math.cos(a) * r * q / 6), Math.round(oy + Math.sin(a) * r * q / 6), 5, 5) }
       drawPixelRing(c, ox, oy, r, "#ffffff", 5, frame); c.globalAlpha = 1 } }
+  const m = s.meteor                                                       // Meteor Decree: falling-star trail, then the shockwave
+  if (m) { const ox = cx(f), oy = f.y + f.h * 0.6
+    if (m.landT < 0 && m.t >= m.st) { for (let i = 0; i < 10; i++) { c.globalAlpha = 1 - i / 10; c.fillStyle = i % 2 ? "#fde68a" : "#ffffff"
+      c.fillRect(Math.round(ox - 9 + (axHash(m.cast, i, 9) - 0.5) * 20), Math.round(oy - i * 18), 10, 10) } c.globalAlpha = 1
+      drawPixelRing(c, ox, oy + 20, 34, "#ffffff", 4, frame) }
+    else if (m.landT >= 0) { const k = m.t - m.landT, w = AX_METEOR.SHOCK_W / 2 * Math.min(1, 0.3 + k / 6); c.globalAlpha = 1 - k / AX_METEOR.LAND
+      for (const sd of [-1, 1]) for (let q = 0; q < 12; q++) { c.fillStyle = q % 2 ? "#fde68a" : "#c4b5fd"; c.fillRect(Math.round(m.lx + sd * w * q / 12), Math.round(m.ly - 6 - Math.sin(q / 12 * Math.PI) * 40), 7, 7) }
+      drawPixelRing(c, m.lx, m.ly - 10, 30 + k * 10, "#ffffff", 4, frame); c.globalAlpha = 1 } }
+  const bl = s.blink                                                       // Reality Blink: collapse ring where he was, burst where he lands
+  if (bl) { if (bl.t < AX_BLINK.OUT + 8) drawPixelRing(c, bl.fx, bl.fy, Math.max(2, 50 - bl.t * 5), "#c084fc", 4, frame)
+    if (bl.t >= AX_BLINK.OUT && bl.t < AX_BLINK.OUT + 12) drawPixelRing(c, bl.tx, bl.ty, 10 + (bl.t - AX_BLINK.OUT) * 6, "#ffffff", 4, frame)
+    if (bl.t >= AX_BLINK.OUT + AX_BLINK.STRIKE && bl.t < AX_BLINK.OUT + AX_BLINK.STRIKE + 8) { c.fillStyle = "#f8fafc"
+      for (let i = 0; i < 8; i++) c.fillRect(Math.round(bl.tx + bl.face * (20 + i * 12)), Math.round(bl.ty - 18 + (i % 3) * 14), 10, 4) } }
+  drawGodFx(c, f, s, frame, opp)
+  if (s.ascendT > 0) { const ox = cx(f); for (let i = 0; i < 6; i++) { const a = (frame * 0.06) + i / 6 * Math.PI * 2       // Ascendance halo
+    c.fillStyle = i % 2 ? "#fde68a" : "#ffffff"; c.fillRect(Math.round(ox + Math.cos(a) * 46), Math.round(f.y - 10 + Math.sin(a) * 10), 4, 4) } }
   const u = s.ult
   if (u && u.thome && opp) {                                               // ult: 3 rings closing on the opponent, then the Big Bang
     const ox = u.thome.x + (opp.w || 60) / 2, oy = u.thome.y + (opp.h || 110) / 2
@@ -592,7 +885,8 @@ export function drawPixelRing(c, x, y, r, col, k = 4, frame = 0) {
 }
 // ultimate starfield under the fighters (world space; fades in / out with the cinematic; both fighters stay readable)
 export function drawAlienXUnder(c, f) {
-  const s = axState(f); if (!c || !s || !s.ult || s.ult.phase === "opener" || !s.ult.home) return
+  const s0 = axState(f); if (c && s0 && s0.realm) drawRealm(c, f, s0)
+  const s = s0; if (!c || !s || !s.ult || s.ult.phase === "opener" || !s.ult.home) return
   const t = s.ult.t, a = Math.max(0, Math.min(1, t / 8) * Math.min(1, (AX_ULT.END - t) / 8))
   const x0 = s.ult.home.x + (f.w || 60) / 2, y0 = s.ult.home.y
   c.save(); c.globalAlpha = 0.82 * a; c.fillStyle = "#02030a"; c.fillRect(-4000, -4000, 16000, 12000)
@@ -603,6 +897,80 @@ export function drawAlienXUnder(c, f) {
     c.globalAlpha = a * tw; c.fillStyle = axHash(s.ult.cast, i, 5) < 0.2 ? "#c4b5fd" : "#ffffff"; c.fillRect(Math.round(sx), Math.round(sy), k, k)
   }
   c.restore()
+}
+// REALITY REWRITE backdrop: the whole stage becomes deep SPACE (stars, a ringed planet, the Earth, a moon-rock floor) or
+// the middle of the OCEAN (sky, open sea horizon, swell, light shafts, a water floor). World space, under the fighters.
+function drawRealm(c, f, s) {
+  const r = s.realm, t = r.t, a = Math.max(0, Math.min(1, t / 14) * Math.min(1, (AX_GOD.reality.DUR - t) / 20))
+  if (!(a > 0)) return
+  const fy = s.floorY ?? (f.y + (f.h || 110)), x0 = cx(f), L = x0 - 2600, W = 5200
+  c.save(); c.globalAlpha = a
+  if (r.kind === "space") {
+    const g = c.createLinearGradient ? c.createLinearGradient(0, fy - 900, 0, fy) : null
+    if (g) { g.addColorStop(0, "#02010a"); g.addColorStop(0.7, "#0b0a2a"); g.addColorStop(1, "#1e1b4b"); c.fillStyle = g } else c.fillStyle = "#05041a"
+    c.fillRect(L, fy - 2400, W, 2400)
+    for (let i = 0; i < 260; i++) { const sx = L + axHash(r.cast, i, 11) * W, sy = fy - 40 - axHash(r.cast, i, 12) * 1300
+      c.globalAlpha = a * ((axHash(r.cast, i, 13) * 50 + t) % 50 < 25 ? 1 : 0.5); c.fillStyle = axHash(r.cast, i, 14) < 0.2 ? "#c4b5fd" : "#ffffff"
+      const k = axHash(r.cast, i, 15) < 0.1 ? 3 : 2; c.fillRect(Math.round(sx), Math.round(sy), k, k) }
+    c.globalAlpha = a
+    const px = x0 + 380, py = fy - 330                                      // a ringed planet
+    c.fillStyle = "#7c3aed"; c.beginPath?.(); c.arc?.(px, py, 90, 0, Math.PI * 2); c.fill?.()
+    c.fillStyle = "#a78bfa"; c.beginPath?.(); c.arc?.(px - 22, py - 22, 60, 0, Math.PI * 2); c.fill?.()
+    c.strokeStyle = "#fde68a"; c.lineWidth = 6; c.beginPath?.(); c.ellipse?.(px, py, 170, 34, -0.3, 0, Math.PI * 2); c.stroke?.()
+    const ex = x0 - 460, ey = fy - 360                                      // the Earth, far away
+    c.fillStyle = "#1d4ed8"; c.beginPath?.(); c.arc?.(ex, ey, 54, 0, Math.PI * 2); c.fill?.()
+    c.fillStyle = "#22c55e"; c.fillRect(ex - 24, ey - 18, 26, 18); c.fillRect(ex + 6, ey + 6, 22, 16)
+    c.fillStyle = "#57534e"; c.fillRect(L, fy, W, 900)                       // moon-rock floor
+    c.fillStyle = "#a8a29e"; c.fillRect(L, fy, W, 6)
+    for (let i = 0; i < 40; i++) { c.fillStyle = "#44403c"; const kx = L + axHash(r.cast, i, 16) * W, kw = 30 + axHash(r.cast, i, 17) * 90; c.fillRect(Math.round(kx), fy + 14 + Math.round(axHash(r.cast, i, 18) * 40), Math.round(kw), 8) }
+  } else {
+    const g = c.createLinearGradient ? c.createLinearGradient(0, fy - 900, 0, fy) : null
+    if (g) { g.addColorStop(0, "#60a5fa"); g.addColorStop(0.6, "#bae6fd"); g.addColorStop(1, "#e0f2fe"); c.fillStyle = g } else c.fillStyle = "#7dd3fc"
+    c.fillRect(L, fy - 2400, W, 2400)
+    const hz = fy - 260                                                       // open sea to the horizon
+    c.fillStyle = "#0369a1"; c.fillRect(L, hz, W, fy - hz)
+    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? "#0284c7" : "#075985"; const yy = hz + i * ((fy - hz) / 9); for (let x = L; x < L + W; x += 40) c.fillRect(Math.round(x), Math.round(yy + Math.sin((x + t * 3) / 60 + i) * 4), 26, 4) }
+    for (let i = 0; i < 6; i++) { c.globalAlpha = a * 0.18; c.fillStyle = "#e0f2fe"; c.fillRect(Math.round(x0 - 900 + i * 330 + Math.sin(t / 40 + i) * 30), hz, 40, fy - hz) }
+    c.globalAlpha = a; c.fillStyle = "#0c4a6e"; c.fillRect(L, fy, W, 900)    // water underfoot
+    for (let x = L; x < L + W; x += 22) { c.fillStyle = (x / 22 | 0) % 2 ? "#e0f2fe" : "#7dd3fc"; c.fillRect(Math.round(x), Math.round(fy - 4 + Math.sin((x + t * 4) / 40) * 3), 14, 4) }
+  }
+  c.restore()
+}
+// COUNCIL OF THREE silhouettes: his own idle frame, tinted red (Bellicus) / blue (Serena), floating either side. Render-only;
+// the tinted copies are cached canvases (browser only — a no-op under node).
+const _tint = {}
+let _axImg = null
+function tintedAlienX(col) {
+  if (typeof document === "undefined" || typeof Image === "undefined") return null
+  if (!_axImg) { _axImg = new Image(); _axImg.src = ALIENX.sheetPath }
+  if (!_axImg.complete || !_axImg.naturalWidth) return null
+  if (_tint[col]) return _tint[col]
+  const cv = document.createElement("canvas"), w = ALIENX_GEOM.cellW, h = ALIENX_GEOM.cellH; cv.width = w; cv.height = h
+  const x = cv.getContext("2d"); x.drawImage(_axImg, 0, 0, w, h, 0, 0, w, h); x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.7; x.fillStyle = col; x.fillRect(0, 0, w, h)
+  return (_tint[col] = cv)
+}
+function drawGodFx(c, f, s, frame, opp) {
+  const co = s.council
+  if (co) { const a = Math.min(1, co.t / 16, (AX_GOD.council.DUR - co.t) / 20), face = f.facing || 1, H = (f.h || 110) * 1.35, k = H / ALIENX_GEOM.cellH, Wd = ALIENX_GEOM.cellW * k
+    for (const [col, side, name] of [["#ef4444", -1, "BELLICUS"], ["#3b82f6", 1, "SERENA"]]) {
+      const bx = cx(f) + side * face * 95, by = f.y + (f.h || 110) - H - 30 + Math.sin((frame + side * 20) / 14) * 6
+      const img = tintedAlienX(col)
+      c.globalAlpha = 0.72 * a
+      if (img) { c.save(); c.translate(bx, 0); c.scale(face, 1); c.drawImage(img, -Wd / 2, by, Wd, H); c.restore() }
+      else { c.fillStyle = col; c.fillRect(Math.round(bx - 18), Math.round(by + 20), 36, Math.round(H - 30)) }
+      drawPixelRing(c, bx, by + H * 0.35, 26 + (frame % 30), col, 3, frame)
+      c.globalAlpha = a; c.font = "bold 10px Arial"; c.textAlign = "center"; c.fillStyle = col; c.fillText?.(name, bx, by + 4)
+    }
+    c.globalAlpha = 1 }
+  if (s.puppet && opp) { const hx = cx(f), hy = f.y + (f.h || 110) * 0.4, ox = cx(opp), oy = opp.y + 6
+    for (const dx of [-14, 0, 14]) { const n = 24; for (let i = 0; i <= n; i++) { const q = i / n, sag = Math.sin(q * Math.PI) * 30
+      c.fillStyle = i % 2 ? "#c084fc" : "#f5f3ff"; c.fillRect(Math.round(hx + (ox + dx - hx) * q - 1), Math.round(Math.min(hy, oy) - 40 + (oy - Math.min(hy, oy) + 40) * q * q - sag * 0.2 - 1), 3, 3) } }
+    drawVoidGlyph(c, ox, oy - 22, 2, frame)
+    c.font = "bold 11px Arial"; c.textAlign = "center"; c.fillStyle = "#e9d5ff"; c.fillText?.("PUPPET", ox, oy - 40) }
+  if (s.rewrite && opp && opp._lastDrawX != null) { const ox = opp._lastDrawX + (opp._lastDrawW || 60) / 2, oy = (opp._lastDrawY ?? opp.y) + 30
+    for (let i = 0; i < 10; i++) { c.fillStyle = i % 3 ? "#f0abfc" : "#22d3ee"; c.fillRect(Math.round(ox + (axHash(s.rewrite.t >> 2, i, 21) - 0.5) * 90), Math.round(oy + axHash(s.rewrite.t >> 2, i, 22) * 80), 6 + (i % 3) * 3, 3) }
+    c.font = "bold 10px Arial"; c.textAlign = "center"; c.fillStyle = "#f0abfc"; c.fillText?.("REWRITTEN", ox, oy - 26) }
+  if (s.realm && s.realm.t < 30) { c.globalAlpha = 1 - s.realm.t / 30; drawPixelRing(c, cx(f), f.y + (f.h || 110) / 2, 40 + s.realm.t * 30, "#ffffff", 6, frame); c.globalAlpha = 1 }
 }
 // render-only deterministic hash (cast id, index, axis) → [0, 1)
 function axHash(a, b, c) {

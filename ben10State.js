@@ -111,6 +111,7 @@ export function clearBenFormState(f) {
   f._spriteCastMove = null; f._spriteCastTimer = 0; f._benEnergyGuard = 0
   if (f.omnitrix) f.omnitrix.regrowth = null
   // generic per-form GAME_STATE slot (Heatblast's Heat / Scorch / flight / ult) + its glide — gone on swap / revert / KO
+  { const _fs = f.omnitrix && f.omnitrix.formState, _cd = _fs && _fs.kind ? getAlienDefinition(_fs.kind) : null; if (_cd && typeof _cd.onClear === "function") _cd.onClear(f) }   // optional per-form cleanup of effects it put on OTHER fighters (Alien X's Rewrite Being shrink); no-op for every form without it
   if (f.omnitrix && f.omnitrix.formState) f.omnitrix.formState = null
   if (f._benGlide) delete f._benGlide
   if (f._alienFlightProfile) { delete f._alienFlightProfile; f._flightCtl = null }   // per-alien flight profile (Megawhatt) + its flight controller

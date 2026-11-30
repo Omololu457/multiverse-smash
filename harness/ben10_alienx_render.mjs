@@ -57,11 +57,13 @@ const captureAx = () => page.evaluate(async () => {
 const axProbe = (poke = null) => page.evaluate(async poke => {
   const X = await import("./alienx.js")
   const f = window.__axLive || null, s = f ? X.axState(f) : null
+  if (s && poke === "back") s.backTapT = s.t                                 // ←← already registered (Reality Blink)
   if (s && poke === "dash") s.dashTapT = s.t                                 // →→ already registered (render check: deterministic grasp input)
   if (s && poke === "cool") { s.voiceCd = 0; s.switchT = 0; f.attackCooldown = 0; f._benPowerCommit = 0 }
   return s ? { voice: s.voice, switchT: s.switchT, cd: s.voiceCd, pips: s.void.pips, unmade: s.void.unmadeT, cast: f._spriteCastMove || null,
     nullify: !!s.nullify, gravity: !!s.gravity, grasp: s.grasp?.phase || null, star: !!s.star, ult: s.ult?.phase || null, rewinds: s.stats.rewinds,
-    grasps: s.stats.grasps, lastUltRaw: s.lastUltRaw, onGround: !!f.onGround } : null
+    grasps: s.stats.grasps, meteor: !!s.meteor, meteors: s.stats.meteors, blink: !!s.blink, blinks: s.stats.blinks, volleys: s.stats.volleys,
+    stars: (window.__axProj ? window.__axProj() : 0), lastUltRaw: s.lastUltRaw, onGround: !!f.onGround } : null
 }, poke)
 const near = async (dx) => page.evaluate(dx => window.__harness.setP2X(window.__harness.p1().x + dx), dx)
 async function settle(n = 70) { await frames(n); await H("ben10SetPower", "p1", 100) }
@@ -113,6 +115,50 @@ try {
   await settle(); await axProbe("cool"); await near(260); await key("w", 4); await frames(6)
   await H("ben10Cast", "F"); await frames(4); const sf = await axProbe(); ok(sf?.star, "Starfall Dash in the air (Dash frame)", JSON.stringify({ star: sf?.star, cast: sf?.cast, onGround: sf?.onGround }))
   await frames(40); ok(await notBlack("_alienx_starfall.png"), "no black screen (Starfall Dash)")
+  // ── 7b. (2026-11-30) METEOR DECREE (air ↓ + P) ──
+  await settle(); await axProbe("cool"); await near(160); const hpM = (await H("p2")).health; await key("w", 4); await frames(6)
+  await H("ben10Cast", "D"); await frames(10); const me = await axProbe(); ok(me?.meteor && me?.meteors === 1, "Meteor Decree dives (air ↓ + P)", JSON.stringify({ meteor: me?.meteor, cast: me?.cast }))
+  ok(await notBlack("_alienx_meteor.png"), "no black screen (Meteor Decree dive)")
+  await frames(40); ok((await H("p2")).health < hpM, "Meteor Decree lands (dive / shockwave)", `${hpM} → ${(await H("p2")).health}`)
+  // ── 7c. REALITY BLINK (←← + P) ──
+  await settle(); await axProbe("cool"); await near(260); const hpB = (await H("p2")).health; const bx0 = (await H("p1")).x
+  await axProbe("back"); await H("ben10Cast", "B"); await frames(9); const bk = await axProbe()
+  ok(bk?.blinks === 1, "Reality Blink fires (←← + P)", JSON.stringify({ blink: bk?.blink, blinks: bk?.blinks }))
+  ok(await notBlack("_alienx_blink.png"), "no black screen (Reality Blink)")
+  const bx1 = (await H("p1")).x, p2x = (await H("p2")).x; ok((bx1 - p2x) * (bx0 - p2x) < 0, "reappears on the far side of the opponent", `${Math.round(bx0)} → ${Math.round(bx1)} (foe ${Math.round(p2x)})`)
+  await frames(30); ok((await H("p2")).health < hpB, "Reality Blink strike lands", `${hpB} → ${(await H("p2")).health}`)
+  // ── 7d. STAR VOLLEY (air ← + P) ──
+  await settle(); await axProbe("cool"); await near(300); await key("w", 4); await frames(4)
+  await H("ben10Cast", "B"); await frames(14); const sv = await axProbe(); ok(sv?.volleys === 1, "Star Volley fires 3 bolts (air ← + P)", JSON.stringify({ volleys: sv?.volleys }))
+  ok(await notBlack("_alienx_volley.png"), "no black screen (Star Volley)")
+  // ── 7e. (2026-11-30) GOD POWERS: Ultimate + held direction (real key presses) ──
+  const god = () => page.evaluate(async () => { const X = await import("./alienx.js"); const f = window.__axLive, s = f ? X.axState(f) : null
+    return s ? { council: !!s.council, realm: s.realm?.kind || null, rewrite: !!s.rewrite, puppet: !!s.puppet, gods: s.gods } : null })
+  const godKey = async (dirKey, file, extraTap = false) => {
+    await settle(40); await axProbe("cool"); await H("ben10SetPower", "p1", 100)
+    await page.evaluate(() => { const f = window.__axLive; if (f) f.ultimateCooldown = 0 })
+    if (extraTap) { await key(dirKey, 2); await frames(2) }
+    await page.keyboard.down(dirKey); await frames(3); await page.keyboard.down("u"); await frames(3); await page.keyboard.up("u"); await page.keyboard.up(dirKey); await frames(30)
+    const g = await god(); await page.screenshot({ path: path.join(OUT, file) }); return g }
+  const face = (await H("p1")).facing ?? 1, FWD = face > 0 ? "d" : "a", BACK = face > 0 ? "a" : "d"
+  await near(260)
+  let gp = await godKey("w", "_alienx_god_council.png"); ok(gp?.council, "↑ + U: COUNCIL OF THREE (Bellicus + Serena manifest)", JSON.stringify(gp))
+  const hpC = (await H("p2")).health; await frames(120); ok((await H("p2")).health < hpC, "Bellicus bolts hit the foe", `${hpC} → ${(await H("p2")).health}`)
+  gp = await godKey(BACK, "_alienx_god_space.png"); ok(gp?.realm === "space", "← + U: REALITY REWRITE → SPACE", JSON.stringify(gp))
+  ok(await notBlack("_alienx_god_space2.png"), "no black screen (space map)")
+  await page.evaluate(async () => { const X = await import("./alienx.js"); const s = X.axState(window.__axLive); s.realmCd = 0 })
+  gp = await godKey(BACK, "_alienx_god_ocean.png"); ok(gp?.realm === "ocean", "← + U again: the middle of the OCEAN", JSON.stringify(gp))
+  await near(200)
+  gp = await godKey(FWD, "_alienx_god_rewrite.png"); const shr = (await page.evaluate(() => window.__harness.p2()))
+  ok(gp?.rewrite && shr?.trapShrinkFrac > 0 && shr.trapShrinkFrac < 1, "→ + U: REWRITE BEING (foe shrunk)", JSON.stringify({ ...gp, shrink: shr?.trapShrinkFrac }))
+  await near(260); const p2x0 = (await H("p2")).x
+  gp = await godKey(FWD, "_alienx_god_puppet.png", true); ok(gp?.puppet, "→→ + U: PUPPET DECREE (mind control)", JSON.stringify(gp))
+  await page.keyboard.down(BACK)
+  for (let i = 0; i < 6; i++) { await frames(5); if (process.env.AXDBG && 0) console.log("DBG", JSON.stringify(await page.evaluate(async () => { const X = await import("./alienx.js"); const f = window.__axLive, s = X.axState(f); return { pu: s?.puppet, held: s?.held, fx: f.x, face: f.facing, p2: window.__harness.p2().x } }))) }
+  await page.keyboard.up(BACK); const p2x1 = (await H("p2")).x
+  ok(Math.abs(p2x1 - p2x0) > 100, "your ← walks the PUPPET", `${Math.round(p2x0)} → ${Math.round(p2x1)}`)
+  await page.screenshot({ path: path.join(OUT, "_alienx_god_puppet2.png") })
+  await page.evaluate(async () => { const X = await import("./alienx.js"); const s = X.axState(window.__axLive); s.puppet = null; s.rewrite = null; s.realm = null; s.council = null })
   // ── 8. ABSOLUTE DECREE ──
   await settle(90); await axProbe("cool"); await near(110); await H("ben10SetPower", "p1", 100); const hpU = (await H("p2")).health
   await key("u", 3); await frames(60); const u1 = await axProbe(); ok(u1?.ult && u1.ult !== "opener", "Absolute Decree captures (starfield cinematic)", JSON.stringify({ ult: u1?.ult }))

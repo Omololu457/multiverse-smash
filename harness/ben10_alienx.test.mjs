@@ -12,6 +12,7 @@ import * as C from '../combat.js'
 import { physics } from '../physics.js'
 import { tickFlightDriver, isFlying } from '../flight.js'
 import { characters } from '../characters.js'
+const AX_VOLLEY_STARTUP = 6
 import { ALIENX, AX_VOICE, AX_VOID, AX_FLIGHT, AX_COST, AX_NULLIFY, AX_GRAVITY, AX_REWIND, AX_GRASP, AX_STARFALL, AX_ULT, AX_DRAIN_MULT,
   axState, addVoid, decreeCost, rewindSnapshot, drawAlienXUnder } from '../alienx.js'
 import { benAlienNegatesSpecial } from '../ben10State.js'
@@ -90,9 +91,9 @@ const tap = (f, t) => { tick(f, t, 1, { block: true }); tick(f, t, 1, { block: t
 
 // ── 1-3 combo totals ───────────────────────────────────────────────────────────────────────────────────────
 const ROUTES = [
-  ['1. Jab, Jab, Launcher, Air', ['jab', 'jab', 'launcher', 'air'], 110],
-  ['2. Low, Heavy, Nullify', ['low', 'heavy', 'nullify'], 128],
-  ['3. Gravity, Heavy, Void Grasp', ['gravity', 'heavy', 'grasp'], 160],
+  ['1. Jab, Jab, Launcher, Air', ['jab', 'jab', 'launcher', 'air'], 137],         // 2026-11-30 max buff (was 110 / 128 / 160)
+  ['2. Low, Heavy, Nullify', ['low', 'heavy', 'nullify'], 165],
+  ['3. Gravity, Heavy, Void Grasp', ['gravity', 'heavy', 'grasp'], 209],
 ]
 for (const [name, route, target] of ROUTES) test('design total ' + name + ' ≈ ' + target, () => {
   const v = model(route); console.log(`   model ${v.toFixed(1)} vs target ${target}`); assert(near(v, target), `${v} not within ±20% of ${target}`)
@@ -119,25 +120,26 @@ test('route 3 live: Gravity (16 Power, 2 hits), Heavy, Void Grasp (→→, 14 Po
 // ── 4 Three Voices ─────────────────────────────────────────────────────────────────────────────────────────
 test('4. Voices: Ben → Bellicus → Serena → Ben, 20f switch, 120f cooldown, per-stance modifiers', () => {
   const f = ben(), t = foe(), base = f.damageMultiplier
-  assert.equal(S(f).voice, 'ben'); assert(Math.abs(base / (BEN_ALIEN_BUFF.damage * BEN_ALIEN_DAMAGE_BONUS.alienx) - 1.20) < 1e-9 && Math.abs(f.defenseMultiplier - 1.25 * BEN_ALIEN_BUFF.defense * BEN_ALIEN_DEFENSE_BONUS.alienx) < 1e-9)   // + the 2026-11-23 Alien X bonus
+  assert.equal(S(f).voice, 'ben'); assert(Math.abs(base / (BEN_ALIEN_BUFF.damage * BEN_ALIEN_DAMAGE_BONUS.alienx) - 1.35) < 1e-9 && Math.abs(f.defenseMultiplier - 1.40 * BEN_ALIEN_BUFF.defense * BEN_ALIEN_DEFENSE_BONUS.alienx) < 1e-9)   // 2026-11-30: mods 1.35 / 1.40 (pre-tick: no voice yet)   // + the 2026-11-23 Alien X bonus
   tap(f, t); assert.equal(S(f).voice, 'bellicus')
-  assert(Math.abs(f.damageMultiplier - base * 1.20) < 1e-9 && Math.abs(f.defenseMultiplier - 1.25 * BEN_ALIEN_BUFF.defense * 0.85) < 1e-9, 'Bellicus +20% dmg / −15% def')
+  const D0 = 1.40 * BEN_ALIEN_BUFF.defense * BEN_ALIEN_DEFENSE_BONUS.alienx
+  assert(Math.abs(f.damageMultiplier - base * 1.40) < 1e-9 && Math.abs(f.defenseMultiplier - D0 * 1.00) < 1e-9, 'Bellicus ×1.40 dmg / ×1.00 def')
   assert.equal(S(f).switchT, AX_VOICE.SWITCH - 1, '20f switch'); assert.equal(f._spriteCastMove, 'axVoice', 'Stance frame during the switch')
   tick(f, t, 30); assert.equal(S(f).switchT, 0)
   tap(f, t); assert.equal(S(f).voice, 'bellicus', 'cooldown blocks the next tap')
   tick(f, t, AX_VOICE.COOLDOWN); tap(f, t); assert.equal(S(f).voice, 'serena')
-  assert(Math.abs(f.damageMultiplier - base * 0.85) < 1e-9 && Math.abs(f.defenseMultiplier - 1.25 * BEN_ALIEN_BUFF.defense * 1.20) < 1e-9, 'Serena −15% dmg / +20% def')
-  tick(f, t, AX_VOICE.COOLDOWN + 2); tap(f, t); assert.equal(S(f).voice, 'ben', 'wraps to Ben'); assert(Math.abs(f.damageMultiplier - base) < 1e-9)
+  assert(Math.abs(f.damageMultiplier - base) < 1e-9 && Math.abs(f.defenseMultiplier - D0 * 1.45) < 1e-9, 'Serena ×1.00 dmg / ×1.45 def')
+  tick(f, t, AX_VOICE.COOLDOWN + 2); tap(f, t); assert.equal(S(f).voice, 'ben', 'wraps to Ben'); assert(Math.abs(f.damageMultiplier - base * 1.10) < 1e-9)
 })
 test('4. Voices: Bellicus Decree startup +2f; Serena Decree Power −3 (min 6) + block chip ×0.6; the tap never throws a jab', () => {
   const firstAt = voice => { const f = ben(), t = foe(); S(f).voice = voice; tick(f, t); A.clearAbilityState(); f._specialHeldDir = null; assert(A.triggerSpecial(f, ctxOf(f, t)))
     for (let i = 1; i <= 40; i++) { tick(f, t); if (A.activeProjectiles.some(p => p.name === 'ax_nullify')) { clearProj(); return i } } }
-  assert.equal(firstAt('ben'), AX_NULLIFY.STARTUP); assert.equal(firstAt('bellicus'), AX_NULLIFY.STARTUP + 2)
+  assert.equal(firstAt('ben'), AX_NULLIFY.STARTUP); assert.equal(firstAt('bellicus'), AX_NULLIFY.STARTUP - 2)   // 2026-11-30: Bellicus is now FASTER
   const f = ben(), t = foe(); S(f).voice = 'serena'; tick(f, t)
   assert.equal(special(f, t, null).spent, AX_COST.nullify - 3); assert.equal(special(f, t, 'B').spent, AX_COST.gravity - 3)
-  assert.equal(decreeCost(S(f), 8), 6, 'min 6'); assert.equal(decreeCost({ voice: 'ben' }, 8), 8)
+  assert.equal(decreeCost(S(f), 6), 4, 'min 4'); assert.equal(decreeCost({ voice: 'ben' }, 8), 8)
   const chip = voice => { const g = ben(); S(g).voice = voice; tick(g, t); const hp = g.health; C.applyScaledDamage(g, 50, { scale: 1, source: 'block-chip', defenseApplied: true, offenseApplied: true }); return hp - g.health }
-  assert.equal(chip('serena'), Math.round(chip('ben') * 0.6), `Serena chip ${chip('serena')} vs Ben ${chip('ben')}`)
+  assert(Math.abs(chip('serena') - chip('ben') * 0.5) <= 1, `Serena chip ${chip('serena')} vs Ben ${chip('ben')}`)
   const j = ben(); tick(j, t, 1, { block: true }); tick(j, t, 1, { block: true, light: true })
   assert.equal(C.startMove(j, 'light', BA.light), false, 'Block + Light swallows the jab'); tick(j, t, 25); j.attackCooldown = 0
   assert.equal(C.startMove(j, 'light', BA.light), true, 'a plain jab works again after the window')
@@ -204,7 +206,7 @@ test('7. Rewind: position from 60f ago (stage-clamped), heals ≤ 40 and never a
   for (let i = 0; i < 70; i++) { tick(f, t); if (i >= 10) f.x += 5; if (i === 30) f.health -= 100 }
   const snap = rewindSnapshot(S(f)); assert.equal(S(f).hist.length, AX_REWIND.BACK, 'bounded 60-entry buffer')
   const r = special(f, t, 'D', { frames: 0 }); assert(r.ok); assert.equal(r.spent, AX_COST.rewind)
-  assert.equal(f.x, snap[0], 'back to the 60f-ago position'); assert.equal(f.health, f.maxHealth - 100 + AX_REWIND.HEAL, 'heals at most 40')   // took 100 from full (full = 950 × the 2026-11-23 Ben HP buff)
+  assert.equal(f.x, snap[0], 'back to the 60f-ago position'); assert.equal(f.health, f.maxHealth - 100 + Math.min(100, AX_REWIND.HEAL), 'heals up to the 60f-ago value')   // took 100 from full (full = 950 × the 2026-11-23 Ben HP buff)
   assert(!(f.invulnTimer > 0), 'no invulnerability'); assert.equal(t.x, 1200, 'opponent untouched'); assert.equal(f.attackCooldown, AX_REWIND.RECOVERY)
   tick(f, t, 40); assert.equal(special(f, t, 'D', { frames: 0 }).ok, false, '900f cooldown')
   tick(f, t, AX_REWIND.COOLDOWN); assert.equal(special(f, t, 'D', { frames: 0 }).ok, true, 'available again')
@@ -233,7 +235,7 @@ test('8. Void: pips expire 240f after the last; Unmade expires after 300f → 42
   const f = ben(), t = foe(); addVoid(S(f), 1); tick(f, t, AX_VOID.EXPIRE - 1); assert.equal(S(f).void.pips, 1); tick(f, t, 1); assert.equal(S(f).void.pips, 0, 'expired')
   addVoid(S(f), 2); addVoid(S(f), 3); addVoid(S(f), 4); tick(f, t, AX_VOID.UNMADE); assert.equal(S(f).void.unmadeT, 0); assert.equal(S(f).void.immune, AX_VOID.IMMUNE)
   assert(!addVoid(S(f), 5), 'no pips during immunity'); tick(f, t, AX_VOID.IMMUNE); assert(addVoid(S(f), 6), 'pips again after immunity')
-  const g = ben(); S(g).voice = 'bellicus'; assert(!addVoid(S(g), 1), 'Bellicus: no pips'); S(g).voice = 'serena'; assert(!addVoid(S(g), 2), 'Serena: no pips')
+  const g = ben(); S(g).voice = 'bellicus'; assert(addVoid(S(g), 1), 'Bellicus pips (2026-11-30)'); S(g).voice = 'serena'; assert(addVoid(S(g), 2), 'Serena pips (2026-11-30)')
 })
 test('8. the negate hook is a no-op without Alien X (every other match unchanged)', () => {
   const a = foe('naruto', 0), b = foe('naruto', 70); assert.equal(benAlienNegatesSpecial(a, b, false), false); assert.equal(benAlienNegatesSpecial(ben('heatblast'), b, false), false)
@@ -267,7 +269,7 @@ test('9. Void Grasp: standard throw-escape (grab input buffered, not in hit/bloc
 test('10. Flight: hold Jump in the air → 120f max, apex + 140 cap, never refills jumps, 40f grounded after a hard hit', () => {
   const f = ben(), t = foe('goku', 900); f.onGround = f.grounded = false; f.y = 250; f.vy = 0; f.jumpCount = 2; tick(f, t)
   const apex = S(f).apexY; let flying = 0, minY = f.y
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 600; i++) {
     physics.moveFighter(f, { w: true }, CONTROLS); A.updatePendingSpawns(); A.tickBenAlienForm(f, { jump: true, up: true }, ctxOf(f, t)); tickFlightDriver(f); physics.applyGravity(f)
     if (f._flightCtl && isFlying(f)) { flying++; minY = Math.min(minY, f.y); assert.equal(f.jumpCount, 2, 'jumps not refilled') }
     if (f.onGround) break
@@ -293,8 +295,8 @@ test('10. Starfall Dash: air only, 300 px diagonal-down, 50, once per airtime, n
 test('11. Power drain ×1.5 only while Alien X is active (≈ 19 s from full; base drain 5 → 3.5/s in the 2026-11-23 Ben buff)', () => {
   const secs = form => { const f = ben(form); f.energy = 100; let n = 0; while (f.transformed && f.activeAlien === form && n < 5000) { F.updateTransformDevice(f, 1000 / 60); n++ } return n / 60 }
   const ax = secs('alienx'), hb = secs('heatblast'); console.log(`   Alien X ${ax.toFixed(2)} s, Heatblast ${hb.toFixed(2)} s`)
-  assert(Math.abs(ax - 19.05) < 0.6, `≈ 19 s (${ax})`); assert(Math.abs(hb / ax - AX_DRAIN_MULT) < 0.08, `×1.5 vs a normal form (${(hb / ax).toFixed(3)})`)
-  assert.equal(ALIENX.drainMult, 1.5); for (const d of BEN10_ALIEN_REGISTRY) if (d.id !== 'alienx') assert(d.drainMult == null || typeof d.drainMult === 'function', d.id + ' has no FLAT drain multiplier (Wildvine / Benwolf / Upgrade use the per-state function form)')
+  assert(Math.abs(ax - 47.6) < 1.5, `≈ 47.6 s (${ax})`); assert(Math.abs(hb / ax - AX_DRAIN_MULT) < 0.08, `×0.6 vs a normal form (${(hb / ax).toFixed(3)})`)
+  assert.equal(ALIENX.drainMult, 0.6); for (const d of BEN10_ALIEN_REGISTRY) if (d.id !== 'alienx') assert(d.drainMult == null || typeof d.drainMult === 'function', d.id + ' has no FLAT drain multiplier (Wildvine / Benwolf / Upgrade use the per-state function form)')
 })
 
 // ── 12 Ultimate ────────────────────────────────────────────────────────────────────────────────────────────
@@ -314,16 +316,16 @@ function ult(f, t, { block = false, far = false } = {}) {
   return { ok, dealt: hp - t.health, home, thome, float, lockAtEnd, drawn, keys }
 }
 test('12. Absolute Decree: 60 Power; whiff / block = no cinematic (60f); clean = 40 + 3×35 + 170 = 315 (2026-11-23 buff); positions + lighting restore; Stance → Ben', () => {
-  let f = ben(), t = foe(); f.energy = 50; A.clearAbilityState(); assert.equal(A.triggerUltimate(f, ctxOf(f, t)), false, 'rejected below 60 Power')
+  let f = ben(), t = foe(); f.energy = 45; A.clearAbilityState(); assert.equal(A.triggerUltimate(f, ctxOf(f, t)), false, 'rejected below 50 Power')
   f = ben(); t = foe(); let r = ult(f, t, { far: true }); assert(r.ok); assert.equal(r.dealt, 0); assert.equal(S(f).lastUltRaw, 0, 'whiff: no cinematic')
   f = ben(); t = foe(); r = ult(f, t, { block: true }); assert.equal(S(f).lastUltRaw, 0, 'blocked: no cinematic')
-  f = ben(); t = foe(); A.clearAbilityState(); f.energy = 100; A.triggerUltimate(f, ctxOf(f, t)); assert.equal(f.energy, 40)
+  f = ben(); t = foe(); A.clearAbilityState(); f.energy = 100; A.triggerUltimate(f, ctxOf(f, t)); assert.equal(f.energy, 100 - AX_COST.ultimate)
   assert.equal(f.attackCooldown, AX_ULT.OPENER_AT + AX_ULT.WHIFF, '60f whiff recovery'); clearProj()
   f = ben(); t = foe(); reset(f, t); S(f).voice = 'serena'; S(f).void.immune = 100; r = ult(f, t)
-  assert.equal(S(f).lastUltRaw, AX_ULT.OPENER + 3 * AX_ULT.RING + AX_ULT.BANG); assert.equal(S(f).lastUltRaw, 315)
+  assert.equal(S(f).lastUltRaw, AX_ULT.OPENER + 3 * AX_ULT.RING + AX_ULT.BANG); assert.equal(S(f).lastUltRaw, 445)   // 2026-11-30: 55 + 3×50 + 240
   assert.equal(S(f).ult, null); assert.equal(r.lockAtEnd.x, r.home.x, 'Alien X position restores'); assert.equal(r.lockAtEnd.y, r.home.y)
   assert.equal(r.lockAtEnd.tx, r.thome.x, 'opponent position restores'); assert.equal(r.float, AX_ULT.FLOAT, 'floats up during the cast')
-  assert.equal(r.lockAtEnd.cd, AX_ULT.LOCKOUT, '140f lockout'); assert.equal(S(f).voice, 'ben', 'Stance resets to Ben')
+  assert.equal(r.lockAtEnd.cd, AX_ULT.LOCKOUT, 'lockout'); assert.equal(S(f).voice, 'ben', 'Stance resets to Ben')
   assert(r.drawn > 0, 'starfield drawn mid-cinematic (render-only)'); let after = 0; drawAlienXUnder({ save() {}, restore() {}, fillRect() { after++ } }, f); assert.equal(after, 0, 'lighting restored')
   assert.deepEqual([...r.keys].sort(), ['cast', 'face', 'home', 'phase', 'raw', 't', 'thome'], 'no rings / starfield in GAME_STATE')
   assert.equal(S(f).void.unmadeT, 0, 'Big Bang applies no Unmade'); console.log('   HP dealt', r.dealt)
@@ -388,8 +390,69 @@ test('15. (2026-11-23) Celestial Judgment (↑+P, tracking pillar, launcher, +1 
   const g = ben(), u = foe(); reset(g, u); g.energy = 100; g.onGround = g.grounded = false; g.y = 200
   const n = special(g, u, 'U', { frames: 40 })
   assert(n.ok, 'Supernova fires in the air'); assert.equal(n.spent, X.AX_COST.supernova); assert.equal(n.hits, 1); assert(n.dealt > 0)
-  assert(S(g).novaCd > 0, 'cooldown running'); assert.equal(special(g, u, 'B', { frames: 2 }).ok, false, 'not again until the cooldown ends')
+  assert(S(g).novaCd > 0, 'cooldown running'); assert.equal(special(g, u, 'U', { frames: 2 }).ok, false, 'not again until the cooldown ends')
   assert.doesNotThrow(() => JSON.stringify(S(g)))
+})
+test('16. (2026-11-30) Meteor Decree (air ↓+P), Reality Blink (←←+P), Star Volley (air ←+P), regen, Ascendance', () => {
+  // Meteor: dives, lands, shockwave hits a grounded foe beside the landing spot; once per airtime
+  const f = ben(), t = foe('goku', 0); f.x = 300; f.y = 60; f.onGround = f.grounded = false; f.jumpCount = 2; tick(f, t); t.x = f.x + 150
+  f.energy = 100; A.clearAbilityState(); f._specialHeldDir = 'D'; const hp = t.health
+  assert(A.triggerSpecial(f, ctxOf(f, t)), 'Meteor fires'); assert(S(f).meteor && !S(f).star, 'air ↓ = Meteor, not Starfall'); assert.equal(f.energy, 100 - AX_COST.meteor)
+  world(f, t, 80); assert(f.onGround || f.grounded, 'landed'); assert(hp - t.health > 0, `shockwave hits (${hp - t.health})`); assert.equal(S(f).meteor, null); clearProj()
+  // Blink: ←← + P teleports to the far side of the foe and strikes
+  const g = ben(), u = foe('goku', 0); g.x = 200; u.x = 520; tick(g, u); g.energy = 100
+  tick(g, u, 1, { left: true }); tick(g, u, 1, {}); tick(g, u, 1, { left: true })
+  A.clearAbilityState(); g._specialHeldDir = 'B'; const uh = u.health
+  assert(A.triggerSpecial(g, ctxOf(g, u)), 'Blink fires'); assert(S(g).blink && !S(g).gravity, '←← + P = Blink, not Gravity'); assert(g.invulnTimer > 0, 'invulnerable while blinking')
+  world(g, u, 30); assert(g.x + g.w / 2 > u.x + u.w / 2, 'reappeared behind the foe'); assert.equal(g.facing, -1, 'facing the foe'); assert(uh - u.health > 0, 'strike lands'); clearProj()
+  const h = ben(), w = foe('goku', 900); tick(h, w); A.clearAbilityState(); h._specialHeldDir = 'B'; assert(A.triggerSpecial(h, ctxOf(h, w))); assert(S(h).gravity && !S(h).blink, 'single ← + P is still Gravity'); clearProj()
+  // Volley: 3 bolts
+  const k = ben(), v = foe('goku', 900); k.onGround = k.grounded = false; k.y = 150; tick(k, v); k.energy = 100; A.clearAbilityState(); k._specialHeldDir = 'B'
+  assert(A.triggerSpecial(k, ctxOf(k, v))); for (let i = 0; i < AX_VOLLEY_STARTUP + 1; i++) tick(k, v)
+  assert.equal(A.activeProjectiles.filter(p => p.owner === k && p.name === 'ax_star').length, 3, '3 star bolts'); clearProj()
+  // Regen: hurt, wait, heals; Ascendance after a landed ult
+  const r = ben(), q = foe('goku', 900); tick(r, q); r.health -= 50; const h0 = r.health; tick(r, q, 200); assert(r.health > h0, `regenerates (${r.health - h0})`)
+  S(r).ascendT = 0; S(r).ult = { phase: 'bang', t: 999, raw: 300, home: { x: r.x, y: r.y }, thome: { x: q.x, y: q.y }, face: 1 }; tick(r, q)
+  assert(S(r).ascendT > 0, 'Ascendance after a landed Decree'); assert.doesNotThrow(() => JSON.stringify(S(r)))
+})
+test('17. (2026-11-30) GOD POWERS on Ultimate + held direction: ↑ Council, ← Reality (space ↔ ocean), → Rewrite Being, →→ Puppet', () => {
+  const G = X.AX_GOD, CS = ctxOf
+  const ultDir = (f, t, input) => { A.clearAbilityState(); ready(f); f.energy = 100; tick(f, t, 1, input); assert(!(f.ultimateCooldown > X.AX_GOD.ULT_LOCK), 'god powers do not share the 20 s ult lockout'); f.ultimateCooldown = 0; f.attackCooldown = 0; f._benPowerCommit = 0; return A.triggerUltimate(f, CS(f, t)) }
+  // neutral U is still Absolute Decree
+  { const f = ben(), t = foe(); assert(ultDir(f, t, {})); assert(S(f).ult && !S(f).council, 'neutral = Absolute Decree'); clearProj() }
+  // ↑ + U  COUNCIL OF THREE: Bellicus bolts hit, Serena heals, defense up
+  { const f = ben(), t = foe('goku', 400); const d0 = (tick(f, t), f.defenseMultiplier)
+    assert(ultDir(f, t, { up: true }), 'Council fires'); assert(S(f).council && !S(f).ult); assert.equal(f.energy, 100 - G.council.cost)
+    f.health -= 200; const h0 = f.health, th = t.health
+    for (let i = 0; i < 200; i++) { tick(f, t); for (const p of A.activeProjectiles.filter(p => p.owner === f && p.name === 'ax_bellicus')) { p.x = t.x + t.w / 2; p.y = t.y + t.h / 2; C.resolveProjectileHitsMulti(A.activeProjectiles, [t]); const k = A.activeProjectiles.indexOf(p); if (k >= 0) A.activeProjectiles.splice(k, 1) } }
+    assert(S(f).council.fired >= 4, 'Bellicus fires'); assert(t.health < th, 'Bellicus bolts hit'); assert(f.health > h0, 'Serena heals'); assert(f.defenseMultiplier > d0 * 1.2, 'defense up')
+    assert.equal(ultDir(f, t, { up: true }), false, 'no recast while active'); tick(f, t, G.council.DUR); assert.equal(S(f).council, null, 'ends'); clearProj() }
+  // ← + U  REALITY REWRITE: space = low gravity, then ocean = the foe slowed; alternates
+  { const f = ben(), t = foe('goku', 400); f.facing = 1
+    assert(ultDir(f, t, { left: true }), 'Reality fires'); assert.equal(S(f).realm.kind, 'space')
+    t.onGround = t.grounded = false; t.vy = 5; tick(f, t); assert(t.vy < 5, 'space: low gravity on the foe')
+    S(f).realm = null; S(f).realmCd = 0; assert(ultDir(f, t, { left: true })); assert.equal(S(f).realm.kind, 'ocean', 'alternates to the ocean')
+    t.onGround = t.grounded = true; tick(f, t); assert(t._benSlow && t._benSlow.k === G.reality.SLOW, 'ocean: foe wades'); assert(!f._benSlow || f._benSlow.ttl <= 0 || f._benSlow.k === 1, 'Alien X unaffected')
+    let drawn = 0; drawAlienXUnder({ save() {}, restore() {}, fillRect() { drawn++ }, set fillStyle(v) {}, set globalAlpha(v) {}, set strokeStyle(v) {}, set lineWidth(v) {} }, f); assert(drawn > 50, 'the map is redrawn (render-only)')
+    assert.doesNotThrow(() => JSON.stringify(S(f))) }
+  // → + U  REWRITE BEING: shrink + slow + ×0.5 dealt / ×1.3 taken; cleared on revert
+  { const f = ben(), t = foe('goku', 300)
+    assert(ultDir(f, t, { right: true }), 'Rewrite fires'); tick(f, t); assert.equal(t._trapShrinkFrac, G.rewrite.SCALE, 'shrunk'); assert(t._benSlow.k < 1, 'slowed')
+    const hp = f.health; C.applyScaledDamage(f, 100, { attacker: t, scale: 1, source: 'test' }); const lost = hp - f.health
+    S(f).rewrite = null; tick(f, t); assert.equal(t._trapShrinkFrac, null, 'restored when it ends')
+    const hp2 = f.health; C.applyScaledDamage(f, 100, { attacker: t, scale: 1, source: 'test' }); assert(lost < (hp2 - f.health) * 0.6, `takes half from the rewritten foe (${lost} vs ${hp2 - f.health})`)
+    const g = ben(), u = foe('goku', 300); assert(ultDir(g, u, { right: true })); tick(g, u); assert.equal(u._trapShrinkFrac, G.rewrite.SCALE)
+    F.revertToHuman ? F.revertToHuman(g) : null; assert.equal(u._trapShrinkFrac ?? null, null, 'revert undoes the shrink (onClear)') }
+  // →→ + U  PUPPET DECREE: foe can't act; Alien X's directions walk the foe; Shisui lock on specials
+  { const f = ben(), t = foe('goku', 400); f.facing = 1
+    tick(f, t, 1, { right: true }); tick(f, t, 1, {}); tick(f, t, 1, { right: true })
+    A.clearAbilityState(); f.energy = 100; f.attackCooldown = 0; f._benPowerCommit = 0; assert(A.triggerUltimate(f, CS(f, t)), 'Puppet fires'); assert(S(f).puppet && !S(f).rewrite, '→→ = Puppet')
+    const x0 = t.x; tick(f, t, 20, { left: true }); assert(t.x < x0 - 50, `the foe walks where he says (${x0} → ${t.x})`)
+    assert(t._kotoMirror > 0 && t.attackCooldown > 0 && !t.isBlocking, 'no attacks / block / specials')
+    tick(f, t, 1, { up: true }); assert(t.vy < 0, 'his Jump makes the foe hop'); assert(f._benPinT > 0, 'he stays planted')
+    f.hitstun = 5; tick(f, t); assert.equal(S(f).puppet, null, 'a hit on him breaks it'); clearProj() }
+  // ↓ + U is left to the DNA scan
+  { const f = ben(), t = foe(); tick(f, t, 1, { down: true }); assert.equal(X.heldDir(f, S(f)), null, '↓ never selects a god power') }
 })
 test('no Math.random / gameRng in alienx.js / alienxAssets.js', () => {
   for (const file of ['../alienx.js', '../alienxAssets.js']) assert(!/Math\.random|gameRng/.test(fs.readFileSync(new URL(file, import.meta.url), 'utf8')), file)

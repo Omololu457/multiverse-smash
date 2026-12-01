@@ -1,0 +1,58 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {ColladaLoader} from 'three/addons/loaders/ColladaLoader.js';
+let renderer,scene,cam,g,root,bones={},rest={},order=[];
+const AX={x:new THREE.Vector3(1,0,0),y:new THREE.Vector3(0,1,0),z:new THREE.Vector3(0,0,1)};
+window.setup=async(url,o)=>{
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(1); renderer.setSize(o.W,o.H); renderer.setClearColor(0,0);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  scene=new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8899bb,1.5));
+  const key=new THREE.DirectionalLight(0xffffff,1.8); key.position.set(-4,5,3); scene.add(key);
+  const rim=new THREE.DirectionalLight(0xffe0b0,0.8); rim.position.set(3,2,-4); scene.add(rim);
+  const c=await new ColladaLoader().loadAsync(url); root=c.scene;
+  root.traverse(m=>{if(m.isMesh){for(const mt of [].concat(m.material)){mt.side=THREE.DoubleSide; if(mt.map){mt.map.colorSpace=THREE.SRGBColorSpace;} mt.transparent=false; mt.alphaTest=0.5; mt.shininess=4; mt.specular&&mt.specular.set(0x111111);} m.frustumCulled=false;}});
+  g=new THREE.Group(); g.add(root); scene.add(g); window.BASE=new THREE.Euler(...(o.base||[0,0,0]).map(d=>d*Math.PI/180)); g.rotation.copy(BASE); g.updateMatrixWorld(true);
+  root.traverse(b=>{if(b.isBone){bones[b.name]=b; rest[b.name]=b.quaternion.clone(); order.push(b.name); b.userData.restPos=b.position.clone();}});
+  window.FEET=o.feet||['LeftFoot','RightFoot','LeftToeBase','RightToeBase'];
+  {const v=new THREE.Vector3();let mn=1e9;for(const n of FEET){if(!bones[n])continue;bones[n].getWorldPosition(v);mn=Math.min(mn,v.y);} window.REST_MIN=mn;}
+  cam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,1000);
+  // side view: camera on -x looking +x -> character forward (+z) = screen right
+  const h=o.viewH, cy=o.viewCY, cz=o.viewCZ||0, aspect=o.W/o.H;
+  cam.left=-h/2*aspect; cam.right=h/2*aspect; cam.top=h/2; cam.bottom=-h/2;
+  cam.position.set(-100,cy,cz); cam.up.set(0,1,0); cam.lookAt(0,cy,cz); cam.updateProjectionMatrix();
+  return {bones:order.length};
+};
+window.boneWorld=(n)=>{g.updateMatrixWorld(true);const v=new THREE.Vector3();bones[n].getWorldPosition(v);return v.toArray()};
+// pose: {root:[dx,dy,dz] (char frame: x=side, y=up, z=forward), rootRot:[[ax,deg]..], b:{Bone:[[ax,deg],...]}}
+window.pose=(p)=>{
+  for(const n of order){bones[n].quaternion.copy(rest[n]);bones[n].position.copy(bones[n].userData.restPos);bones[n].scale.set(1,1,1);}
+  for(const n in (p.s||{})){if(bones[n])bones[n].scale.setScalar(p.s[n]);}
+  g.position.set(...(p.root||[0,0,0]).map((v,i)=>i==0?0:v));
+  g.position.set(0,(p.root||[0,0,0])[1],(p.root||[0,0,0])[2]);
+  g.quaternion.setFromEuler(BASE);
+  if(p.rootRot){for(const [a,d] of p.rootRot){g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(AX[a],d*Math.PI/180));}}
+  g.updateMatrixWorld(true);
+  const B=p.b||{};
+  for(const n of order){ if(!B[n]) continue; const bone=bones[n];
+    let Q=new THREE.Quaternion(); for(const [a,d] of B[n]){const ax=AX[a].clone().applyQuaternion(g.quaternion);Q.premultiply(new THREE.Quaternion().setFromAxisAngle(ax,d*Math.PI/180));}
+    bone.parent.updateMatrixWorld(true);
+    const pq=new THREE.Quaternion(); bone.parent.getWorldQuaternion(pq);
+    const pqi=pq.clone().invert();
+    // new local = pq^-1 * Q * pq * local
+    bone.quaternion.copy(pqi.multiply(Q).multiply(pq).multiply(bone.quaternion));
+    bone.updateMatrixWorld(true);
+  }
+  g.updateMatrixWorld(true);
+  if(p.ground){const v=new THREE.Vector3();let mn=1e9;for(const n of FEET){if(!bones[n])continue;bones[n].getWorldPosition(v);mn=Math.min(mn,v.y);} g.position.y+= (window.REST_MIN-mn); g.updateMatrixWorld(true);}
+};
+window.tint=null;
+window.setTint=(hex,amt)=>{root.traverse(m=>{if(m.isMesh){for(const mt of [].concat(m.material)){if(!mt.userData.base)mt.userData.base=mt.emissive?mt.emissive.clone():null; if(mt.emissive){mt.emissive.set(hex||0x000000);mt.emissiveIntensity=amt||0;}}}})};
+window.render=()=>{renderer.render(scene,cam); return renderer.domElement.toDataURL('image/png');};
+window.alphaBox=()=>{renderer.render(scene,cam);const gl=renderer.getContext();const W=renderer.domElement.width,H=renderer.domElement.height;const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(px[(y*W+x)*4+3]>10){x0=Math.min(x0,x);x1=Math.max(x1,x);const yy=H-1-y;y0=Math.min(y0,yy);y1=Math.max(y1,yy);}}return [x0,y0,x1,y1];};
+window.ready=true;
+</script></body></html>

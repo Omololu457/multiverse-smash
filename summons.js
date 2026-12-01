@@ -489,7 +489,7 @@ export function updateSummons() {
       const r = updateShadowClone(s)
       if (r === "destroy") {
         loseCloneShare(s.owner); spawnCloneDespawnFx(s, "destroy")   // killed by a hit → destroy FX (Tobirama: water BURST)
-        if (s.owner?.rosterKey === "naruto") sound.playSfxFile("naruto_clone_cancel.mp3", null)  // DESPAWN (hit → poof) cue
+        if (s.owner?.rosterKey === "naruto" || s.owner?.rosterKey === "naruto3d") sound.playSfxFile("naruto_clone_cancel.mp3", null)  // DESPAWN (hit → poof) cue
         activeSummons.splice(i, 1)
       }
       else if (r === "remove") { activeSummons.splice(i, 1) }
@@ -1246,7 +1246,7 @@ export function summonShadowClone(owner, target, opts = {}) {
   if (countShadowClones(owner) >= cloneCap(owner)) return false
   // Open the window and run the caller's short camera beat.
   owner._cloneSummonWindow = CLONE_SUMMON_WINDOW_FRAMES
-  const hasSummonAudio = owner.rosterKey === "naruto"
+  const hasSummonAudio = owner.rosterKey === "naruto" || owner.rosterKey === "naruto3d"
   if (hasSummonAudio) sound.playSfxFile?.("naruto_clone_summon.mp3", null)
   if (typeof opts.onFocus === "function") { try { opts.onFocus() } catch (_) {} }
   if (hasSummonAudio) {
@@ -1314,7 +1314,7 @@ export function dispelShadowClones(owner) {
   }
   // Same DESPAWN cue as a hit-pop, fired ONCE for the dispel action (recall pops all at
   // once). Naruto-only. This covers both the "." debug key and the D→B dispel input.
-  if (n > 0 && owner?.rosterKey === "naruto") sound.playSfxFile("naruto_clone_cancel.mp3", null)
+  if (n > 0 && (owner?.rosterKey === "naruto" || owner?.rosterKey === "naruto3d")) sound.playSfxFile("naruto_clone_cancel.mp3", null)
   return n
 }
 

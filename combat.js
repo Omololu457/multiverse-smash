@@ -800,7 +800,7 @@ export const COMEBACK_FINISHER = { hpGate: 0.30, dmgPct: 0.32, dmgFloor: 300, dm
 // heal-on-hit kicks in at ≤40% HP — see applyKuramaReaction ~combat.js:927; without this exclusion he'd
 // STACK the shroud heal AND the universal Fatal Blow, a double-dip the other three are already carved out
 // of for the same reason). Everyone else is eligible.
-export const COMEBACK_FINISHER_EXCLUDE = new Set(["toji", "maki", "gon", "naruto"])
+export const COMEBACK_FINISHER_EXCLUDE = new Set(["toji", "maki", "gon", "naruto", "naruto3d"])
 // Damage = a % of the TARGET's max HP, clamped to [dmgFloor, dmgCap]. Falls back to the fighter's own maxHP
 // only if no target is supplied (e.g. the display probe), preserving a sensible number there.
 export function comebackFinisherDamage(fighter, target) {
@@ -1306,7 +1306,7 @@ export function applyKuramaShroudReaction(defender) {
 const NARUTO_COMBO_FINISHER_MIN    = 3    // this hit must be the 3rd+ link (a real combo, not a poke)
 const NARUTO_COMBO_FINISHER_FRAMES = 26   // recoil-pose window (~5 of the 6 burst frames)
 export function applyNarutoComboFinisherReaction(defender, attacker) {
-  if (!defender || defender.rosterKey !== "naruto") return
+  if (!defender || (defender.rosterKey !== "naruto" && defender.rosterKey !== "naruto3d")) return
   if ((attacker?.comboCounter || 0) < NARUTO_COMBO_FINISHER_MIN) return   // not (yet) a combo
   const a = attacker.currentAttack
   if (!a) return
@@ -1330,7 +1330,7 @@ export function applyNarutoComboFinisherReaction(defender, attacker) {
 // of the two "Why?!" recordings; a light poke gets the single short flinch. One line per
 // _hitVoiceCd window. Called only on an UNBLOCKED hit (see resolveAttackHit).
 function applyNarutoHitVoice(defender, cat, dmg) {
-  if (defender.rosterKey !== "naruto" || (defender._hitVoiceCd > 0)) return
+  if ((defender.rosterKey !== "naruto" && defender.rosterKey !== "naruto3d") || (defender._hitVoiceCd > 0)) return
   defender._hitVoiceCd = 150
   const heavy = cat === "heavy" || cat === "launcher" || cat === "spike" ||
     cat === "special" || cat === "ultimate" || dmg >= 55
@@ -1349,7 +1349,7 @@ function applyNarutoHitVoice(defender, cat, dmg) {
 // trigger the Hokage line — they carry their own dedicated barks instead.
 const NARUTO_COMBO_BURST_MIN = 5   // this hit is the 5th+ link → "a long combo string landing"
 function applyNarutoOffenseVoice(attacker, cat, unblocked) {
-  if (!unblocked || attacker.rosterKey !== "naruto" || (attacker._atkVoiceCd > 0)) return
+  if (!unblocked || (attacker.rosterKey !== "naruto" && attacker.rosterKey !== "naruto3d") || (attacker._atkVoiceCd > 0)) return
   const strong    = cat === "heavy" || cat === "special" || cat === "ultimate"
   const longString = (attacker.comboCounter || 0) >= NARUTO_COMBO_BURST_MIN
   if (!strong && !longString) return
@@ -1366,7 +1366,7 @@ function applyNarutoOffenseVoice(attacker, cat, unblocked) {
 // fighters). Driven from the damage path (defender == naruto), gated to a real, non-fatal drop.
 const NARUTO_LOW_HEALTH_RATIO = 0.25
 function applyNarutoLowHealthVoice(defender) {
-  if (defender.rosterKey !== "naruto" || defender._lowHealthVoiceDone) return
+  if ((defender.rosterKey !== "naruto" && defender.rosterKey !== "naruto3d") || defender._lowHealthVoiceDone) return
   const max = defender.maxHealth || 1000
   const hp  = defender.health || 0
   if (hp > 0 && hp <= max * NARUTO_LOW_HEALTH_RATIO) {
@@ -1464,6 +1464,7 @@ export const VOICE_ALIAS = {
   ghostface_billy: "ghostface",
   miles: "spiderman",
   naruto_hokage: "naruto",   // additive Hokage/KCM standalone reuses base Naruto's voice pack (no new audio)
+  naruto3d: "naruto",         // NARUTO 3D reuses base Naruto's voice pack
   naruto_seventh: "naruto",   // additive Seventh-Hokage standalone reuses base Naruto's voice pack (no new audio)
   sasuke_sensei: "sasuke",   // additive Sensei Sasuke standalone reuses base Sasuke's voice pack (no new audio)
   sasuke_adult: "sasuke",   // additive Adult Sasuke standalone reuses base Sasuke's voice pack (no new audio)

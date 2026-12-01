@@ -5215,7 +5215,7 @@ export function drawHealthAndEnergyBars(ctx, p1, p2, canvas, roundWins = { p1: 0
     // loss. Chakra is permanently lost only when a clone is DESTROYED
     // (summons.loseCloneShare shrinks the pool). Mirrors spendNarutoChakra's
     // gate (usable share = energy / bodies), so the bar shows what you can spend.
-    const bodies = fighter.rosterKey === "naruto" ? 1 + countShadowClones(fighter) : 1
+    const bodies = (fighter.rosterKey === "naruto" || fighter.rosterKey === "naruto3d") ? 1 + countShadowClones(fighter) : 1
     const ratio  = animeMeterRatio(fighter, clamp((fighter.energy || 0) / (maxEn * bodies), 0, 1), globalFrameCount)   // ANIME JUICE: the fill races, then crawls the last bit (display only)
     const isCrit = ratio < 0.15
     const isHigh = ratio > 0.80

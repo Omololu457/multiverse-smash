@@ -49,7 +49,7 @@ const _forms = []   // active staged formations
 const _runFor  = (c) => _runs.find(r => r.caster === c) || null
 const _formFor = (c) => _forms.find(f => f.caster === c) || null
 
-export function isChoreoSupported(key) { const k = (key || "").toLowerCase(); return !!CHOREO_BY_CHAR[k] || (k !== "naruto" && isCloneFighterKey(k)) }   // + clone-fighter characters without an authored kit (Sasuke Adult / Sensei, Naruto Seventh); Naruto keeps his own engine
+export function isChoreoSupported(key) { const k = (key || "").toLowerCase(); return !!CHOREO_BY_CHAR[k] || (k !== "naruto" && k !== "naruto3d" && isCloneFighterKey(k)) }   // + clone-fighter characters without an authored kit (Sasuke Adult / Sensei, Naruto Seventh); Naruto keeps his own engine
 // LIGHT-KIT characters (Sasuke/Obito) get 1-2 moves via a DIRECT motion trigger — no summon-then-choose
 // formation (that would overload their existing kit). lightDirectSeq maps the held direction → sequence key.
 export function isLightChoreo(key) { const e = CHOREO_BY_CHAR[(key || "").toLowerCase()]; return !!(e && e.light) && !isCloneFighterKey(key) }   // a clone-fighter character uses summon → pick (teen Sasuke: Amenotejikara is his Down pick)

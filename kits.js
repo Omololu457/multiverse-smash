@@ -1489,3 +1489,11 @@ function _getKitBase(rosterKey, character = null) {
     combos: comboStringFor(rosterKey)
   }
 }
+
+// NARUTO 3D — same kit as base Naruto, own Ultimate (Nine-Tails Link → playable 3-D Kurama) + Kurama-form Special.
+KITS.naruto3d = {
+  ...KITS.naruto,
+  summary: "Naruto rendered from a 3-D model. Base Naruto's Rasengan / Shadow Clone kit — and his Ultimate turns him INTO the Nine-Tails Kurama for 10 seconds.",
+  ultimate: { name: "Nine-Tails Link", input: "Ultimate (half meter)", cost: 95, desc: "become the 3-D Kurama for 10s: giant beast body, x1.6 damage; Special in this form = Tailed Beast Bomb (25 chakra)" },
+  specials: [...(KITS.naruto.specials || []), { name: "Tailed Beast Bomb", input: "Special (only in Kurama form)", cost: 25, desc: "Kurama fires a Bijuudama straight ahead" }],
+}

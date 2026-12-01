@@ -158,9 +158,10 @@ export function isNarutoChoreoActive() { return !!_run }
 // Naruto's real assets. Inherits the caster's skin/tint so a SKINNED Naruto's clones
 // match too (same render path as the real fighter — the Stage-0 guarantee).
 function makeGhostBody(caster) {
-  const naruto = characters.naruto
+  const _ck = (caster?.rosterKey === "naruto3d") ? "naruto3d" : "naruto"   // NARUTO 3D clones use HIS 3-D art
+  const naruto = characters[_ck]
   return {
-    rosterKey: "naruto",
+    rosterKey: _ck,
     hasSprites: true,
     animationData: naruto.animationData,
     spriteHandler: new SpriteHandler(),

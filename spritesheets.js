@@ -280,6 +280,9 @@ export const SPRITE_MANIFEST = {
   naruto_seventh: {
     actions: { idle: "./naruto_seventh_idle_uniform.png" }
   },
+  naruto3d: {   // NARUTO 3D — 3-D-model render strips (characters.js naruto3d)
+    actions: { idle: "./naruto3d_idle.png" }
+  },
   // Goku Black (Super Saiyan Rosé 3) — NEW additive standalone (rosterKey goku_rose). Decodes the base idle
   // strip → flips him from box to sprite; per-action rendering reads characters.js → gokuRose.animationData.
   goku_rose: {

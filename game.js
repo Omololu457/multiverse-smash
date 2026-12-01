@@ -369,7 +369,10 @@ import {
   updateGohanCommandCombat,   // Teen Gohan "Rush Combo" chain (Fwd+Heavy 3-stage rekka: advancing punch → crescent sweep kick → spin-roundhouse launcher, cancel-on-hit)
   updateKakashiCommandCombat, // Kakashi "Y-Combo" chain (Fwd+Heavy 3-stage rekka: kunai draw-slash → punch flurry → orange kick launcher, cancel-on-hit)
   updateGotenksCommandCombat, // Gotenks "Kamikaze Barrage" chain (Fwd+Heavy 3-stage rekka: advancing punch → rapid motion-blur barrage → finishing flurry, cancel-on-hit)
-  updateNarutoRendanCombat,   // Naruto "Uzumaki Rendan" input-SEQUENCED clone barrage (Fwd+Heavy, gated on >=3 clones; each beat spends a clone; cancel-on-hit lenient ladder)
+  updateNarutoRendanCombat,
+  tickNaruto3DKurama,         // NARUTO 3D Kurama-form tick
+  NARUTO3D_KURAMA_ANIM,       // NARUTO 3D Kurama-form sheets (preloadMatch)
+  // Naruto "Uzumaki Rendan" input-SEQUENCED clone barrage (Fwd+Heavy, gated on >=3 clones; each beat spends a clone; cancel-on-hit lenient ladder)
   updateItachiFireFlowerCombat, // Itachi "Fire-Flower Barrage" (Fwd+Heavy, gated on >=2 clones; each beat spends a clone → Great Fireball from its mark; timing-based zoning)
   updateIppoCommandCombat,    // Ippo "Y-Jabs" chain (Fwd+Heavy 2-stage rekka: rapid jab flurry → committed straight-punch flurry, cancel-on-hit)
   updateVegitoCommandCombat,  // Vegito "Ultra Rush" (Fwd+Heavy 3-stage rekka: dash-in slash opener → crescent slashes → big crescent launcher, cancel-on-hit)
@@ -2226,7 +2229,7 @@ const CLONE_SWAP_IFRAMES    = 10   // invuln on arrival so the swap is a real es
 // these 6 chars. This does NOT remove their persistent "," clones — the "," binding is gated on
 // isCloneCapable() (summons.js CLONE_CAPABLE_KEYS), so all clone-capable chars keep BOTH systems.
 // (LEGACY_CLONE_KEYS was removed 2026-10-06 — see the "," regression fix in the keydown handler below.)
-const ONESHOT_CLONE_KEYS = new Set(["naruto", "minato", "tobirama", "hashirama", "itachi", "kakashi"])
+const ONESHOT_CLONE_KEYS = new Set(["naruto", "naruto3d", "minato", "tobirama", "hashirama", "itachi", "kakashi"])
 const ROUND_TIME            = 5400   // 90 seconds @ 60fps
 
 const GAME_STATES = {
@@ -5562,7 +5565,7 @@ function drawOmoluFlashFX(c) {
 function maybeCloneRendanStorm(fighter) {
   // Shadow-clone users only (Naruto + Minato ported it) — the light-string extension keys off
   // live clones, so any non-clone character is a no-op regardless.
-  if (!fighter || (fighter.rosterKey !== "naruto" && fighter.rosterKey !== "minato")) return
+  if (!fighter || (fighter.rosterKey !== "naruto" && fighter.rosterKey !== "naruto3d" && fighter.rosterKey !== "minato")) return
   const ca = fighter.currentAttack
   if (!ca || ca.name !== "light" || !ca.hasHit || ca._cloneRendanDone) return
   if (countShadowClones(fighter) <= 0) return
@@ -6850,6 +6853,7 @@ function preloadMatch(selections, allForms = false) {
     keys.add(key)
     for (const path of collectFighterSheets(key, skin)) paths.add(path)
     if (key === SAMURAI_ID) for (const path of SAMURAI_EXTRA_SHEETS) paths.add(path)
+    if (key === "naruto3d") { for (const a of Object.values(NARUTO3D_KURAMA_ANIM)) paths.add(a.sheet); paths.add("./naruto_seventh_bijuudama_sphere_uniform.png") }   // NARUTO 3D: Kurama-form body + Bijuudama ready before the ult
     if (allForms || key === SAMURAI_ID) {
       const char = characters[key]
       for (const form of char?.squadForms || char?.duoForms || []) {
@@ -11181,7 +11185,7 @@ function _checkMatchOver() {
       // "This is my win!" / "I'm the strongest!" plus his "that's my ninja way" catchphrase. ninja_way
       // is folded in HERE (not as a taunt) because Naruto has NO taunt action — updateTauntState is
       // gated on animationData.taunt, which only Rick/Goku Black define. See report: taunt line deferred.
-      if (winFighter?.rosterKey === "naruto") {
+      if (winFighter?.rosterKey === "naruto" || winFighter?.rosterKey === "naruto3d") {
         const narutoWins = ["naruto_win.mp3", "naruto_win_alt.mp3", "naruto_ninja_way.mp3"]
         sound.playSfxFile?.(narutoWins[Math.floor(Math.random() * narutoWins.length)], null)
       }
@@ -12649,7 +12653,7 @@ function detectDoubleTapDashTeleport(fighter, key) {
       else if (fighter.rosterKey === "tobirama") { fighter._spriteCastMove = "dash"; fighter._spriteCastTimer = 14 }  // water body-flicker: tobirama_dash_uniform.png plays the blink (reposition-only)
       else if (fighter.rosterKey === "minato")   { fighter._spriteCastMove = "dash"; fighter._spriteCastTimer = 14; fighter.attackCooldown = 0 }  // Yellow-Flash body-flicker: reposition-only, INSTANTANEOUS — clear the shared 10f teleport attackCooldown so a follow-up Special (Shadow Clone) isn't swallowed right after the blink
       else if (fighter.rosterKey === "rick")   { fighter._spriteCastMove = "portalTravel"; fighter._spriteCastTimer = 14 }  // Portal-Behind: reposition-only, rick_portal_attack_travel.png plays the blink
-      else if (fighter.rosterKey === "naruto") { fighter.attackCooldown = 0 }  // Body Flicker: clear the shared 10f teleport lockout so his F→F+Special Clone Rush isn't swallowed by the blink (same collision Minato solves above); dash-pose default below plays naruto_kcm_move
+      else if (fighter.rosterKey === "naruto" || fighter.rosterKey === "naruto3d") { fighter.attackCooldown = 0 }  // Body Flicker: clear the shared 10f teleport lockout so his F→F+Special Clone Rush isn't swallowed by the blink (same collision Minato solves above); dash-pose default below plays naruto_kcm_move
       // NOTE (Obito): NO char-branch here on purpose — the double-tap teleport-behind is the shared SPEED-TIER
       // mechanic (raw speed, not space-time), so he falls through to the dash-pose default below which plays
       // his own DASH pose (obito_dash_uniform). His Kamui blink art (obitoTeleport) is reserved
@@ -14273,7 +14277,7 @@ function _updatePlayerCombatBody(fighter) {
   // uzumakiRendan1 (up-kick launcher), re-tap Heavy during recovery to cancel through the juggle beats →
   // finisher — cancel-on-hit (miss a beat = string ends, keep what landed); each beat spends one clone, so the
   // chain length scales with clones committed. Below 3 clones this is inert → Fwd+Heavy stays the normal heavy.
-  if ((fighter.rosterKey || "").toLowerCase() === "naruto" && !charging &&
+  if (["naruto", "naruto3d"].includes((fighter.rosterKey || "").toLowerCase()) && !charging &&
       updateNarutoRendanCombat(fighter, inputState, getAbilityContext(), getAttackPhase)) return
 
   // ITACHI "Fire-Flower Barrage" (Stage 4 signature): with >=2 live clones, Fwd+Heavy opens a TIMING-based
@@ -14655,7 +14659,7 @@ const KURAMA_SHROUD_THRESHOLDS = [0.80, 0.60, 0.40, 0.22, 0.10]  // → stages 1
 const KURAMA_SHROUD_BUFF_STAGE = 3   // first stage that unlocks a real stat effect (the heal)
 
 function applyKuramaShroudSystem(fighter) {
-  if (!fighter || fighter.rosterKey !== "naruto") return
+  if (!fighter || (fighter.rosterKey !== "naruto" && fighter.rosterKey !== "naruto3d")) return
   const frac = Math.max(0, fighter.health || 0) / (fighter.maxHealth || 1)
   let stage = 0
   for (const t of KURAMA_SHROUD_THRESHOLDS) { if (frac <= t) stage++ }
@@ -21830,6 +21834,7 @@ function updateFighterState(fighter) {
   updateOmoluTransform(updated)      // OMOLOLU Transformation Jutsu: same revert model (timeout / real hit / KO), omololu-namespaced
   updateOmoluDrones(updated, getAbilityContext())   // OMOLOLU Drone Swarm: fly / bomb-drop AOE / crash contact, + keep teleport markers live
   applyKuramaShroudSystem(updated)   // health-gated 5-stage Kurama shroud (Naruto only)
+  tickNaruto3DKurama(updated)        // NARUTO 3D: Nine-Tails Link form timer / x1.6 buff / auto-revert (gated on rosterKey)
   applyOmniManFlightSystem(updated)  // Omni-Man Flight: shared-pool Smart Atoms drain while flying → forced descent at 0 → landing-recovery window (BEFORE applyGravity, which then hovers/falls him)
   tickFlightDriver(updated, {})      // FLIGHT MODULE (Homelander): energy drain/refill, takeoff/land/grounded-lock timers, velocity-derived pose hold (gated on _flightCtl; BEFORE applyGravity)
   if (updated._flightCtl) { const _opp = updated === p1 ? p2 : updated === p2 ? p1 : null; if (_opp) updated._flightOpponentX = _opp.x + (_opp.w || 0) / 2 }   // auto-face target while hovering

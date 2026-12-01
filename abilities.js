@@ -4449,10 +4449,14 @@ const VEGETA_SSJ_UP = {
 function executeJesusSpecial(fighter, context) {
   if (!fighter || (fighter.rosterKey || "").toLowerCase() !== "jesus") return false
   if ((fighter.attackCooldown || 0) > 0 || fighter.attacking) return false
+  const dir = fighter._specialHeldDir || null
+  // ↑ + Special: holding Up also starts a jump, so the first frames of that jump still count as the GROUND ↑ move (Ascension /
+  // Heaven's Uppercut) instead of falling through to the air Special (2026-11-30 fix: Up + Special never came out)
+  const justJumped = dir === "U" && (fighter.vy || 0) < -0.7 * (fighter.jumpPower || 30)
+  if (justJumped) { fighter.onGround = true; fighter.grounded = true; fighter.vy = 0 }
   // DIVINE BRAWLER (jesusBrawler.js, 2026-11-30): up close every direction is a hand-to-hand god move; at range the kit below runs
   { const b = castJesusBrawler(fighter, context, { spendEnergy, applyScaledDamage, getTargetResolver, schedulePendingSpawn, shakeCamera, getAttackDuration }); if (b !== undefined) return b }
   const grounded = fighter.onGround ?? fighter.grounded ?? false
-  const dir = fighter._specialHeldDir || null
   if (!grounded)    return fireJesusHolyLightning(fighter, context)   // airborne = bolt from above
   if (dir === "F")  return fireJesusHolyFire(fighter, context)        // Fwd  = holy fire projectile
   if (dir === "B")  return raiseJesusFaithBarrier(fighter, context)   // Back = green shield bubble

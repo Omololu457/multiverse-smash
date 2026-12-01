@@ -17,29 +17,29 @@
 // Tuning: secant search on ln(dmg × hp) per fighter, 4 rounds + a full-roster final pass. Rows sorted weakest-lift → biggest.
 export const ROSTER_BALANCE = Object.freeze({
   batman: { dmg: 0.62, hp: 0.62 },            // 100% → 64%
-  omololu: { dmg: 0.63, hp: 0.63 },           // 96% → 61%
-  maki: { dmg: 0.64, hp: 0.64 },              // 100% → 36%
+  omololu: { dmg: 0.6, hp: 0.6 },   // 2026-11-30 resweep: 73% vs the panel → retuned toward ~55%
+  maki: { dmg: 0.71, hp: 0.71 },   // 2026-11-30 resweep: 9% vs the panel → retuned toward ~55%
   invincible: { dmg: 0.68, hp: 0.68 },        // 96% → 36%
-  omniman_viltrum: { dmg: 0.68, hp: 0.68 },   // 96% → 53%
-  ghostface: { dmg: 0.84, hp: 0.59 },         // 100% → 50% · the nerf sits on HP: OG hp ×2.1 had him at 2625 HP vs Omni-Man 1050
+  omniman_viltrum: { dmg: 0.59, hp: 0.59 },   // 2026-11-30 resweep: 75% vs the panel → retuned toward ~55%
+  ghostface: { dmg: 0.87, hp: 0.61 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
   rickPrime: { dmg: 0.71, hp: 0.71 },         // 100% → 75% · owner-requested strong: kept top tier (target ~68 %), not average
   nezuko: { dmg: 0.72, hp: 0.72 },            // 100% → 50%
   rengoku: { dmg: 0.74, hp: 0.74 },           // 96% → 58%
   zenitsu: { dmg: 0.74, hp: 0.74 },           // 92% → 56%
   naruto: { dmg: 0.76, hp: 0.76 },            // 96% → 39%
   jesus: { dmg: 0.78, hp: 0.78 },             // 96% → 44%
-  rick: { dmg: 0.79, hp: 0.79 },              // 100% → 61% · owner-requested strong: kept top tier (target ~68 %), not average
+  rick: { dmg: 0.77, hp: 0.77 },   // 2026-11-30 resweep: 33% vs the panel → retuned toward ~55%
   sanji: { dmg: 0.79, hp: 0.79 },             // 96% → 47%
   sukuna: { dmg: 0.82, hp: 0.82 },            // 100% → 36%
-  baki: { dmg: 0.82, hp: 0.82 },              // 96% → 53%
+  baki: { dmg: 0.97, hp: 0.97 },   // 2026-11-30 resweep: 29% vs the panel → retuned toward ~55%
   isshiki: { dmg: 0.82, hp: 0.82 },           // 96% → 44%
-  aoi_todo: { dmg: 0.83, hp: 0.83 },          // 96% → 42%
-  goku: { dmg: 0.83, hp: 0.83 },              // 88% → 44%
-  toji: { dmg: 0.83, hp: 0.83 },              // 88% → 47%
+  aoi_todo: { dmg: 0.87, hp: 0.87 },   // 2026-11-30 resweep: 33% vs the panel → retuned toward ~55%
+  goku: { dmg: 0.94, hp: 0.94 },   // 2026-11-30 resweep: 25% vs the panel → retuned toward ~55%
+  toji: { dmg: 0.87, hp: 0.87 },   // 2026-11-30 resweep: 33% vs the panel → retuned toward ~55%
   superman: { dmg: 0.85, hp: 0.85 },          // 92% → 56%
   minato: { dmg: 0.86, hp: 0.86 },            // 100% → 47%
   madara: { dmg: 0.86, hp: 0.86 },            // 92% → 42%
-  vilgax: { dmg: 0.87, hp: 0.87 },            // 92% → 56%
+  vilgax: { dmg: 0.83, hp: 0.83 },   // 2026-11-30 resweep: 75% vs the panel → retuned toward ~55%
   naruto_seventh: { dmg: 0.87, hp: 0.87 },    // 75% → 56%
   vegeta_dark: { dmg: 0.88, hp: 0.88 },       // 96% → 53%
   samurai_red_ranger: { dmg: 0.88, hp: 0.88 },// 96% → 53%
@@ -48,10 +48,10 @@ export const ROSTER_BALANCE = Object.freeze({
   saitama: { dmg: 0.88, hp: 0.88 },           // 92% → 53%
   kakashi_war: { dmg: 0.88, hp: 0.88 },       // 83% → 36%
   sasuke_adult: { dmg: 0.89, hp: 0.89 },      // 96% → 56%
-  shinobu: { dmg: 0.89, hp: 0.89 },           // 96% → 50%
+  shinobu: { dmg: 0.92, hp: 0.92 },   // 2026-11-30 resweep: 38% vs the panel → retuned toward ~55%
   vegeta: { dmg: 0.89, hp: 0.89 },            // 88% → 56%
   l_ryuuzaki: { dmg: 0.9, hp: 0.9 },          // 83% → 56%
-  jason: { dmg: 0.9, hp: 0.9 },               // 71% → 39%
+  jason: { dmg: 0.93, hp: 0.93 },   // 2026-11-30 resweep: 25% vs the panel → retuned toward ~55%
   byakuya: { dmg: 0.9, hp: 0.9 },             // 71% → 53%
   zaraki_shikai: { dmg: 0.91, hp: 0.91 },     // 88% → 56%
   gaara: { dmg: 0.91, hp: 0.91 },             // 88% → 50%
@@ -59,12 +59,12 @@ export const ROSTER_BALANCE = Object.freeze({
   gold_samurai_ranger: { dmg: 0.92, hp: 0.92 },// 83% → 58%
   zaraki: { dmg: 0.93, hp: 0.93 },            // 79% → 47%
   kakashi_anbu: { dmg: 0.93, hp: 0.93 },      // 79% → 50%
-  itachi: { dmg: 0.94, hp: 0.94 },            // 79% → 53%
+  itachi: { dmg: 0.87, hp: 0.87 },   // 2026-11-30 resweep: 92% vs the panel → retuned toward ~55%
   hinata: { dmg: 0.94, hp: 0.94 },            // 63% → 56%
   light: { dmg: 0.94, hp: 0.94 },             // 58% → 42%
-  hashirama: { dmg: 0.95, hp: 0.95 },         // 71% → 50%
-  tobirama: { dmg: 0.95, hp: 0.95 },          // 67% → 42%
-  ninja_storm_cgpt: { dmg: 0.95, hp: 0.95 },  // 67% → 56%
+  hashirama: { dmg: 0.91, hp: 0.91 },   // 2026-11-30 resweep: 75% vs the panel → retuned toward ~55%
+  tobirama: { dmg: 1.06, hp: 1.06 },   // 2026-11-30 resweep: 29% vs the panel → retuned toward ~55%
+  ninja_storm_cgpt: { dmg: 0.89, hp: 0.89 },   // 2026-11-30 resweep: 83% vs the panel → retuned toward ~55%
   tobi: { dmg: 0.95, hp: 0.95 },              // 63% → 39%
   yuta: { dmg: 0.96, hp: 0.96 },              // 75% → 64%
   alt_sukuna: { dmg: 0.98, hp: 0.98 },        // 71% → 58%
@@ -74,27 +74,27 @@ export const ROSTER_BALANCE = Object.freeze({
   dinothunder: { dmg: 1.11, hp: 1.15 },       // Follow-up after 2/12 reference wins.
   netero: { dmg: 1.05, hp: 1.05 },            // 21% → 58%
   six_paths_pain: { dmg: 1.06, hp: 1.06 },    // 29% → 47%
-  sukuna_shinjuku: { dmg: 1.07, hp: 1.07 },   // 33% → 44%
-  chrollo: { dmg: 1.08, hp: 1.08 },           // 21% → 47%
+  sukuna_shinjuku: { dmg: 1.03, hp: 1.03 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
+  chrollo: { dmg: 1.12, hp: 1.12 },   // 2026-11-30 resweep: 38% vs the panel → retuned toward ~55%
   genos: { dmg: 1.1, hp: 1.1 },               // 8% → 39%
   zoro: { dmg: 1.11, hp: 1.11 },              // 17% → 44%
-  samurai_rangers: { dmg: 1.15, hp: 1.22 },   // Shared by all six forms. The squad lost all 12 reference matches before tuning.
-  spd_rangers: { dmg: 1.17, hp: 1.17 },       // 13% → 44%
+  samurai_rangers: { dmg: 1.44, hp: 1.53 },   // 2026-11-30 resweep: 12% vs the panel → retuned toward ~55%
+  spd_rangers: { dmg: 1.17, hp: 1.17 },   // 2026-11-30 resweep: 75% vs the panel → retuned toward ~55%
   megumi_fushiguro: { dmg: 1.18, hp: 1.18 },  // 21% → 64%
-  gojo_shinjuku: { dmg: 1.21, hp: 1.21 },     // 8% → 53%
+  gojo_shinjuku: { dmg: 1.27, hp: 1.27 },   // 2026-11-30 resweep: 33% vs the panel → retuned toward ~55%
   soldier_boy: { dmg: 1.21, hp: 1.21 },       // 4% → 50%
   krybot: { dmg: 1.21, hp: 1.21 },            // 4% → 47%
   arlong: { dmg: 1.22, hp: 1.22 },            // 0% → 44%
   albedo: { dmg: 1.57 },                      // Follow-up after 4/12 reference wins. HP is set by the Omnitrix kit.
-  robin: { dmg: 1.26, hp: 1.26 },             // 8% → 47%
-  syndrome: { dmg: 1.28, hp: 1.28 },          // 13% → 44%
+  robin: { dmg: 1.27, hp: 1.27 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
+  syndrome: { dmg: 1.23, hp: 1.23 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
   dseyl: { dmg: 1.28, hp: 1.28 },             // 0% → 50%
   kevin_levin: { dmg: 1.3, hp: 1.3 },         // 0% → 56%
   beast_boy: { dmg: 1.3, hp: 1.3 },           // 0% → 47%
-  ben10: { dmg: 1.75 },                       // 4% → 53% · dmg only (fighters.js re-stamps Ben/Albedo HP)
+  ben10: { dmg: 1.61 },   // 2026-11-30 resweep: 92% vs the panel → retuned toward ~55%
   homelander: { dmg: 1.34, hp: 1.34 },        // 0% → 58%
-  enoch: { dmg: 1.36, hp: 1.36 },             // 4% → 47%
-  raven: { dmg: 1.48, hp: 1.48 },             // 4% → 44%
+  enoch: { dmg: 1.31, hp: 1.31 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
+  raven: { dmg: 1.41, hp: 1.41 },   // 2026-11-30 resweep: 75% vs the panel → retuned toward ~55%
   higuruma: { dmg: 1.48, hp: 1.48 },          // 4% → 64%
   green_arrow: { dmg: 1.48, hp: 1.48 },       // 0% → 44%
   buggy: { dmg: 1.48, hp: 1.48 },             // 0% → 56%
@@ -103,9 +103,18 @@ export const ROSTER_BALANCE = Object.freeze({
   frozone: { dmg: 1.57, hp: 1.65 },           // Follow-up after 4/12 reference wins.
   ninja_storm_rangers: { dmg: 1.65, hp: 1.65 },// 0% → 53%
   luffy: { dmg: 1.69, hp: 1.69 },             // 4% → 44%
-  dash_parr: { dmg: 1.7, hp: 1.7 },           // 0% → 58%
+  dash_parr: { dmg: 1.64, hp: 1.64 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
   violet: { dmg: 1.71, hp: 1.71 },            // 0% → 44%
   starfire: { dmg: 1.77, hp: 1.77 },          // 0% → 47%
+  // 2026-11-30 RESWEEP (owner: "some characters are way too powerful, some way too weak"): 108 fighters × 24 adaptive AI-vs-AI
+  // games vs the same 6-fighter panel; every fighter outside 40–70 % moved by exp(0.45 × (0.55 − win%)) on dmg and hp. New rows:
+  saiki: { dmg: 0.98, hp: 0.98 },   // 2026-11-30 resweep: 30% vs the panel → retuned toward ~55%
+  killua: { dmg: 0.99, hp: 0.99 },   // 2026-11-30 resweep: 40% vs the panel → retuned toward ~55%
+  jiraiya: { dmg: 0.93, hp: 0.93 },   // 2026-11-30 resweep: 88% vs the panel → retuned toward ~55%
+  inosuke: { dmg: 1.13, hp: 1.13 },   // 2026-11-30 resweep: 29% vs the panel → retuned toward ~55%
+  kakashi: { dmg: 0.92, hp: 0.92 },   // 2026-11-30 resweep: 95% vs the panel → retuned toward ~55%
+  obito: { dmg: 0.96, hp: 0.96 },   // 2026-11-30 resweep: 71% vs the panel → retuned toward ~55%
+  spiderman: { dmg: 1.19, hp: 1.19 },   // 2026-11-30 resweep: 10% vs the panel → retuned toward ~55%
 })
 
 // Health adjustments from round-start light, heavy and launcher damage (40/40/20, after outgoing scalars).

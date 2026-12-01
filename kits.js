@@ -1430,19 +1430,34 @@ function jesusBrawlerRows(rosterKey) {
   if (rosterKey !== "jesus") return []
   const r = (name, input, cost, desc, extra = {}) => ({ name, input, cost, desc, labGap: 30, labAlso: "*", labTail: 40, ...extra })
   return [
-    r("Divine Haymaker", "Special (up close)", JB.haymaker.cost, "Up close, his neutral Special is one wind-up god punch that sends them flying across the stage."),
-    r("Sevenfold Rush", "Forward + Special (close / mid range)", JB.rush.cost, "He surges in and lands six blessed jabs, then a launching finisher.", { labTail: 50 }),
-    r("Earthshaker", "Down + Special (up close)", JB.stomp.cost, "A stomp that cracks the stage: every grounded foe nearby bounces into the air."),
-    r("Heaven's Uppercut", "Up + Special (up close)", JB.uppercut.cost, "An invulnerable rising uppercut; he rises with them."),
-    r("Judgment Throw", "Back + Special (up close)", JB.throw.cost, "Unblockable command grab: he lifts them overhead and slams them down behind him.", { labGap: 10, labTail: 60 }),
-    r("Hammer of Heaven", "Air + Special (close)", JB.hammer.cost, "He dives fist-first out of the air; the landing shockwave hits all around him."),
+    r("Divine Haymaker", "Special", JB.haymaker.cost, "Up close: his neutral Special is one wind-up god punch that sends them flying across the stage."),
+    r("Sevenfold Rush", "Forward + Special", JB.rush.cost, "Close or mid range: he surges in and lands six blessed jabs, then a launching finisher.", { labTail: 50 }),
+    r("Earthshaker", "Down + Special", JB.stomp.cost, "Up close: a stomp that cracks the stage: every grounded foe nearby bounces into the air."),
+    r("Heaven's Uppercut", "Up + Special", JB.uppercut.cost, "Up close: an invulnerable rising uppercut; he rises with them."),
+    r("Judgment Throw", "Back + Special", JB.throw.cost, "Up close: an unblockable command grab: he lifts them overhead and slams them down behind him.", { labGap: 10, labTail: 60 }),
+    r("Hammer of Heaven", "Air + Special", JB.hammer.cost, "Close: he dives fist-first out of the air; the landing shockwave hits all around him."),
   ]
 }
 export function getKit(rosterKey, character = null) {
   if (character && character._labAlien && (rosterKey === "ben10" || rosterKey === "albedo")) return labAlienKit(rosterKey, character._labAlien)
   const _k = _getKitBase(rosterKey, character)
   const _extra = [...dnaKitRows(rosterKey), ...jesusBrawlerRows(rosterKey)]   // alien moves live in the Lab's "Practice as" alien picker (labAlienKit), not in human Ben's list
+  if (_k && rosterKey === "jesus") return { ..._k, specials: [...jesusRangedRows(character), ..._extra] }   // his REAL inputs (not the generic guess)
   return _k && _extra.length ? { ..._k, specials: [...(_k.specials || []), ..._extra] } : _k
+}
+// JESUS's ranged Specials as abilities.executeJesusSpecial routes them (beyond JB.CLOSE; Forward beyond JB.MID — closer, the
+// Divine Brawler moves take those inputs). Each Lab demo starts at a distance where the ranged move is the one that comes out.
+function jesusRangedRows(character) {
+  const sp = character?.specials || {}, c = (k, d) => sp[k]?.cost ?? d
+  const r = (name, input, cost, desc, labGap) => ({ name, input, cost, desc, labGap, labAlso: "*", labTail: 40 })
+  return [
+    r("Lion Summon", "Special", c("lionSummon", 30), "At range: a lion charges across the stage at the foe.", 250),
+    r("Holy Fire", "Forward + Special", c("holyFire", 28), "From far away: a holy-fire projectile. (Closer in, Forward + Special is Sevenfold Rush.)", 360),
+    r("Faith Barrier", "Back + Special", c("faithBarrier", 35), "At range: a green shield bubble — about 0.8 s of invulnerability.", 200),
+    r("Ascension", "Up + Special", c("ascension", 26), "At range: rises on a cloud with brief invulnerability (escape / anti-air).", 200),
+    r("Blessed Roar", "Down + Special", c("blessedRoar", 40), "At range: a roar that hits a foe within ~240 px and HEALS him for part of the damage.", 150),
+    r("Holy Lightning", "Air + Special", c("holyLightning", 28), "At range: a lightning bolt fired down-forward from the air.", 260),
+  ]
 }
 function _getKitBase(rosterKey, character = null) {
   const _cf = cloneFighterKitRows(rosterKey)   // CLONE FIGHTERS: the summon → pick clone moves (cloneFighterSets.js) join the specials list

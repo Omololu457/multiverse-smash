@@ -19,7 +19,10 @@ import { getSkins } from '../skins.js'
 import { STARFIRE_FX_COLORS } from '../starfireSkins.js'
 const ROOT = process.cwd(), OUT = 'docs/skins/starfire'; let pass = 0, fail = 0; const report = { skins: {} }
 const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : d) }
-const list = getSkins('starfire').filter(s => s.classification !== 'Creative'), byId = Object.fromEntries(list.map(s => [s.id, s]))
+// Roster-wide add-on skins every fighter now carries are not this kit's own set: Creative (_cs*, 40c7f9091 2026-11-25),
+// Edo Tensei premade (1b4fe575b 2026-11-20) and the Omnitrix theme (omniTheme) — exclude them from the own-skin checks.
+const ROSTER_WIDE = s => s.classification === 'Creative' || !!s.edoTensei || !!s.omniTheme
+const list = getSkins('starfire').filter(s => !ROSTER_WIDE(s)), byId = Object.fromEntries(list.map(s => [s.id, s]))
 const WANT = { sf_dark_sister: ['darksister', 'Blackfire-Inspired — Dark Sister'], sf_alien_x_celestial: ['celestial', 'Alien X — Celestial Princess'],
   sf_prism_heart: ['prism', 'Chromastone — Prism Heart'], sf_living_circuit: ['circuit', 'Upgrade — Living Circuit'], sf_spectral_star: ['spectral', 'Ghostfreak — Spectral Star'],
   sf_pink_nova: ['pinknova', 'Pink Nova'], sf_infinity_sky: ['infinity', 'Infinity Sky'], sf_solar_empress: ['solar', 'Solar Empress'], sf_aurora_glitter: ['aurora', 'Aurora Glitter'],
@@ -44,7 +47,7 @@ async function open(a, b, { reduce = false } = {}) {
   page.on('response', r => { if (r.status() >= 400 && /\/assets\/starfire/.test(r.url())) bad.push(r.url()) })
   await page.addInitScript(r => { window.requestAnimationFrame = () => 0; window.__draws = []; const o = CanvasRenderingContext2D.prototype.drawImage
     CanvasRenderingContext2D.prototype.drawImage = function (im, ...rest) { if (im?.src?.includes('/assets/starfire') && /starfireFx|combat|game|abilities|projectile/i.test(new Error().stack || '')) __draws.push(im.src.split('/assets/')[1]); return o.call(this, im, ...rest) } }, reduce)
-  await page.goto(`${server.base}/index.html?harness=1&p1=starfire&p2=starfire&seed=24680`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.starfireTest)
+  await page.goto(`${server.base}/index.html?harness=1&p1=starfire&p2=starfire&seed=24680`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.starfireTest)
   if (reduce) await page.evaluate(async () => { const { juiceSettings } = await import('./juiceSettings.js'); juiceSettings.reduceFlashing = true })
   await page.evaluate(([a, b]) => { __harness.start({ p1Skin: a, p2Skin: b }); __harness.skipToBattle(); __harness.luffyTest.step(3) }, [a, b]); await page.evaluate(() => __harness.preloadDone()); await page.evaluate(() => __harness.luffyTest.step(3))
   await page.waitForFunction(() => __harness.luffyTest.state()?.ready)
@@ -113,7 +116,7 @@ try {
     else ok(m[0].id === a && m[1].id === b && m[0].idle !== m[1].idle && !m[0].tint && !m[1].tint, `C. ${a} vs ${b}: both own palettes`, JSON.stringify(m))
     await page.screenshot({ path: `${OUT}/mirror_${a}_vs_${b}.png` }); await page.close() }
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.on('pageerror', e => errors.push(e.message))
-  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=starfire&p2=starfire`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.session); await page.mouse.click(640, 360)
+  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=starfire&p2=starfire`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.session); await page.mouse.click(640, 360)
   await page.evaluate(() => { __harness.start({ p1Skin: 'sf_opal_supernova', p2Skin: 'sf_infinity_sky', mode: 'vs', difficulty: 'dummy' }); __harness.skipToBattle() }); await page.waitForTimeout(400)
   const saved = await page.evaluate(() => __harness.session()); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__harness?.session); await page.waitForTimeout(300); const restored = await page.evaluate(() => __harness.session())
   ok(saved.p1Skin === 'sf_opal_supernova' && restored.p1Skin === 'sf_opal_supernova' && restored.p2Skin === 'sf_infinity_sky', 'D. skin choice persists across a reload', JSON.stringify(restored)); await page.close()

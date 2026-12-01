@@ -62,7 +62,7 @@ async function measure(label, script, { gap = 72, flip = false, dummy = 'stand',
 const moveInfo = () => page.evaluate(() => { const a = __harness.mmprBlackTest.raw().currentAttack; return a ? { name: a.name, total: a.total, activeStart: a.activeStart, activeEnd: a.activeEnd, damage: a.damage } : null })
 
 try {
-  await page.goto(server.base + '/index.html?harness=1&p1=mmpr_black&p2=mmpr_black&seed=550101'); await page.waitForFunction(() => window.__harness?.mmprBlackTest)
+  await page.goto(server.base + '/index.html?harness=1&p1=mmpr_black&p2=mmpr_black&seed=550101', { timeout: 120000 }); await page.waitForFunction(() => window.__harness?.mmprBlackTest)
   await page.evaluate(() => { __harness.start(); __harness.skipToBattle(); __harness.luffyTest.step(4) }); await page.evaluate(() => __harness.preloadDone()); await step(3); await page.waitForFunction(() => __harness.spriteReady().ready)
   let s = await state()
   ck(`both slots mmpr_black, HP ${HP}, max 100 Morph Energy, ordinary start (<60), 2 pips full`, s.a.key === 'mmpr_black' && s.a.hp === HP && s.b.hp === HP && s.a.energy < 60 && s.a.hud.pips === 2, JSON.stringify({ e: s.a.energy, hud: s.a.hud }))

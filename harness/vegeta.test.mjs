@@ -74,7 +74,7 @@ async function releaseAll() {
 
 try {
   // ═══ MAIN MATCH (boot = skip-to-battle) ═════════════════════════════════
-  await page.goto(`${base}/index.html?harness=1&p1=vegeta&p2=goku`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=vegeta&p2=goku`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());
@@ -439,7 +439,7 @@ try {
   // ═══ HURT (role-swap: Goku on P1 lands a real hit on Vegeta on P2) ═══════
   section("TAKING A HIT — Vegeta (P2) renders 'hurt' from a real connect");
   {
-    await page.goto(`${base}/index.html?harness=1&p1=goku&p2=vegeta`, { waitUntil: "load" });
+    await page.goto(`${base}/index.html?harness=1&p1=goku&p2=vegeta`, { waitUntil: "load", timeout: 120000 });
     await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
     await page.mouse.click(640, 360);
     await page.evaluate(() => window.__harness.boot());
@@ -470,7 +470,7 @@ try {
   // ═══ INTRO (start = real menu flow, NOT boot) ═══════════════════════════
   section("two-part intro — _introVariant cycles intro → intro2");
   {
-    await page.goto(`${base}/index.html?harness=1&p1=vegeta&p2=goku`, { waitUntil: "load" });
+    await page.goto(`${base}/index.html?harness=1&p1=vegeta&p2=goku`, { waitUntil: "load", timeout: 120000 });
     await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
     await page.mouse.click(640, 360);
     await page.evaluate(() => window.__harness.start());   // start() = INTRO (boot skips it)

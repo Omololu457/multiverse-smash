@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
+import { serve } from './ben10_test_utils.mjs'
 
-const base=process.env.KEVIN_URL || 'http://127.0.0.1:8000/index.html'
+// self-contained: serve the repo ourselves unless KEVIN_URL points at a running server (was a hard-wired :8000 dev server)
+const server=process.env.KEVIN_URL ? null : await serve()
+const base=process.env.KEVIN_URL || server.base+'/index.html'
 const browser=await chromium.launch({headless:true})
 const page=await browser.newPage({viewport:{width:1280,height:720}})
 const browserErrors=[]
@@ -363,4 +366,4 @@ try {
   if(process.env.KEVIN_REPORT)fs.writeFileSync(process.env.KEVIN_REPORT,JSON.stringify({...result,browserErrors},null,2)+'\n')
   assert.deepEqual(browserErrors,[])
   assert(result.checks.every(r=>r.ok))
-} finally { await browser.close() }
+} finally { await browser.close(); server?.close() }

@@ -18,7 +18,10 @@ import { MEGUMI_FX_COLORS } from '../megumiSkins.js'
 const ROOT = process.cwd(), OUT = 'docs/skins/megumi', KEY = 'megumi_fushiguro'; let pass = 0, fail = 0; const report = { skins: {} }
 fs.mkdirSync(OUT, { recursive: true })
 const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : d) }
-const list = getSkins(KEY).filter(s => s.classification !== 'Creative'), byId = Object.fromEntries(list.map(s => [s.id, s]))
+// Roster-wide add-on skins every fighter now carries are not this kit's own set: Creative (_cs*, 40c7f9091 2026-11-25),
+// Edo Tensei premade (1b4fe575b 2026-11-20) and the Omnitrix theme (omniTheme) — exclude them from the own-skin checks.
+const ROSTER_WIDE = s => s.classification === 'Creative' || !!s.edoTensei || !!s.omniTheme
+const list = getSkins(KEY).filter(s => !ROSTER_WIDE(s)), byId = Object.fromEntries(list.map(s => [s.id, s]))
 const WANT = { mg_natural_shadows: ['natural_shadows', 'Natural Shadows', false], mg_cursed_rose: ['cursed_rose', 'Cursed Rose', false],
   mg_infinity_frost: ['infinity_frost', 'Infinity Frost', true], mg_ten_constellations: ['ten_constellations', 'Alien X — Ten Constellations', true],
   mg_shadow_circuit: ['shadow_circuit', 'Upgrade — Shadow Circuit', true], mg_pale_procession: ['pale_procession', 'Ghostfreak — Pale Procession', true],
@@ -41,7 +44,7 @@ async function open(a, b) {
   page.on('response', r => { if (r.status() >= 400 && /\/assets\/megumi/.test(r.url())) bad.push(r.url()) })
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; window.__draws = []; const o = CanvasRenderingContext2D.prototype.drawImage
     CanvasRenderingContext2D.prototype.drawImage = function (im, ...rest) { if (im?.src?.includes('/assets/megumi')) __draws.push(im.src.split('/assets/')[1]); return o.call(this, im, ...rest) } })
-  await page.goto(`${server.base}/index.html?harness=1&p1=${KEY}&p2=${KEY}&seed=24680`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.megumiTest)
+  await page.goto(`${server.base}/index.html?harness=1&p1=${KEY}&p2=${KEY}&seed=24680`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.megumiTest)
   await page.evaluate(([a, b]) => { __harness.start({ p1Skin: a, p2Skin: b }); __harness.skipToBattle(); __harness.luffyTest.step(3) }, [a, b]); await page.evaluate(() => __harness.preloadDone()); await page.evaluate(() => __harness.luffyTest.step(3))
   await page.waitForFunction(() => __harness.luffyTest.state()?.ready)
   await page.evaluate(async () => { const f = __harness.megumiTest.raw()
@@ -96,7 +99,7 @@ try {
     else ok(m[0].id === a && m[1].id === b && m[0].idle !== m[1].idle && !m[0].tint && !m[1].tint, `C. ${a} vs ${b}: both own palettes`, JSON.stringify(m))
     await page.screenshot({ path: `${OUT}/mirror_${a}_vs_${b}.png` }); await page.close() }
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.on('pageerror', e => errors.push(e.message))
-  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=${KEY}&p2=${KEY}`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.session); await page.mouse.click(640, 360)
+  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=${KEY}&p2=${KEY}`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.session); await page.mouse.click(640, 360)
   await page.evaluate(() => { __harness.start({ p1Skin: 'mg_abyssal_aquarium', p2Skin: 'mg_ten_constellations', mode: 'vs', difficulty: 'dummy' }); __harness.skipToBattle() }); await page.waitForTimeout(400)
   const saved = await page.evaluate(() => __harness.session()); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__harness?.session); await page.waitForTimeout(300); const restored = await page.evaluate(() => __harness.session())
   ok(saved.p1Skin === 'mg_abyssal_aquarium' && restored.p1Skin === 'mg_abyssal_aquarium' && restored.p2Skin === 'mg_ten_constellations', 'D. skin choice persists across a reload', JSON.stringify(restored)); await page.close()

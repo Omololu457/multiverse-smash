@@ -30,7 +30,8 @@ const ELIGIBLE = ["sukuna","toji","frieza","omniman","zaraki","zaraki_shikai","m
   "naruto",    // Goku Black / Sasuke (Adult+Sensei) / Naruto (Seventh Hokage + teen naruto)
   "shisui_fallen",   // Shisui (Fallen) — Body Flicker / Flicker Slice / Emerald Susano'o (trait)
   "omega_ranger",   // Omega Ranger (S.P.D.) — Delta Enforcer: one shot → decapitation (gundecap)
-  "rengoku","zenitsu","shinobu","inosuke","nezuko"];   // Demon Slayer — canonical Breathing-Style finishers (Flame/Thunder/Insect/Beast/Blood-Demon; Nezuko by owner override)
+  "rengoku","zenitsu","shinobu","inosuke","nezuko",   // Demon Slayer — canonical Breathing-Style finishers (Flame/Thunder/Insect/Beast/Blood-Demon; Nezuko by owner override)
+  "buggy"];   // Buggy the Clown — brutalities added deliberately in 7ac56c5f1 (live gore + Academy WATCH reel + cinematic)
 // Hard-exclusion list — must NEVER be eligible regardless of style.
 const EXCLUDED = ["boruto","kiba","gohan","gon","ben10","albedo","saiki","l_ryuuzaki","light"];   // killua + naruto[teen] + nezuko removed: age-gates lifted by owner request 2026-10-18/19
 // Keys that remain OUT of scope (cell was a prototype candidate that stayed removed).

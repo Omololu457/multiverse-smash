@@ -16,14 +16,16 @@ try {
   const b = await chromium.launch({ headless: true });
   const page = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs=[]; page.on("pageerror",e=>errs.push(String(e)));
-  await page.goto(`${base}/index.html?harness=1`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!(window.__harness && window.__harness.charSearch));
   await page.waitForTimeout(120);
 
   // Land on the Dragon Ball character select (a flat single-franchise grid).
   const enter = await page.evaluate(() => window.__harness.showCharSelect("dragon_ball", "training"));
   const full = enter.roster;
-  check("character-select shows a single-franchise flat roster", full.length >= 8 && full.includes("goku"), `${full.length} fighters, e.g. ${full.slice(0,4).join(",")}`);
+  // ≥ 4 (was ≥ 8): the 2026-10-20 roster wipe (_WIPED_FOR_REDO, characters.js) hid bardock/frieza/gogeta/goku_rose/gotenks/
+  // piccolo/gohan/vegito pending new art, leaving Dragon Ball with 5 playable fighters (goku, goku_black, vegeta, vegeta_dark, …).
+  check("character-select shows a single-franchise flat roster", full.length >= 4 && full.includes("goku"), `${full.length} fighters, e.g. ${full.slice(0,4).join(",")}`);
 
   // FILTER "go" — real filtered subset (name/id contains "go").
   const expectGo = full.filter(id => id.toLowerCase().includes("go")); // name-side covered by id here for DB

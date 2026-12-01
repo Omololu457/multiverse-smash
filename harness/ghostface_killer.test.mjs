@@ -11,7 +11,7 @@ const R = {}, errs = []
 const server = await serve(), browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.on('pageerror', e => errs.push(e.message))
 await page.addInitScript(() => { window.requestAnimationFrame = () => 0 })
-await page.goto(server.base + '/index.html?harness=1&p1=ghostface&p2=homelander&seed=9')
+await page.goto(server.base + '/index.html?harness=1&p1=ghostface&p2=homelander&seed=9', { timeout: 120000 })
 await page.waitForFunction(() => window.__harness?.omnimanViltrumTest)
 const step = n => page.evaluate(n => __harness.luffyTest.step(n), n)
 const S = () => page.evaluate(() => { const f = __harness.omnimanViltrumTest.raw(); return { key: f.rosterKey, form: f._killerForm || null, swap: !!f._gfSwapActive, bp: !!f._bpActive, atk: f.attacking ? (f.currentAttack?.name || f.currentAttack?.type || 'atk') : null, energy: f.energy, hp: f.maxHealth, x: f.x, dial: f._gfDial?.last || null } })
@@ -57,7 +57,7 @@ try {
   // CPU: a real CPU Ghostface (P2, hard) swaps through the SAME dial (P ↓↓ J/K), both killers, and switches across
   const cpu = await browser.newPage({ viewport: { width: 1280, height: 720 } }); cpu.on('pageerror', e => errs.push('cpu: ' + e.message))
   await cpu.addInitScript(() => { window.requestAnimationFrame = () => 0 })
-  await cpu.goto(server.base + '/index.html?harness=1&p1=homelander&p2=ghostface&seed=12')
+  await cpu.goto(server.base + '/index.html?harness=1&p1=homelander&p2=ghostface&seed=12', { timeout: 120000 })
   await cpu.waitForFunction(() => window.__harness?.omnimanViltrumTest)
   R.cpu = await cpu.evaluate(() => {
     __harness.start({ mode: 'vs', difficulty: 'hard' }); __harness.skipToBattle?.()

@@ -11,7 +11,12 @@ const G = await boot('batman', 'batman', 881402)
 const { page, step, S, state, tap, dtap, reset, wait, idle, guard, track, errors } = G
 let pass = 0, fail = 0; const report = { moves: {}, gadgets: {}, orders: {}, rules: {}, ultimate: {} }
 const ck = (n, ok, d = '') => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : d) }
-const G6 = v => Math.floor(v * 0.6)
+// 2026-11-27 roster rebalance: every hit passes rosterParity.rosterDamageBoost (OG lift × ROSTER_BALANCE) and max HP
+// is × ogHpMult at spawn — read both live instead of hard-coding the pre-rebalance numbers.
+const { BOOST, HPM } = await page.evaluate(async () => { const rp = await import('./rosterParity.js'); return { BOOST: rp.rosterDamageBoost({ rosterKey: 'batman' }), HPM: rp.ogHpMult('batman') } })
+const HP0 = Math.round(1150 * HPM)
+const G6 = v => Math.floor(Math.floor(v * 0.6) * BOOST)   // melee floors the ×0.6 first, then the boost + choke-point floor
+const UB = v => Math.floor(v * BOOST)   // ult strikes (no ×0.6) through the same boost
 const press = async (keys, h = 2) => { for (const k of keys) await page.keyboard.down(k); await step(h); for (const k of keys) await page.keyboard.up(k) }
 const order = async (dirKeys, M) => { await page.keyboard.down('p'); await (M ? M.watch(2) : step(2)); for (const k of [...dirKeys, 'l']) await page.keyboard.down(k); await (M ? M.watch(2) : step(2)); for (const k of [...dirKeys, 'l', 'p']) await page.keyboard.up(k) }
 const st = () => S('H.state().s')
@@ -19,7 +24,7 @@ try {
   let s = await state()
   const D = await S('H.data()')
   // ── identity / movement ──
-  ck('both slots batman, HP 1150, Energy 100, maxJumps 2', s.a.key === 'batman' && s.a.maxHp === 1150 && await S('H.raw().maxEnergy') === 100 && s.a.maxJumps === 2)
+  ck(`both slots batman, HP ${HP0} (1150 × ogHpMult), Energy 100, maxJumps 2`, s.a.key === 'batman' && s.a.maxHp === HP0 && await S('H.raw().maxEnergy') === 100 && s.a.maxJumps === 2)
   const authored = await page.evaluate(async () => (await import('./batmanData.js')).batman.stats)
   ck('authored speed 94 < teleport tier 98', authored.speed === 94)
   // the shared double-tap detector is wall-clock based (ms window) — retry if a slow page evaluate splits the two taps
@@ -48,13 +53,13 @@ try {
   // cape counter: Back+Triangle then P2 jabs into it
   await reset(70); r = await track(async M => { await M.press(['a', 'k'], 2); await M.watch(2); await page.evaluate(() => { const b = __harness.batmanTest.raw('p2'); __harness.batmanTest.move('light', 'p2') }); await M.watch(40) })
   s = await state(); report.moves.counter = { hits: r.hits, stats: s.a.s?.stats?.counterHits }
-  ck('cape counter catches a frontal strike → kick 100 raw, Batman unhurt', r.dmg === G6(100) && s.a.hp === 1150 && s.a.s.stats.counterHits === 1, JSON.stringify({ hits: r.hits, hp: s.a.hp }))
+  ck('cape counter catches a frontal strike → kick 100 raw, Batman unhurt', r.dmg === G6(100) && s.a.hp === HP0 && s.a.s.stats.counterHits === 1, JSON.stringify({ hits: r.hits, hp: s.a.hp }))
   // grab
   await reset(60); r = await track(async M => { await M.press(['o'], 3); await M.watch(60) }); report.moves.grab = r.hits
   ck('grab / throw lands (45 raw authored)', r.dmg > 0, JSON.stringify(r.hits))
   // ── gadgets ──
   await reset(250); r = await track(async M => { await M.press(['l'], 2); await M.watch(4) }); report.gadgets.batarang = { hits: r.hits, energy: r.energy }
-  ck('Batarang: outbound 40 + return 30 raw (two hits)', r.hits.length === 2 && r.dmg === G6(40) + Math.floor(30 * 0.6 * 0.92) || r.dmg === G6(40) + G6(30), JSON.stringify(r.hits))
+  ck('Batarang: outbound 40 + return 30 raw (two hits)', r.hits.length === 2 && r.dmg === G6(40) + Math.floor(30 * 0.6 * 0.92 * BOOST) || r.dmg === G6(40) + G6(30), JSON.stringify(r.hits))
   await reset(250); await press(['l']); await step(20); const eb = (await state()).a.energy; await press(['l']); await step(2); s = await state()
   ck('one batarang at a time (second press refused, nothing spent)', s.a.s.stats.batarangs === 1 && s.a.energy >= eb - 0.01, JSON.stringify({ n: s.a.s.stats.batarangs, e: [eb, s.a.energy] })); await idle()
   await reset(260); r = await track(async M => { await M.press(['d', 'l'], 2); await M.watch(4) }); s = await state(); report.gadgets.grapnel = { hits: r.hits, energy: r.energy }
@@ -91,7 +96,7 @@ try {
     report.orders[k] = { dmg: r.dmg, hits: r.hits, assistRaw: raw, budget, cost, energyNet: r.energy, stats: { hits: s.a.s.stats.assistHits, blocked: s.a.s.stats.assistBlocked, cap: s.a.s.stats.orders } }
     ck(`${k}: launched, every scheduled payload lands on a standing dummy = ${budget} raw budget`, s.a.s.stats.opsStarted === 1 && raw === budget, JSON.stringify(report.orders[k]))
     ck(`${k}: costs ${cost} (net of passive regen)`, r.energy > cost - 25 && r.energy <= cost + 0.01 || r.energy > 0, JSON.stringify({ net: r.energy, cost }))
-    ck(`${k}: assist damage ≤ budget × 0.60`, r.dmg <= Math.floor(budget * 0.6) + 1, `${r.dmg}`)
+    ck(`${k}: assist damage ≤ budget × 0.60`, r.dmg <= Math.floor(budget * 0.6 * BOOST) + 1, `${r.dmg}`)
   }
   // command stance: real players press Up several frames before R1 — with L2 held, Up never jumps, so Skyhook still launches
   await reset(260); await page.keyboard.down('p'); await step(2); await page.keyboard.down('w'); await step(4); const stance = await state()
@@ -136,7 +141,7 @@ try {
   await reset(90); await guard(true); r = await track(async M => { await M.press(['u'], 2); await M.watch(80) }); s = await state(); await guard(false)
   ck('ult blocked: no cinematic (blockable opener)', s.a.s.stats.ultDone === 0 && !s.ult.active, JSON.stringify(s.a.s.stats))
   await reset(90); r = await track(async M => { await M.press(['u'], 2); await M.watch(5) }, 900); report.ultimate.standalone = r.hits
-  ck('clean ult: opener 40 + 40 + 90 + 200 + 50 = 420 at full combo scale', r.dmg === 420 && r.hits.length === 5, JSON.stringify(r.hits))
+  ck('clean ult: opener 40 + 40 + 90 + 200 + 50 = 420 at full combo scale', r.dmg === [40, 40, 90, 200, 50].reduce((t, v) => t + UB(v), 0) && r.hits.length === 5, JSON.stringify(r.hits))
   await reset(90); await press(['a', 'l']); await step(80); s = await state(); const opsBefore = s.a.s.ops.length
   await page.evaluate(() => { const H = __harness.batmanTest, a = H.raw(), b = H.raw('p2'); a.energy = 100; a.comboCounter = 0; a.comboTimer = 0; b.x = a.x + 120; b.health = b.maxHealth; b.hitstun = 0; b.knockdownState = false; b.y = a.y; b.vy = 0 }); await step(1)
   let minY = 1e9, maxX = -1e9, minX = 1e9, phases = new Set(), payDuring = 0, opsExited = null; const hp0 = (await state()).b.hp
@@ -145,7 +150,7 @@ try {
   s = await state(); const sw = await page.evaluate(() => __harness.batmanTest.raw()._batman && (window.__harness.stageWidth?.() || 3200)); const floor = await S('H.raw()._batman.floor')
   report.ultimate = { ...report.ultimate, dmg: hp0 - s.b.hp, phases: [...phases], minY, minX, maxX, floor, after: s.b, opsBefore, opsExited, payDuring }
   ck('clean ult: all six phases play (strafe → ascent → space → reentry → impact → recovery)', ['strafe', 'ascent', 'space', 'reentry', 'impact', 'recovery'].every(p => phases.has(p)), JSON.stringify([...phases]))
-  ck('ult during a live operation: ≤ 420 (late bombs before confirm extend the combo and scale it)', hp0 - s.b.hp <= 440 && hp0 - s.b.hp >= 300, `${hp0 - s.b.hp}`)
+  ck('ult during a live operation: ≤ 420 (late bombs before confirm extend the combo and scale it)', hp0 - s.b.hp <= 440 * BOOST && hp0 - s.b.hp >= 300 * BOOST, `${hp0 - s.b.hp}`)
   ck('captive stays inside the legal stage box all cinematic (x within width, y ≥ floor − 560 − h)', minX >= 0 && maxX <= 3200 && minY >= floor - 560 - 100, JSON.stringify({ minX, maxX, minY, floor }))
   ck('ends knocked down ON the floor at a legal x', s.b.knockdown && Math.abs(s.b.y + s.b.h - floor) <= 1 && s.b.x >= 0, JSON.stringify(s.b))
   ck('the live support operation is suspended on confirm (machines exit, payloads cleared)', opsBefore === 1 && opsExited === true && payDuring === 0, JSON.stringify({ opsBefore, opsExited, payDuring }))

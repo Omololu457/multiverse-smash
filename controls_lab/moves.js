@@ -47,9 +47,12 @@ export function tagsFor(lesson, data, parsed) {
 }
 
 // Move cards for one character (passives are listed separately as notes; they have nothing to perform).
-export function buildMoves(mods, key) {
+export function buildMoves(mods, key, alien = null) {
   const { academy, kits, characters } = mods
-  const C = characters[key]
+  const C0 = characters[key]
+  // Ben / Albedo ALIEN PICKER: a READY alien's registry entry → that alien's kit (kits.labAlienKit) + its own frame data
+  const def = alien && C0 ? (mods.aliens?.BEN10_ALIEN_REGISTRY || []).find(d => d.id === alien && d.status === "ready") : null
+  const C = def ? { ...C0, _labAlien: def, basic_attacks: { ...def.basic_attacks, crouchLight: def.basic_attacks?.down, upAttack: def.basic_attacks?.up, airAttack: def.basic_attacks?.air }, specials: {}, ultimate: null } : C0
   if (!C) return { moves: [], notes: [] }
   const lessons = academy.buildCharacterLessons(key, C)
   const kit = kits.getKit(key, C) || {}
@@ -88,7 +91,7 @@ export function buildMoves(mods, key) {
     // performs them first, for real, so the move is shown with the input the player really needs
     if (Array.isArray(ki?.labPrep) && ki.labPrep.length) {
       const wait = ki.labPrepWait > 0 ? ki.labPrepWait : 12   // labPrepWait: neutral frames after each prep press (e.g. a frozen cinematic)
-      const pre = []; for (const c of ki.labPrep) { pre.push({ ...c }, { ...c }); for (let i = 0; i < wait; i++) pre.push({}) }
+      const pre = []; for (const c0 of ki.labPrep) { const { _wait, ...c } = c0; pre.push({ ...c }, { ...c }); for (let i = 0, n = _wait >= 0 ? _wait : wait; i < n; i++) pre.push({}) }   // _wait: this press's own neutral gap (a ↓↓ dial needs short gaps)
       script = [...pre, ...script]; at = at.map(i => i + pre.length); prepLen = pre.length
     }
     if (ki?.labPrepNote) desc = `${ki.labPrepNote} ${desc || ""}`.trim()
@@ -99,9 +102,9 @@ export function buildMoves(mods, key) {
       id: l.id, name: l.name, input, kitInput: l.input, desc: fix ? `${desc || ""} ${fix}`.trim() : desc, cat: l.cat, section: l.section,
       unavailable,
       also: l.cat === "grab" ? "grabbed" : (ki?.labAlso || also),   // extra engine signal: this attack name also counts as "performed"
-      gap: l.cat === "grab" ? 6 : 34,         // grabs need the foe inside the 75 px grab reach (combat.resolveGrab)
+      gap: ki?.labGap > 0 ? ki.labGap : l.cat === "grab" ? 6 : 34,   // labGap: a kit row's own start distance (Jesus's ranged Specials vs his close-range brawler ones)         // grabs need the foe inside the 75 px grab reach (combat.resolveGrab)
       damage: num(fd?.damage), startup: num(fd?.startup), active: num(fd?.active), recovery: num(fd?.recovery),
-      labDummy: ki?.labDummy || null, labRefill: !!ki?.labRefill, prepLen,   // kit Lab hints: demo vs this dummy; keep the meter full through the prep
+      labDummy: ki?.labDummy || null, labRefill: !!ki?.labRefill, prepLen, labLoadout: Array.isArray(ki?.labLoadout) ? ki.labLoadout : null,   // labLoadout: Ben / Albedo Omnitrix slots to equip first (Alien X rows)   // kit Lab hints: demo vs this dummy; keep the meter full through the prep
       cost: num(cost), tags: unavailable ? ["not in engine"] : tagsFor(l, fd, parsed), parsed, script, at, lesson: l,
     })
   }

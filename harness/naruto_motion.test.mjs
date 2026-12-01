@@ -67,7 +67,7 @@ async function motion(seq) {
 }
 
 async function boot(charKey) {
-  await page.goto(`${base}/index.html?harness=1&p1=${charKey}`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=${charKey}`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => window.__harness && window.__harness.state, null, { timeout: 15000, polling: 16 });
   await page.evaluate(() => window.__harness.start?.());
   await page.evaluate(() => window.__harness.skipToBattle?.());

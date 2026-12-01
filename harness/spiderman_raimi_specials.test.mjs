@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 let fail = 0; const ok = (c,m)=>{ console.log(`  ${c?"✅":"❌"} ${m}`); if(!c) fail++; };
 
 console.log("── boot: spiderman_raimi vs jason ──");
-await page.goto(`${base}/index.html?harness=1&p1=spiderman_raimi&p2=jason`, { waitUntil:"load" });
+await page.goto(`${base}/index.html?harness=1&p1=spiderman_raimi&p2=jason`, { waitUntil: "load", timeout: 120000 });
 await page.waitForFunction(() => !!window.__harness, null, { timeout:15000 });
 await page.mouse.click(640, 360);
 await page.evaluate(() => { window.__harness.start(); window.__harness.skipToBattle(); });

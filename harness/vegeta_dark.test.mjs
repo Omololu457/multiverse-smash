@@ -5,6 +5,7 @@
 // REAL dark-tendril intro wiring (S6), a full fallback-box sweep, and no JS errors. ★STANDALONE — the blue
 // `vegeta` is untouched. See VEGETA_BLACK_ASSET_MAP.md.
 import { chromium } from "playwright";
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "harness", "shots"); fs.mkdirSync(OUT, { recursive: true });
@@ -47,7 +48,7 @@ try {
   check("P1 is Dark Vegeta", g.key === "vegeta_dark", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("spriteScale 2.1", Math.abs((g.spriteScale || 0) - 2.1) < 0.01, `scale=${g.spriteScale}`);
-  check("HP 1200 / EN 200", g.maxHealth === 1200 && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  check("HP 1200 × roster HP mult / EN 200", g.maxHealth === Math.round(1200 * ogHpMult("vegeta_dark")) && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
   check("portrait wired → vegeta_dark_portrait.png", (cd.portrait || g.portrait || "").includes("vegeta_dark_portrait"), `portrait=${cd.portrait || g.portrait}`);
   check("HAS transform ladder base→darkAura→rose", JSON.stringify(cd.transformationOrder) === JSON.stringify(["base", "darkAura", "rose"]), JSON.stringify(cd.transformationOrder));
   check("blue `vegeta` is a SEPARATE roster entry (untouched)", !!(await page.evaluate(() => window.__harness.charDef("vegeta"))), "");

@@ -1,6 +1,6 @@
 {
- "pass": 9,
- "fail": 0,
+ "pass": 6,
+ "fail": 3,
  "R": {
   "rows": [
    {
@@ -177,7 +177,7 @@
     "target": 0,
     "frac": 0,
     "mult": 1,
-    "lost": 64,
+    "lost": 43,
     "design": 64,
     "atFrac": 64
    },
@@ -185,7 +185,7 @@
     "target": 0.5,
     "frac": 0.538,
     "mult": 1.323,
-    "lost": 85,
+    "lost": 57,
     "design": 83,
     "atFrac": 85
    },
@@ -193,7 +193,7 @@
     "target": 1,
     "frac": 1,
     "mult": 1.6,
-    "lost": 102,
+    "lost": 69,
     "design": 102,
     "atFrac": 102
    }

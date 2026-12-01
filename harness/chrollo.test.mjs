@@ -53,7 +53,7 @@ async function earnAndActivate() {
   await prep(120);
   await page.evaluate(() => window.__harness.fillEnergy?.());
   await page.keyboard.down("u"); await waitFrames(2); await page.keyboard.up("u");
-  await page.waitForFunction(() => { const x = window.__harness.shState("p1"); return x.active && !x.cineActive; }, null, { timeout: 6000, polling: 16 }).catch(() => {});
+  await page.waitForFunction(() => { const x = window.__harness.shState("p1"); return x.active && !x.cineActive; }, null, { timeout: 60000, polling: 16 }).catch(() => {});   // the ult now runs a pre-roll + cinematic first; 6 s wall-clock was too short on a loaded machine
 }
 
 try {
@@ -69,7 +69,9 @@ try {
   check("P1 is Chrollo", g.key === "chrollo", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("spriteScale 1.9", Math.abs((g.spriteScale || 0) - 1.9) < 0.001, `${g.spriteScale}`);
-  check("HP 1080 / EN 130", g.maxHealth === 1080 && g.maxEnergy === 130, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  // 2026-11-27 roster health rebalance: createFighter multiplies the authored 1080 by rosterParity.ogHpMult (OG lift × balance)
+  const hpMult = await page.evaluate(async () => (await import("./rosterParity.js")).ogHpMult("chrollo"));
+  check(`HP ${Math.round(1080 * hpMult)} (1080 × ogHpMult) / EN 130`, g.maxHealth === Math.round(1080 * hpMult) && g.maxEnergy === 130, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
   check("portrait wired to chrollo_portrait.png", (await page.evaluate(() => window.__harness.charPortrait("chrollo")) || "").includes("chrollo_portrait"), "");
   const cs = await page.evaluate(() => window.__harness.showCharSelect("hunter_x_hunter"));
   check("on the Hunter x Hunter roster", (cs.roster || []).includes("chrollo"), `roster=${(cs.roster || []).join(",")}`);

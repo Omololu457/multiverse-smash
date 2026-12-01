@@ -42,7 +42,9 @@ const tap = async (page, k, n = 2) => { await page.keyboard.down(k); await step(
 const dial = async (page, k) => { await tap(page, 's'); await tap(page, 's'); await page.keyboard.down(k); await step(page, 2); await page.keyboard.up(k); await step(page, 2) }
 try {
   let page = await open(), s = await st(page)
-  ck('B. starts as Red with squad HP 1320 at Red\'s real pace', s.form === 'red_ranger_mmpr' && s.key === 'red_ranger_mmpr' && s.spd === 130 && s.max === 1320 && s.hp === 1320, JSON.stringify(s))
+  // 2026-11-26 roster health rebalance: the squad's designed 1320 is multiplied by ogHpMult('mmpr_rangers') (rosterParity.js / rosterBalance.js).
+  const sqHp = Math.round(1320 * await page.evaluate(() => import('./rosterParity.js').then(m => m.ogHpMult('mmpr_rangers'))))
+  ck('B. starts as Red with squad HP 1320×ogHpMult at Red\'s real pace', s.form === 'red_ranger_mmpr' && s.key === 'red_ranger_mmpr' && s.spd === 130 && s.max === sqHp && s.hp === sqHp, JSON.stringify(s))
   const KEYS = { mmpr_black: 'k', mmpr_pink: 'l', green_ranger: 'o', mmpr_white: 'p', red_ranger_mmpr: 'j' }
   let hp0 = s.hp
   for (const [form, k] of Object.entries(KEYS)) {

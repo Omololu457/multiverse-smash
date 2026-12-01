@@ -28,6 +28,23 @@ async function qcb(){ await page.keyboard.down("s"); await wf(2); await page.key
 // Pin the opponent at a fixed offset from Sasuke EVERY frame (removes dummy-drift / qcb-movement
 // nondeterminism), and report the first frame the opponent takes damage (-1 = never) — so we can
 // assert BOTH "in range → hit" and "hit lands deep in the windup (real startup), not at frame 0".
+// LOAD-ROBUST variant: arm the in-page watcher BEFORE the qcb input (so a slow round-trip / screenshot can't
+// let the burst land before hp0 is sampled), and also record the energy on the frame the cost is paid.
+async function armWatch(offset, frames=90){
+  await page.evaluate(({offset,frames})=>{
+    const hp0=window.__harness.p2State().health, e0=window.__harness.p1Snap().energy;
+    window.__kw=(async()=>{ let dmgFrame=-1, eCast=null, castFrame=-1;
+      for(let k=0;k<frames;k++){
+        window.__harness.setP2X(window.__harness.p1Snap().x + offset);
+        const a=window.__harness.p1Snap(), fr=window.__harness.state().frame;
+        if(castFrame<0 && a.energy < e0 - 5){ castFrame=fr; eCast=a.energy; }
+        if(dmgFrame<0 && window.__harness.p2State().health < hp0) dmgFrame=fr;
+        await new Promise(r=>requestAnimationFrame(r));
+      }
+      return { dmgFrame, hp0, hp1: window.__harness.p2State().health, e0, eCast, castFrame }; })();
+  },{offset,frames});
+}
+const watchResult=()=>page.evaluate(()=>window.__kw);
 async function pinAndWatch(offset, frames=44){
   const hp0=(await p2()).health;
   return page.evaluate(async ({offset,frames,hp0})=>{
@@ -54,15 +71,17 @@ try {
   await page.evaluate(()=>{ const a=window.__harness.p1Snap(); window.__harness.setP2X(a.x+100); window.__harness.healP2?.(); window.__harness.fillEnergy(); });
   await wf(2);
   {
-    const e0=(await p1()).energy;
-    const castFrame=await qcb();
+    // pin the opponent IN range from BEFORE the input and watch — the burst lands only after the ~16f windup
+    await armWatch(75);
+    await qcb();
     await wf(4);   // a few frames into the windup (startup is 16f) — a draw has updated the pose
     const cast=await p1();
     check("qcb+Special starts Chidori Koiten (windup pose)", cast.action==="chidoriKoiten", `action=${cast.action}`);
-    check("costs 35 energy", Math.round(e0 - cast.energy) === 35, `energy ${e0}→${cast.energy}`);
+    const r = await watchResult();
+    // Cost is read on the frame it is paid (passive regen between round-trips used to blur 35 → 34.3).
+    check("costs 35 energy", r.eCast != null && Math.round(r.e0 - r.eCast) === 35, `energy ${r.e0}→${r.eCast}`);
     await shot("KOITEN_windup.png");
-    // pin the opponent IN range and watch — the burst lands only after the ~16f windup, not at cast
-    const r = await pinAndWatch(75);
+    const castFrame = r.castFrame;
     const startupFrames = r.dmgFrame - castFrame;
     check("AOE burst deals damage to an opponent IN range", r.hp1 < r.hp0, `hp ${r.hp0}→${r.hp1} (−${(r.hp0-r.hp1).toFixed(0)})`);
     check("real startup — hit lands ~16f after cast (a genuine windup, NOT instant)", startupFrames >= 12 && startupFrames <= 24, `cast→hit=${startupFrames}f`);
@@ -98,7 +117,8 @@ try {
     const e1=(await p1()).energy;
     await qcb();
     const e2=(await p1()).energy;
-    check("second cast during recovery is rejected (no extra energy spent)", Math.abs(e2-e1) < 1, `energy ${e1}→${e2}`);
+    // a second cast would drop ~35; passive regen across the (load-dependent) round-trips only ADDS energy
+    check("second cast during recovery is rejected (no extra energy spent)", e2 - e1 > -5, `energy ${e1}→${e2}`);
   }
   await wf(40); await grounded();
 
@@ -108,9 +128,10 @@ try {
   await page.evaluate(()=>{ window.__harness.healP2?.(); window.__harness.fillEnergy(); });
   await wf(2);
   {
+    // pin the opponent FAR (400px, outside the ±120 AOE) every frame through the whole move (armed before the input)
+    await armWatch(400, 70);
     await qcb();
-    // pin the opponent FAR (400px, outside the ±120 AOE) every frame through the whole move
-    const r = await pinAndWatch(400);
+    const r = await watchResult();
     check("far opponent (outside the AOE) takes NO damage across the whole active window", r.dmgFrame === -1 && r.hp1 === r.hp0, `firstDamageFrame=${r.dmgFrame} hp ${r.hp0}→${r.hp1}`);
   }
 

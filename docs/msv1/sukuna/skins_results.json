@@ -24,7 +24,18 @@
    "Blueprint for a Shrine",
    "Last Train at Midnight",
    "The King in Mourning",
-   "Edo Tensei"
+   "Akatsuki",
+   "Homelander",
+   "Flame Hashira",
+   "Thunderclap",
+   "Upgrade",
+   "Final Form (Frieza)",
+   "Hollow Purple",
+   "Ultra Instinct",
+   "XLR8",
+   "Magma Core (Heatblast)",
+   "Edo Tensei",
+   "Omnitrix"
   ],
   "glitter": [
    [
@@ -92,7 +103,7 @@
    "p1Char": "sukuna_shinjuku",
    "p1Skin": "sks_mourning"
   },
-  "trackedSkinFiles": 1024,
+  "trackedSkinFiles": 1164,
   "diskSkinFiles": 1164
  }
 }

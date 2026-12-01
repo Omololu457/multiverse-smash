@@ -1,3 +1,5 @@
+import { AX_COST, AX_GOD, AX_REWIND, AX_PERSONAS } from './alienx.js'   // Alien X Move List / Controls Lab rows (alienXKitRows)
+import { JB } from './jesusBrawler.js'   // Jesus Divine Brawler Lab rows (jesusBrawlerRows)
 import { SAMURAI_ID, SAMURAI_NAMES, SAMURAI_FORMS, SAMURAI_ELEMENTS, SAMURAI_ZORDS, SAMURAI_ZORD_COST } from './samuraiData.js'
 import { KRYBOT_KIT } from './krybotKit.js'
 import { SPD_BLUE_KIT } from './spdBlueKit.js'
@@ -1360,10 +1362,87 @@ function dnaKitRows(rosterKey) {
       desc: rosterKey === "kevin_levin" ? "Turn back early." : "Turn back to human. While you're the copy, Down, Down then Light / Heavy / Special / Grab / Charge dials that alien straight away." },
   ]
 }
+// ALIEN X (alienx.js, 2026-11-30) — Ben and Albedo: every Alien X Decree, the three voices and the four GOD POWERS as Move List /
+// Controls Lab rows. Lab hints: the demo equips a loadout with Alien X in dial slot 5 (labLoadout), then really transforms
+// (↓, ↓, Charge — labPrep, `_wait` = neutral frames after that press) with the meter kept full; `labAlso: "form:<path>"` = the
+// move counts as performed when that field of Alien X's form state turns truthy.
+const AX_LOADOUT = ["swampfire", "heatblast", "megawhatt", "goop", "alienx"]
+const AX_TRANSFORM = [{ down: true, _wait: 4 }, { down: true, _wait: 4 }, { charge: true, _wait: 150 }]
+const AX_LAB = { labLoadout: AX_LOADOUT, labPrep: AX_TRANSFORM, labRefill: true, noFatality: true, labPrepNote: "(The demo turns into Alien X first: ↓↓ + Charge, slot 5.)" }
+function alienXKitRows(rosterKey) {
+  if (rosterKey !== "ben10" && rosterKey !== "albedo") return []
+  const P = AX_PERSONAS[rosterKey === "albedo" ? "albedo" : "ben"], me = P.ben.label, agg = P.bellicus.label, calm = P.serena.label
+  const C = AX_COST, G = AX_GOD
+  const row = (name, input, cost, desc, path, extra = {}) => ({ name, input, cost, desc, ...AX_LAB, labAlso: "form:" + path, ...extra })
+  return [
+    { name: "Alien X (transform)", input: "↓↓ + Charge (Alien X in slot 5)", cost: 20, labLoadout: AX_LOADOUT, labRefill: true, noFatality: true, labAlso: "form:kind", labTail: 60,
+      desc: "Pick Alien X into your five-alien loadout, then dial his slot. The Celestialsapien: flight (hold Jump in the air), huge damage and toughness, slow Power drain." },
+    row("Nullify", "↓↘→ + Special", C.nullify, "A ring 220 px ahead: deletes one enemy projectile inside it and hits anyone in it. +1 Void pip.", "nullify"),
+    row("Gravity", "Back + Special", C.gravity, "Crushes the spot the foe stood on: 2 hits + pin on the ground, slam + bounce in the air. +1 Void pip.", "gravity"),
+    row("Rewind", "Down + Special", C.rewind, `Back to where he stood 1 s ago, healing up to ${AX_REWIND.HEAL} of the HP lost since. 8 s cooldown.`, "stats.rewinds"),
+    row("Void Grasp", "→→ + Special", C.grasp, "Command grab: 3 crushing hits, then a 200 px throw. +1 Void pip.", "stats.grasps"),
+    row("Celestial Judgment", "Up + Special", C.judgment, "A pillar of starlight tracks the foe, locks, then crashes down — a launcher.", "judge"),
+    row("Reality Blink", "←← + Special", C.blink, "Steps out of reality and reappears behind the foe (invulnerable), then strikes.", "stats.blinks"),
+    row("Starfall Dash", "Air + Special", C.starfall, "Air: a diagonal-down falling-star dash. Once per jump.", "star"),
+    row("Meteor Decree", "Air ↓ + Special", C.meteor, "Air: dives straight down as a meteor; the landing shockwave hits both sides and launches.", "stats.meteors"),
+    row("Star Volley", "Air ← + Special", C.volley, "Air: a fan of three star bolts, forward and down.", "stats.volleys"),
+    row("Supernova", "Air ↑ + Special", C.supernova, "Air: he goes nova — a big radial star burst.", "nova"),
+    row(`Three Voices (${me} → ${agg} → ${calm})`, "Block + Light", 0, `Switch personality. ${agg}: +40% damage, faster Decrees. ${calm}: +45% defense, cheaper Decrees, less chip. ${me}: a bit of both.`, "switches"),
+    row("Absolute Decree", "Ultimate", C.ultimate, "The ultimate: grab, float, three rings and the Big Bang (445 raw). A landed Decree grants ASCENDANCE (+30% damage / defense for 12 s).", "ult", { labTail: 150 }),
+    row(`GOD POWER — Council of Three`, "↑ + Ultimate", G.council.cost, `${agg} and ${calm} step out of him for 10 s: ${agg} fires star bolts at the foe, ${calm} heals him, raises his defense and deletes enemy projectiles.`, "council", { labTail: 150 }),
+    row("GOD POWER — Reality Rewrite", "← + Ultimate", G.reality.cost, "Takes the fight to OUTER SPACE for 10 s: low gravity, and the foe SUFFOCATES (small steady damage). Cast again for the BOTTOM OF THE OCEAN: the foe wades, sinks and is CRUSHED by the pressure.", "realm", { labTail: 150 }),
+    row("GOD POWER — Recast Being", "←← + Ultimate", G.recast.cost, "Rewrites WHO the foe is: they turn into a random fighter for 10 s (their own HP and meter stay), then snap back.", "recast", { labTail: 120 }),
+    row("GOD POWER — God's Hand", "Air + Ultimate", G.hand.cost, "He drops down and glides straight at them like a walking god — invulnerable, their legs give way — lifts them by the throat, SNAPS them three times and throws them away.", "hand", { labTail: 180 }),
+    row("GOD POWER — Split Reality", "Air ↑ + Ultimate", G.split.cost, "Tears the stage in half where he stands: OUTER SPACE on one side, the BOTTOM OF THE OCEAN on the other, for 10 s. Whichever half the foe stands in hurts them its own way.", "split", { labTail: 150 }),
+    row("GOD POWER — Rewrite Being", "→ + Ultimate", G.rewrite.cost, "Rewrites the foe for 8 s: shrunk, slowed, deals half damage to him and takes 30% more.", "rewrite", { labTail: 120 }),
+    row("GOD POWER — Puppet Decree", "→→ + Ultimate", G.puppet.cost, "Mind control for 3 s: the foe can't attack, block, Special or Ultimate — YOUR ← / → / Jump move THEM. A hit on him breaks it.", "puppet", { labTail: 150 }),
+  ]
+}
+// CONTROLS LAB ALIEN PICKER (2026-11-30, owner: "you can't pick a certain alien and then see which one"): a Ben / Albedo character
+// carrying `_labAlien` (an aliens.js READY registry entry, set by the Lab only) gets THAT alien's Move List: its normals (names from
+// the registry `moves`, frame data from its `basic_attacks`), one card per Special direction + air Specials + its Ultimate. Every card's
+// demo equips the alien in dial slot 5 and really transforms first (↓↓ + Charge). Alien X gets his full named rows (alienXKitRows).
+const labAlienLoadout = id => [...["swampfire", "heatblast", "megawhatt", "goop", "xlr8"].filter(k => k !== id).slice(0, 4), id]
+export function labAlienKit(rosterKey, def) {
+  const id = def.id, nm = def.displayName || id, mv = def.moves || {}, B = def.basic_attacks || {}
+  const LAB = { labLoadout: labAlienLoadout(id), labPrep: AX_TRANSFORM, labRefill: true, noFatality: true, labPrepNote: `(The demo turns into ${nm} first: ↓↓ + Charge, slot 5.)` }
+  const fd = b => b ? `${b.startup != null ? b.startup + "-frame startup, " : ""}${b.damage != null ? b.damage + " raw damage" : ""}`.replace(/, $/, "") : ""
+  const basics = [
+    { name: mv.jab || "Jab", input: "Light", desc: fd(B.light), ...LAB, labAlso: "*" },
+    { name: mv.heavy || "Heavy", input: "Heavy", desc: fd(B.heavy), ...LAB, labAlso: "*" },
+    { name: mv.low || "Low", input: "Down + Light", desc: fd(B.down || B.low), ...LAB, labAlso: "*" },
+    { name: mv.launcher || "Launcher", input: "Up-Attack", desc: fd(B.up), ...LAB, labAlso: "*" },
+    { name: mv.air || "Air", input: "Air + Light", desc: fd(B.air), ...LAB, labAlso: "*" },
+  ]
+  const named = Object.keys(mv).filter(k => /^special\d+$/.test(k)).sort((x, y) => +x.slice(7) - +y.slice(7)).map(k => mv[k])
+  const extra = ["defense", "passive", "mach"].filter(k => mv[k]).map(k => mv[k])
+  const list = named.join(" · ")
+  const specials = id === "alienx" ? alienXKitRows(rosterKey).filter(r => r.labPrep) : [
+    ["Special", "neutral"], ["Forward + Special", "forward"], ["Back + Special", "back"], ["Down + Special", "down"], ["Up + Special", "up"],
+    ["Air + Special", "in the air"], ["Air ↓ + Special", "in the air, holding down"],
+  ].map(([input, how]) => ({ name: `${nm} — Special (${how})`, input, cost: null, ...LAB, labAlso: "cast",
+    desc: `${nm}'s Special ${how}. Watch the demo to see which one comes out. Its specials: ${list || "—"}.${extra.length ? " Also: " + extra.join(" · ") + "." : ""}` }))
+  if (id !== "alienx" && mv.ultimate) specials.push({ name: mv.ultimate, input: "Ultimate", cost: null, ...LAB, labAlso: "cast", labTail: 150, desc: `${nm}'s ultimate.` })
+  return { type: `Ben 10 — ${nm}`, energy: "Omnitrix Power", difficulty: "—", summary: `${nm} (picked in the Lab's alien picker).`, basics, specials }
+}
+// JESUS DIVINE BRAWLER (jesusBrawler.js): the close-range god moves, as Lab rows (demoed from right next to the dummy)
+function jesusBrawlerRows(rosterKey) {
+  if (rosterKey !== "jesus") return []
+  const r = (name, input, cost, desc, extra = {}) => ({ name, input, cost, desc, labGap: 30, labAlso: "*", labTail: 40, ...extra })
+  return [
+    r("Divine Haymaker", "Special (up close)", JB.haymaker.cost, "Up close, his neutral Special is one wind-up god punch that sends them flying across the stage."),
+    r("Sevenfold Rush", "Forward + Special (close / mid range)", JB.rush.cost, "He surges in and lands six blessed jabs, then a launching finisher.", { labTail: 50 }),
+    r("Earthshaker", "Down + Special (up close)", JB.stomp.cost, "A stomp that cracks the stage: every grounded foe nearby bounces into the air."),
+    r("Heaven's Uppercut", "Up + Special (up close)", JB.uppercut.cost, "An invulnerable rising uppercut; he rises with them."),
+    r("Judgment Throw", "Back + Special (up close)", JB.throw.cost, "Unblockable command grab: he lifts them overhead and slams them down behind him.", { labGap: 10, labTail: 60 }),
+    r("Hammer of Heaven", "Air + Special (close)", JB.hammer.cost, "He dives fist-first out of the air; the landing shockwave hits all around him."),
+  ]
+}
 export function getKit(rosterKey, character = null) {
+  if (character && character._labAlien && (rosterKey === "ben10" || rosterKey === "albedo")) return labAlienKit(rosterKey, character._labAlien)
   const _k = _getKitBase(rosterKey, character)
-  const _dna = dnaKitRows(rosterKey)
-  return _k && _dna.length ? { ..._k, specials: [...(_k.specials || []), ..._dna] } : _k
+  const _extra = [...dnaKitRows(rosterKey), ...jesusBrawlerRows(rosterKey)]   // alien moves live in the Lab's "Practice as" alien picker (labAlienKit), not in human Ben's list
+  return _k && _extra.length ? { ..._k, specials: [...(_k.specials || []), ..._extra] } : _k
 }
 function _getKitBase(rosterKey, character = null) {
   const _cf = cloneFighterKitRows(rosterKey)   // CLONE FIGHTERS: the summon → pick clone moves (cloneFighterSets.js) join the specials list

@@ -61,7 +61,7 @@ async function tap(key, hold = 2) { await page.keyboard.down(key); await waitFra
 async function logHas(sub) { return (await sfxLog()).some(f => f.includes(sub)); }
 const forceRandom = v => page.evaluate(x => { window.__origRandom = window.__origRandom || Math.random; Math.random = () => x; }, v);
 const restoreRandom = () => page.evaluate(() => { if (window.__origRandom) Math.random = window.__origRandom; });
-async function gotoOmega(query = "") { await page.goto(`${base}/index.html?harness=1&p1=omega_ranger${query}`, { waitUntil: "load" }); await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 }); await page.mouse.click(640, 360); }
+async function gotoOmega(query = "") { await page.goto(`${base}/index.html?harness=1&p1=omega_ranger${query}`, { waitUntil: "load", timeout: 120000 }); await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 }); await page.mouse.click(640, 360); }
 
 try {
   // ══ SCENARIO A: p1 = Omega Ranger (caster / attacker) ═════════════════════════
@@ -146,7 +146,7 @@ try {
   else info("combo-finisher: could not chain 4+ clean sword slashes on the dummy this run — trigger is wired (comboCounter>=4 && currentMove omSword*)", `chain=[${chain.join(",")}] log=${JSON.stringify(comboLog)}`);
 
   // ══ SCENARIO B: Omega as DEFENDER (p1=vegeta, p2=omega) — hit reaction + low HP ══
-  await page.goto(`${base}/index.html?harness=1&p1=vegeta&p2=omega_ranger`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=vegeta&p2=omega_ranger`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());

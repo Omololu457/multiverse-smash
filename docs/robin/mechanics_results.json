@@ -4,9 +4,9 @@
    "label": "Punch 1 → 2 → 3",
    "kind": "combo",
    "hits": [
-    18,
-    23,
-    32
+    36,
+    46,
+    64
    ],
    "stunBefore": [
     0,
@@ -19,7 +19,7 @@
     32
    ],
    "blockedEvents": 0,
-   "damage": 73,
+   "damage": -700,
    "energySpent": 0,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -32,7 +32,7 @@
    "label": "Bird's-Eye Bomb vs foe 600 px away",
    "kind": "combo",
    "hits": [
-    51
+    104
    ],
    "stunBefore": [
     0
@@ -41,7 +41,7 @@
     52
    ],
    "blockedEvents": 0,
-   "damage": 51,
+   "damage": -742,
    "energySpent": 8.88,
    "trueCombo": false,
    "dropAfterHit": -1,
@@ -54,7 +54,7 @@
    "label": "Bird's-Eye Bomb vs standing foe",
    "kind": "combo",
    "hits": [
-    51
+    104
    ],
    "stunBefore": [
     0
@@ -63,7 +63,7 @@
     17
    ],
    "blockedEvents": 0,
-   "damage": 51,
+   "damage": -742,
    "energySpent": 10.14,
    "trueCombo": false,
    "dropAfterHit": -1,
@@ -76,10 +76,10 @@
    "label": "Staff Express",
    "kind": "combo",
    "hits": [
-    13,
-    13,
-    12,
-    29
+    26,
+    26,
+    24,
+    58
    ],
    "stunBefore": [
     0,
@@ -94,7 +94,7 @@
     94
    ],
    "blockedEvents": 0,
-   "damage": 67,
+   "damage": -712,
    "energySpent": 8.14,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -107,12 +107,12 @@
    "label": "CHECKMATE: LIGHTS OUT",
    "kind": "combo",
    "hits": [
-    35,
-    25,
-    25,
-    25,
-    39,
-    152
+    70,
+    52,
+    52,
+    52,
+    80,
+    308
    ],
    "stunBefore": [
     0,
@@ -124,14 +124,14 @@
    ],
    "hitFrames": [
     14,
-    107,
-    119,
-    131,
-    149,
-    203
+    141,
+    163,
+    185,
+    213,
+    277
    ],
    "blockedEvents": 0,
-   "damage": 301,
+   "damage": -232,
    "energySpent": 97.48,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -144,9 +144,9 @@
    "label": "Punch 1 → 2 → Staff Sweep",
    "kind": "combo",
    "hits": [
-    18,
-    23,
-    49
+    36,
+    46,
+    99
    ],
    "stunBefore": [
     0,
@@ -159,7 +159,7 @@
     35
    ],
    "blockedEvents": 0,
-   "damage": 90,
+   "damage": -665,
    "energySpent": 0,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -172,9 +172,9 @@
    "label": "Punch 1 → 2 → Advancing Lunge",
    "kind": "combo",
    "hits": [
-    18,
-    23,
-    47
+    36,
+    46,
+    95
    ],
    "stunBefore": [
     0,
@@ -187,7 +187,7 @@
     36
    ],
    "blockedEvents": 0,
-   "damage": 88,
+   "damage": -669,
    "energySpent": 0,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -200,8 +200,8 @@
    "label": "Low Check → Launcher",
    "kind": "combo",
    "hits": [
-    25,
-    42
+    50,
+    85
    ],
    "stunBefore": [
     0,
@@ -212,7 +212,7 @@
     24
    ],
    "blockedEvents": 0,
-   "damage": 67,
+   "damage": -711,
    "energySpent": 0,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -225,13 +225,13 @@
    "label": "Punch 1 → 2 → 3 → Staff Express",
    "kind": "combo",
    "hits": [
+    36,
+    46,
+    64,
+    22,
+    20,
     18,
-    23,
-    32,
-    11,
-    10,
-    9,
-    23
+    46
    ],
    "stunBefore": [
     0,
@@ -252,7 +252,7 @@
     133
    ],
    "blockedEvents": 0,
-   "damage": 126,
+   "damage": -594,
    "energySpent": 8.14,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -265,13 +265,13 @@
    "label": "Staff Sweep → Ultimate",
    "kind": "combo",
    "hits": [
-    54,
-    32,
-    21,
-    21,
-    21,
-    33,
-    128
+    109,
+    64,
+    43,
+    43,
+    43,
+    67,
+    259
    ],
    "stunBefore": [
     0,
@@ -285,14 +285,14 @@
    "hitFrames": [
     12,
     40,
-    133,
-    145,
-    157,
-    175,
-    229
+    167,
+    189,
+    211,
+    239,
+    303
    ],
    "blockedEvents": 0,
-   "damage": 310,
+   "damage": -218,
    "energySpent": 97.48,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -305,8 +305,8 @@
    "label": "Launcher → double jump → Midair Kick",
    "kind": "combo",
    "hits": [
-    42,
-    25
+    85,
+    50
    ],
    "stunBefore": [
     0,
@@ -317,7 +317,7 @@
     32
    ],
    "blockedEvents": 0,
-   "damage": 67,
+   "damage": -711,
    "energySpent": 0,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -337,12 +337,8 @@
   }
  },
  "movement": {
-  "walkVx": 6,
-  "liveSpeedStat": 84,
-  "authored": 98,
-  "formula": 6,
   "vanish": {
-   "dx": 336.40532800000005,
+   "dx": 339.40741737600024,
    "behind": true,
    "vanishes": 1,
    "puffs": 2
@@ -394,10 +390,10 @@
    "label": "Staff Express",
    "kind": "combo",
    "hits": [
-    13,
-    13,
-    12,
-    29
+    26,
+    26,
+    24,
+    58
    ],
    "stunBefore": [
     0,
@@ -412,7 +408,7 @@
     94
    ],
    "blockedEvents": 0,
-   "damage": 67,
+   "damage": -712,
    "energySpent": 8.14,
    "trueCombo": true,
    "dropAfterHit": -1,
@@ -432,12 +428,12 @@
   "label": "CHECKMATE: LIGHTS OUT",
   "kind": "combo",
   "hits": [
-   35,
-   25,
-   25,
-   25,
-   39,
-   152
+   70,
+   52,
+   52,
+   52,
+   80,
+   308
   ],
   "stunBefore": [
    0,
@@ -449,14 +445,14 @@
   ],
   "hitFrames": [
    14,
-   107,
-   119,
-   131,
-   149,
-   203
+   141,
+   163,
+   185,
+   213,
+   277
   ],
   "blockedEvents": 0,
-  "damage": 301,
+  "damage": -232,
   "energySpent": 97.48,
   "trueCombo": true,
   "dropAfterHit": -1,

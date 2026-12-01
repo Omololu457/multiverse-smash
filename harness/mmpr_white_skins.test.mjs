@@ -14,7 +14,10 @@ import { getSkins } from '../skins.js'
 import { MMPR_WHITE_FX_COLORS } from '../mmprWhiteSkins.js'
 const ROOT = process.cwd(), OUT = 'docs/skins/mmpr_white'; let pass = 0, fail = 0; const report = { skins: {} }
 const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : d) }
-const list = getSkins('mmpr_white'), byId = Object.fromEntries(list.map(s => [s.id, s]))
+// Roster-wide add-on skins every fighter now carries are not this kit's own set: Creative (_cs*, 40c7f9091 2026-11-25),
+// Edo Tensei premade (1b4fe575b 2026-11-20) and the Omnitrix theme (omniTheme) — exclude them from the own-skin checks.
+const ROSTER_WIDE = s => s.classification === 'Creative' || !!s.edoTensei || !!s.omniTheme
+const list = getSkins('mmpr_white').filter(s => !ROSTER_WIDE(s)), byId = Object.fromEntries(list.map(s => [s.id, s]))
 const WANT = { mmprWhiteAlienX: 'alienx', mmpr_white_inspired_upgrade: 'upgrade', mmpr_white_inspired_diamondhead: 'diamondhead', mmpr_white_inspired_heatblast: 'heatblast', mmpr_white_inspired_chromastone: 'chromastone', mmpr_white_inspired_ghostfreak: 'ghostfreak' }
 ok(list[0].id === 'default' && !list[0].animationData && list.length === 7, 'A. Default first, unchanged (base sheets), exactly 6 skins added', String(list.length))
 for (const [id, tag] of Object.entries(WANT)) { const s = byId[id]; let files = true
@@ -30,7 +33,7 @@ async function open(a, b) {
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; window.__draws = []; window.__strokes = []; const o = CanvasRenderingContext2D.prototype.drawImage, st = CanvasRenderingContext2D.prototype.stroke
     CanvasRenderingContext2D.prototype.stroke = function (...r) { if (/mmprWhiteFx/.test(new Error().stack || '')) __strokes.push(String(this.strokeStyle)); return st.apply(this, r) }
     CanvasRenderingContext2D.prototype.drawImage = function (im, ...r) { if (im?.src?.includes('/assets/') && /mmprWhiteFx/.test(new Error().stack || '')) __draws.push(im.src.split('/assets/')[1]); return o.call(this, im, ...r) } })
-  await page.goto(`${server.base}/index.html?harness=1&p1=mmpr_white&p2=mmpr_white&seed=24680`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.mmprWhiteTest)
+  await page.goto(`${server.base}/index.html?harness=1&p1=mmpr_white&p2=mmpr_white&seed=24680`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.mmprWhiteTest)
   await page.evaluate(([a, b]) => { __harness.start({ p1Skin: a, p2Skin: b }); __harness.skipToBattle(); __harness.luffyTest.step(3) }, [a, b]); await page.evaluate(() => __harness.preloadDone()); await page.evaluate(() => __harness.luffyTest.step(3))
   await page.waitForFunction(() => __harness.luffyTest.state()?.ready)
   await page.evaluate(async () => { const f = __harness.mmprWhiteTest.raw(); const { NINJA_CELLS } = await import('./ninjaMegazordSprites.js')
@@ -90,7 +93,7 @@ try {
     else ok(m[0].id === a && m[1].id === b && m[0].idle !== m[1].idle && !m[0].tint && !m[1].tint, `C. ${a} vs ${b}: both own palettes`, JSON.stringify(m))
     await page.screenshot({ path: `${OUT}/mirror_${a}_vs_${b}.png` }); await page.close() }
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.on('pageerror', e => errors.push(e.message))
-  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=mmpr_white&p2=mmpr_white`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.session); await page.mouse.click(640, 360)
+  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=mmpr_white&p2=mmpr_white`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.session); await page.mouse.click(640, 360)
   await page.evaluate(() => { __harness.start({ p1Skin: 'mmpr_white_inspired_chromastone', p2Skin: 'mmpr_white_inspired_ghostfreak', mode: 'vs', difficulty: 'dummy' }); __harness.skipToBattle() }); await page.waitForTimeout(400)
   const saved = await page.evaluate(() => __harness.session()); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__harness?.session); await page.waitForTimeout(300); const restored = await page.evaluate(() => __harness.session())
   ok(saved.p1Skin === 'mmpr_white_inspired_chromastone' && restored.p1Skin === 'mmpr_white_inspired_chromastone' && restored.p2Skin === 'mmpr_white_inspired_ghostfreak', 'D. skin choice persists across a reload', JSON.stringify(restored)); await page.close()

@@ -43,7 +43,7 @@ async function findProj(tok, maxF = 40) { for (let f = 0; f < maxF; f++) { const
 async function damageOf(fire, budget = 60) { const hp0 = (await p2()).health; await fire(); for (let f = 0; f < budget; f++) { const h = (await p2()).health; if (h < hp0) return hp0 - h; await waitFrames(1); } return 0; }
 
 try {
-  await page.goto(`${base}/index.html?harness=1&p1=hashirama`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=hashirama`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());

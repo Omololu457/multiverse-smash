@@ -23,7 +23,10 @@ const WANT = { hg_midnight_counsel: ['midnight_counsel', 'Midnight Counsel'], hg
   hg_upgrade_digital_justice: ['digital_justice', 'Upgrade — Digital Justice'], hg_gilded_final_appeal: ['gilded_final_appeal', 'Gilded Final Appeal'] }
 const MATERIAL = { cosmic_court: 'stars', digital_justice: 'circuit', gilded_final_appeal: 'glitter' }
 const INSPIRED = new Set(['gotham_counsel', 'devils_advocate', 'limitless_litigation', 'cosmic_court', 'digital_justice'])
-ok(list[0].id === 'default' && !list[0].animationData && list.length === 11, 'A. Default first, unchanged (base sheets), exactly 10 skins added', String(list.length))
+// Roster-wide skin sets were later appended to EVERY fighter (creative "cs*" skins 40c7f9091, Edo Tensei 1b4fe575b,
+// Omnitrix theme) under the `higuruma_` prefix — they are not Higuruma's own hg_ set, so count the hg_ skins only.
+const own = list.filter(s => s.id === 'default' || s.id.startsWith('hg_')), shared = list.filter(s => !own.includes(s))
+ok(list[0].id === 'default' && !list[0].animationData && own.length === 11 && shared.every(s => s.id.startsWith('higuruma_')), 'A. Default first, unchanged (base sheets), exactly 10 hg_ skins added (+ roster-wide higuruma_* sets)', JSON.stringify({ own: own.length, shared: shared.map(s => s.id) }))
 for (const [id, [tag, name]] of Object.entries(WANT)) { const s = byId[id]; let files = true; const miss = []
   for (const d of Object.values(s?.animationData || {})) if (!d.sheet.includes(`/skins/${tag}/`) || !fs.existsSync(path.join(ROOT, d.sheet))) { files = false; miss.push(d.sheet) }
   for (const f of ['portrait.png', 'portrait_full.png']) if (!fs.existsSync(path.join(ROOT, `assets/higuruma/skins/${tag}/${f}`))) { files = false; miss.push(f) }
@@ -31,7 +34,7 @@ for (const [id, [tag, name]] of Object.entries(WANT)) { const s = byId[id]; let 
   const cls = INSPIRED.has(tag) ? !!s?.inspired && !!s.crossover && /inspired/i.test(s.classification) : !s?.inspired && !s?.crossover
   ok(s && s.recolorTag === tag && s.name === name && cls && s.source?.inspiration && s.effectsPolicy && s.regionMapping && s.spriteScale === list[0].spriteScale && files && HIGURUMA_FX_COLORS[tag] && (s.material || null) === (MATERIAL[tag] || null),
     `A. ${id}: "${name}" registered, classified, sourced, every strip / portrait / material on disk`, JSON.stringify({ miss: miss.slice(0, 4), cls: s?.classification, mat: s?.material, name: s?.name })) }
-ok(list.every(s => !/cyborg/i.test(s.id) && (s.id === 'default' || s.id.startsWith('hg_')) && !s.id.endsWith('AlienX')), 'A. no skin id contains "cyborg" or ends in "AlienX" (shared Superman-eye / starfield gates stay off)')
+ok(list.every(s => !/cyborg/i.test(s.id) && (s.id === 'default' || s.id.startsWith('hg_') || s.id.startsWith('higuruma_')) && !s.id.endsWith('AlienX')), 'A. no skin id contains "cyborg" or ends in "AlienX" (shared Superman-eye / starfield gates stay off)')
 const RM = JSON.parse(fs.readFileSync(path.join(ROOT, OUT, 'region_mapping.json'), 'utf8'))
 ok(Object.keys(WANT).every(id => { const p = RM.skins?.[id]?.pixels; return p && ['suit0', 'suit1', 'suit2', 'shirt', 'tie', 'wood', 'metal', 'sword', 'fx'].every(k => p[k] > 0) }) && RM.regions?.never?.skin?.length > 0,
   'A. build audit: every costume / weapon region recoloured in every skin; skin, eyes and outline listed as never-recoloured', JSON.stringify(RM.skins?.hg_midnight_counsel))

@@ -5,6 +5,12 @@
 // proof the JPEG damage was cleaned out and did not survive into the final rendered assets).
 import { chromium } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+// ── _WIPED_FOR_REDO guard (2026-10-20 ROSTER WIPE, characters.js) ── `yamamoto` is in _WIPED_FOR_REDO: hidden, isPlayable:false,
+// hasSprites:false and its sprite PNGs were deleted for an art redo, so the pre-wipe kit/art this suite checks can't run.
+// While it stays wiped, assert exactly that hidden state and stop; once the fighter is restored the full suite runs again.
+{ const { characters } = await import('../characters.js'); const c = characters['yamamoto']
+  if (c && c.hidden === true && c.isPlayable === false && c.hasSprites === false) {
+    console.log('  ✅ yamamoto is WIPED (hidden, not playable, no sprites) — suite skipped until the art redo restores it'); process.exit(0) } }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "harness", "shots"); fs.mkdirSync(OUT, { recursive: true });
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".json": "application/json" };

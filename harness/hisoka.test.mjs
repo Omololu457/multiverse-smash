@@ -4,6 +4,7 @@
 // Surprise card variants, the full Bloodlust Overdrive ultimate (activation cinematic → body-swap → form
 // attack → drain → revert), and a fallback-box sweep across every exercised action.
 import { chromium } from "playwright";
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -68,7 +69,7 @@ try {
   check("renders as sprites", g.hasSpriteHandler, "");
   check("idle sheet = hisoka_idle_uniform", (g.spriteSheet || "").includes("hisoka_idle_uniform"), `sheet=${g.spriteSheet}`);
   check("spriteScale = 2.0", Math.abs((g.spriteScale || 0) - 2.0) < 0.001, `spriteScale=${g.spriteScale}`);
-  check("technician HP 1080", g.maxHealth === 1080, `HP=${g.maxHealth}`);
+  check("technician HP 1080 × roster HP mult", g.maxHealth === Math.round(1080 * ogHpMult("hisoka")), `HP=${g.maxHealth}`);
   check("Nen pool 170", g.maxEnergy === 170, `EN=${g.maxEnergy}`);
   const portraitOk = await page.evaluate(async () => { try { const r = await fetch("./hisoka_portrait.png"); return r.ok; } catch { return false; } });
   check("portrait file present", portraitOk, "");

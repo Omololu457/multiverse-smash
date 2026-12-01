@@ -69,7 +69,9 @@ try {
   const D = await S('H.data()')
   // ── IDENTITY ──
   await reset(600); s = await state()
-  ck('both slots beast_boy, HP 950, Morph Energy max 100, one jump', s.a.key === 'beast_boy' && s.a.hp === HP && s.b.hp === HP && await S('H.raw().maxEnergy ?? 100') === 100 && await S('H.raw().maxJumps') === 1, JSON.stringify({ hp: s.a.hp, mj: await S('H.raw().maxJumps') }))
+  // 2026-11-27 roster health rebalance: createFighter scales maxHealth by rosterParity.ogHpMult (weak-tier/balance rows)
+  const LIVE_HP = Math.round(HP * await page.evaluate(async k => (await import('./rosterParity.js')).ogHpMult(k), 'beast_boy'))
+  ck(`both slots beast_boy, HP ${HP} × ogHpMult = ${LIVE_HP}, Morph Energy max 100, one jump`, s.a.key === 'beast_boy' && s.a.hp === LIVE_HP && s.b.hp === LIVE_HP && await S('H.raw().maxEnergy ?? 100') === 100 && await S('H.raw().maxJumps') === 1, JSON.stringify({ hp: s.a.hp, mj: await S('H.raw().maxJumps') }))
   ck('no animal mode / selector / flight move keys in the data', !Object.keys(D.moves).some(k => /mode|select|fly|transformTo/i.test(k)))
   const x0 = (await state()).a.x; await hold(['d'], 60); await release(['d']); report.misc.walk60f = Math.round((await state()).a.x - x0)
   await reset(600); const y0 = (await state()).a.y; let apex = 0, jumps2 = 0; await tap(['w']); for (let i = 0; i < 12; i++) { await step(1); apex = Math.max(apex, y0 - (await state()).a.y) }

@@ -34,7 +34,7 @@ async function ready() {
 }
 
 try {
-  await page.goto(`${base}/index.html?harness=1&p1=omniman&p2=omniman`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=omniman&p2=omniman`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await installSpy();

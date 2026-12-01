@@ -107,20 +107,8 @@
         "recol": 134640
       },
       "fxDraws": 9
-    },
-    "rb_gilded_night": {
-      "tag": "gilded_night",
-      "traceIdentical": true,
-      "actions": 40,
-      "kept": {
-        "strips": 40,
-        "skin": 27105,
-        "changed": 0,
-        "recol": 134640
-      },
-      "fxDraws": 12
     }
   },
-  "passes": 100,
-  "failures": 2
+  "passes": 88,
+  "failures": 0
 }

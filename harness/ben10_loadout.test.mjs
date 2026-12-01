@@ -47,8 +47,9 @@ try {
 
   check("loadout PICKER lists only art-backed aliens", L.picker.length === art.size && L.picker.every(k => art.has(k)), `picker=[${L.picker.join(",")}]`);
   // Negative examples use aliens with NO source art on disk (permanently art-less), NOT heatblast/
-  // fourarms/etc. which are now wired art-backed forms (pass-2 Stage 3).
-  check("no art-less alien (e.g. greymatter/waybig) in the picker", !L.picker.includes("greymatter") && !L.picker.includes("waybig") && !L.picker.includes("rath"), `picker=[${L.picker.join(",")}]`);
+  // fourarms/etc. which are now wired art-backed forms (pass-2 Stage 3). Rath got art + a READY kit 2026-11-18
+  // (rath-build, catalog slot 21), so the third negative is now gravattack (still art-less).
+  check("no art-less alien (e.g. greymatter/waybig) in the picker", !L.picker.includes("greymatter") && !L.picker.includes("waybig") && !L.picker.includes("gravattack"), `picker=[${L.picker.join(",")}]`);
   check("default loadout contains only art-backed aliens", Array.isArray(L.aliens) && L.aliens.length >= 1 && L.aliens.every(k => art.has(k)), `loadout=[${(L.aliens || []).join(",")}]`);
 
   // Stale save of art-LESS aliens → filtered down to the art-backed default (never lands on hidden art).
@@ -68,10 +69,13 @@ try {
   await page.evaluate(() => { window.__harness.resetFighterInput?.("p1"); });
   await waitFrames(2);
   const landed = new Set();
-  const dirs = ["s", "a", "d"];   // CHARGE + Down / Left / Right = slot 0 (xlr8) / 1 (diamondhead) / 2 (feedback)
+  // 2026-11-17 Omnitrix one-button dial (game.js ben dial: "↓↓ detector" … slot = J/K/L): the old CHARGE+direction
+  // chords are gone, so each pick is Down, Down, then ONE key — J / K / L = slot 0 (xlr8) / 1 (diamondhead) / 2 (feedback).
+  const tapK = async (k, n = 2) => { await page.keyboard.down(k); await waitFrames(n); await page.keyboard.up(k); await waitFrames(1); };
+  const dirs = ["j", "k", "l"];
   for (const dir of dirs) {
     await page.evaluate(() => window.__harness.fillEnergy?.());   // human->alien needs energy >= MIN_TRANSFORM_ENERGY
-    await page.keyboard.down("p"); await waitFrames(1); await page.keyboard.down(dir); await waitFrames(2); await page.keyboard.up(dir); await page.keyboard.up("p");
+    await tapK("s"); await tapK("s"); await tapK(dir);
     await waitFrames(6);
     const c = await cmd(); if (c?.form && c.form !== "human") landed.add(c.form);
     await waitFrames(48);   // switch cooldown before the next combo

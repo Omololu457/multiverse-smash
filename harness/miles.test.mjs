@@ -8,6 +8,15 @@
 import { chromium } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import characters from "../characters.js";
+// 2026-10-20 ROSTER WIPE (characters.js _WIPED_FOR_REDO, owner request): miles's sprite PNGs were deleted for a
+// redo and the entry is forced hidden / isPlayable:false / hasSprites:false. While wiped, the kit suite below cannot
+// render, so assert the deliberate hidden state and stop. Remove the key from _WIPED_FOR_REDO (and restore art) → full suite runs.
+{ const { characters: __wipeChars } = await import("../characters.js"); const __c = __wipeChars["miles"];
+  if (__c && (__c.hidden || __c.isPlayable === false)) {
+    const ok = __c.hidden === true && __c.isPlayable === false && __c.hasSprites === false;
+    console.log(`${ok ? "✅" : "❌"} miles is wiped-for-redo: hidden=${__c.hidden} isPlayable=${__c.isPlayable} hasSprites=${__c.hasSprites} — kit suite skipped until revived`);
+    process.exit(ok ? 0 : 1);
+  } }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".mp3": "audio/mpeg", ".json": "application/json" };
 let PASS = 0, FAIL = 0; const check = (n, c, d = "") => { (c ? PASS++ : FAIL++); console.log(`  ${c ? "✅" : "❌"} ${n}${d ? `  — ${d}` : ""}`); };

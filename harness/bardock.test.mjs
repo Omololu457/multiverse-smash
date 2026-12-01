@@ -6,6 +6,13 @@
 // special; SSJ = cosmetic only (no transform). See BARDOCK_ASSET_MAP.md.
 import { chromium } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+// _WIPED_FOR_REDO guard (2026-10-20 roster wipe, characters.js): "bardock"'s sprite sheets were deleted so the art can be
+// redone, and the entry is DISABLED (hidden + isPlayable:false + hasSprites:false) — not selectable anywhere. While it stays
+// wiped this suite asserts that hidden state and exits; remove the key from _WIPED_FOR_REDO and the full suite runs again.
+{ const { characters: _wc } = await import("../characters.js"); const _w = _wc["bardock"];
+  if (_w && _w.hidden === true && _w.isPlayable === false && _w.hasSprites === false) {
+    console.log("✓ bardock is wiped for redo: hidden, not playable, no sprites — kit suite skipped (art pending)"); process.exit(0) }
+  if (!_w) { console.log("✗ bardock missing from characters.js"); process.exit(1) } }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "harness", "shots"); fs.mkdirSync(OUT, { recursive: true });
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".mp3": "audio/mpeg", ".css": "text/css", ".json": "application/json" };
@@ -32,7 +39,7 @@ async function prep(gap) {
 }
 
 try {
-  await page.goto(`${base}/index.html?harness=1&p1=bardock&p2=piccolo`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=bardock&p2=piccolo`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());

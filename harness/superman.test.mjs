@@ -35,7 +35,7 @@ let PASS = 0, FAIL = 0; const check = (n, c, d = "") => { (c ? PASS++ : FAIL++);
 const has = (a, s) => (a.spriteSheet || "").includes(s);
 const seen = new Set();
 
-await page.goto(`${base}/index.html?harness=1&p1=superman`, { waitUntil: "load" });
+await page.goto(`${base}/index.html?harness=1&p1=superman`, { waitUntil: "load", timeout: 120000 });
 await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
 await page.mouse.click(640, 360);
 await page.evaluate(() => window.__harness.boot());

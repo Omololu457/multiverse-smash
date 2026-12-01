@@ -41,12 +41,19 @@ async function openPage(p1, p2) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.on('pageerror', e => errs.push(String(e)))
   page.on('console', m => { if (m.text().includes('[edo]')) warns.push(m.text()) })
-  await page.goto(`${base}/index.html?harness=1&p1=${p1}&p2=${p2}`, { waitUntil: 'load' })
+  await page.goto(`${base}/index.html?harness=1&p1=${p1}&p2=${p2}`, { waitUntil: 'load', timeout: 120000 })
   await page.waitForFunction(() => !!window.__harness?.boot, null, { timeout: 30000 })
   await page.mouse.click(640, 360)
   return page
 }
 const frame = page => page.evaluate(() => window.__harness.state().frame)
+// Since the Naruto ult pre-rolls (3adea1f79, 2026-11-23) Tobirama's Edo Tensei plays a DS-style pre-roll (innerCineActive) BEFORE
+// the Edo cine starts, so skipping right after the press was too early: wait (sim frames) for the Edo cine, skip it, then for the swap.
+async function skipEdoCine(page) {
+  for (let i = 0; i < 60; i++) { if (await page.evaluate(() => !!window.__harness.edoBackup.cine()?.active || !!window.__harness.juice.bloodFighter('p1')._edoActive)) break; await waitFrames(page, 5) }
+  await page.evaluate(() => { window.__harness.edoBackup.skipCine(); window.__harness.resetFighterInput?.('p1') })
+  for (let i = 0; i < 30; i++) { if (await page.evaluate(() => !!window.__harness.juice.bloodFighter('p1')._edoActive)) break; await waitFrames(page, 5) }
+}
 async function waitFrames(page, n) { const s = await frame(page); await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 20000, polling: 16 }) }
 const fighter = (page, who) => page.evaluate(w => { const f = window.__harness.juice.bloodFighter(w); return { key: f.rosterKey, skinId: f.skinId || null, tag: f._recolorTag || null, edoActive: !!f._edoActive, edoSkinned: !!f._edoSkinned, vessel: f._edoVessel || null, idleSheet: (f._skinAnim || f.animationData)?.idle?.sheet || null } }, who)
 
@@ -111,7 +118,7 @@ try {
       await page.evaluate(() => { const H = window.__harness; H.resetFighterInput?.('p1'); H.setP1Energy?.(200); H.resetUlt?.(); H.edoBackup.setBackup('sasuke') })
       await waitFrames(page, 3)
       await page.keyboard.down('u'); await waitFrames(page, 3); await page.keyboard.up('u'); await waitFrames(page, 3)
-      await page.evaluate(() => { window.__harness.edoBackup.skipCine(); window.__harness.resetFighterInput?.('p1') })
+      await skipEdoCine(page)
       await waitFrames(page, 20)
       const a = await fighter(page, 'p1'), b = await fighter(page, 'p2')
       check('Tobirama is the reanimated sasuke', a.edoActive && a.vessel === 'sasuke' && a.key === 'sasuke', JSON.stringify(a))
@@ -127,7 +134,7 @@ try {
       await page.evaluate(() => { const H = window.__harness; H.healP1?.(); H.resetFighterInput?.('p1'); H.setP1Energy?.(200); H.resetUlt?.(); H.edoBackup.setBackup('beerus') })
       await waitFrames(page, 3)
       await page.keyboard.down('u'); await waitFrames(page, 3); await page.keyboard.up('u'); await waitFrames(page, 3)
-      await page.evaluate(() => { window.__harness.edoBackup.skipCine(); window.__harness.resetFighterInput?.('p1') })
+      await skipEdoCine(page)
       await waitFrames(page, 10)
       const d = await fighter(page, 'p1')
       check('ineligible vessel (beerus): no Edo skin, live tint kept', d.vessel === 'beerus' && d.edoActive && !d.edoSkinned && !d.tag, JSON.stringify(d))

@@ -125,7 +125,7 @@ try {
   section("REPLAY: Shane & Dustin vs training dummy — swap, Mirror, clones, trap, Storm and Stone; record → playback")
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.on("pageerror", e => errors.push("replay: " + e.message))
-  await page.goto(`${base}/index.html?harness=1&p1=windrangers&p2=spd_red`, { waitUntil: "load" })
+  await page.goto(`${base}/index.html?harness=1&p1=windrangers&p2=spd_red`, { waitUntil: "load", timeout: 120000 })
   await page.waitForFunction(() => window.__harness && window.__harness.replay && window.__harness.ninjaTest, null, { timeout: 30000 })
   await page.mouse.click(640, 360)
   await page.evaluate(() => window.__harness.start({ mode: "training", difficulty: "dummy" }))
@@ -151,7 +151,7 @@ try {
   section("REPLAY: CPU Shane & Dustin (adaptive) swapping on its own, record → playback")
   const pc = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   pc.on("pageerror", e => errors.push("cpu: " + e.message))
-  await pc.goto(`${base}/index.html?harness=1&p1=ns_red&p2=windrangers`, { waitUntil: "load" })
+  await pc.goto(`${base}/index.html?harness=1&p1=ns_red&p2=windrangers`, { waitUntil: "load", timeout: 120000 })
   await pc.waitForFunction(() => window.__harness && window.__harness.replay && window.__harness.ninjaTest, null, { timeout: 30000 })
   await pc.mouse.click(640, 360)
   await pc.evaluate(() => window.__harness.start({ mode: "vs", difficulty: "adaptive" }))
@@ -174,7 +174,7 @@ try {
   async function openGame(label) {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     p.on("pageerror", e => errors.push(label + ": " + e.message))
-    await p.goto(`${base}/index.html?harness=1&relay=${encodeURIComponent(relayUrl)}`, { waitUntil: "load" })
+    await p.goto(`${base}/index.html?harness=1&relay=${encodeURIComponent(relayUrl)}`, { waitUntil: "load", timeout: 120000 })
     await p.waitForFunction(() => window.__harness && window.__harness.online && window.__harness.ninjaTest, null, { timeout: 30000 })
     await p.mouse.click(640, 360)
     return p

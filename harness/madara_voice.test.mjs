@@ -23,7 +23,7 @@ async function special(dir) { for (let a=0;a<4;a++){ if(dir)await page.keyboard.
 
 const POOLS = ["fireball","gunbaiSummon","gunbaiSwing","woodSpike","woodDragon","susanooPunch","susanooArmor","tengaiShinsei","completeSusanoo","intro","taunt","combatBark","hitReact","lowHealth","win"];
 
-await page.goto(`${base}/index.html?harness=1&p1=madara&p2=madara`, { waitUntil: "load" });
+await page.goto(`${base}/index.html?harness=1&p1=madara&p2=madara`, { waitUntil: "load", timeout: 120000 });
 await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
 await installSpy();
 

@@ -31,7 +31,12 @@ try {
   check("civilians running, Rangers fighting Krybots in the street", a0.civilians >= 6 && a0.fighting >= 3, JSON.stringify({ c: a0.civilians, f: a0.fighting }))
   await page.keyboard.down("KeyA"); await sleep(3500); await page.keyboard.up("KeyA"); await page.screenshot({ path: path.join(OUT, "edge_left.png") })
   await page.keyboard.down("KeyD"); await sleep(6000); await page.keyboard.up("KeyD"); await page.screenshot({ path: path.join(OUT, "edge_right.png") })
-  await sleep(17000); const a1 = await T(); await page.screenshot({ path: path.join(OUT, "battle.png") })
+  await sleep(17000)
+  // The background battle runs on game frames; under machine load 17s of wall-clock can be far fewer frames.
+  // Keep polling (up to 90s more) until the scripted beats have had time to happen — same assertions below.
+  { const ok = a => a.zordHits >= 4 && a.zordHurt >= 1 && a.monstersDown >= 1 && a.grows >= 1 && a.falconRuns >= 1 && a.falconShots >= 1 && a.krybotsDown >= 2 && a.rangerHits >= 1
+    for (let t = 0; t < 180 && !ok(await T()); t++) await sleep(500) }
+  const a1 = await T(); await page.screenshot({ path: path.join(OUT, "battle.png") })
   check("the Megazords land hits on the giant monsters (and take some)", a1.zordHits >= 4 && a1.zordHurt >= 1, JSON.stringify({ h: a1.zordHits, hurt: a1.zordHurt }))
   check("a monster goes down and Rita makes the next one grow", a1.monstersDown >= 1 && a1.grows >= 1, JSON.stringify({ down: a1.monstersDown, grows: a1.grows, m: a1.monsters }))
   check("the Falconzord streaks over and fires", a1.falconRuns >= 1 && a1.falconShots >= 1, JSON.stringify({ runs: a1.falconRuns, shots: a1.falconShots }))

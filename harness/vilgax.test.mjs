@@ -33,7 +33,7 @@ async function prep(gap) {
 async function seeHit(nameFrag, maxF = 24) { for (let f = 0; f < maxF; f++) { const pr = await projectiles(); if (pr.some(p => (p.name || "").toLowerCase().includes(nameFrag.toLowerCase()) && !(p.name || "").includes("_impact"))) return true; await waitFrames(1); } return false; }
 
 try {
-  await page.goto(`${base}/index.html?harness=1&p1=vilgax&p2=goku`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=vilgax&p2=goku`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());

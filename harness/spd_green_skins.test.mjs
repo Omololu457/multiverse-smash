@@ -14,7 +14,10 @@ const ROOT=process.cwd(),OUT='docs/skins/spd_green';let pass=0,fail=0;const repo
 const ok=(c,n,d='')=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n,d)}
 const list=getSkins('spd_green'),byId=Object.fromEntries(list.map(s=>[s.id,s]))
 const WANT={spdGreenAlienX:'alienx',spd_green_inspired_upgrade:'upgrade',spd_green_inspired_diamondhead:'diamondhead',spd_green_inspired_heatblast:'heatblast',spd_green_inspired_spd_blue:'spd_blue',spd_green_inspired_shadow:'shadow'}
-ok(list[0].id==='default'&&!list[0].animationData&&list.length===7,'A. Default first, unchanged (base sheets), exactly 6 skins added',String(list.length))
+// Roster-wide premade skins appended to EVERY fighter since this test was written (Edo Tensei 2026-11-20 `<key>_edoTensei`,
+// Omnitrix theme 2026-11-25 `<key>_omnitrixTheme`) are not part of SPD Green's own set → count only her named skins.
+const ROSTER_WIDE=/_(edoTensei|omnitrixTheme)$/,own=list.filter(s=>!ROSTER_WIDE.test(s.id))
+ok(list[0].id==='default'&&!list[0].animationData&&own.length===7,'A. Default first, unchanged (base sheets), exactly 6 skins added',String(own.length))
 for(const [id,tag] of Object.entries(WANT)){const s=byId[id];let files=true
  for(const d of Object.values(s?.animationData||{}))if(!d.sheet.includes(`/skins/${tag}/`)||!fs.existsSync(path.join(ROOT,d.sheet)))files=false
  for(const fx of ['fx_beam0','fx_beam1','fx_streak0','fx_streak1','portrait'])if(!fs.existsSync(path.join(ROOT,`assets/spd_green/skins/${tag}/${fx}.png`)))files=false

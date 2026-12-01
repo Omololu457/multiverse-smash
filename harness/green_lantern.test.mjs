@@ -34,7 +34,7 @@ try {
   check("all gl_*_uniform sheets exist on disk", missing.length === 0, missing.join(", "));
   check("portrait gl_portrait.png exists", fs.existsSync(path.join(ROOT, "gl_portrait.png")), "");
 
-  await page.goto(`${base}/index.html?harness=1&p1=green_lantern`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=green_lantern`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());

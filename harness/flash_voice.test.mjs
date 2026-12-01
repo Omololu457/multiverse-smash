@@ -54,7 +54,8 @@ try {
 
   // ── POOLS: randomize + reference only real on-disk files ──
   section("wired pools randomize + reference real files");
-  const diskSet = new Set(fs.readdirSync(ROOT).filter(f => /^flashinj2_.*\.mp3$/.test(f)));
+  // clips moved from the repo root into voice/flash/ in eed8273fd (voiceFileManifest.js → sound.js _resolveSrc); scan both
+  const diskSet = new Set([ROOT, path.join(ROOT, "voice", "flash")].flatMap(d => fs.existsSync(d) ? fs.readdirSync(d) : []).filter(f => /^flashinj2_.*\.mp3$/.test(f)));
   const POOLS = { intro: 2, taunt: 3, hitReact: 4 };
   for (const [pool, minDistinct] of Object.entries(POOLS)) {
     const samples = await page.evaluate(p => window.__harness.flashVoicePick(p, 60), pool);

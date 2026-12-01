@@ -10,6 +10,18 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/jav
 const server = await new Promise(r => { const s = http.createServer((req, res) => { const u = decodeURIComponent(req.url.split("?")[0]); const f = path.join(ROOT, u === "/" ? "/index.html" : u); if (!f.startsWith(ROOT)) { res.writeHead(403).end(); return; } fs.readFile(f, (e, d) => { if (e) { res.writeHead(404).end(); return; } res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); res.end(d); }); }); s.listen(0, "127.0.0.1", () => r(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
 let pass = 0, fail = 0; const check = (n, c, e = "") => { console.log(`${c ? "✓" : "✗"} ${n}${e ? "  — " + e : ""}`); c ? pass++ : fail++; };
+// WIPED-GUARD (2026-11-29 test triage): "frieza" is on characters.js _WIPED_FOR_REDO (owner's roster wipe
+// 2026-10-20 — sprite PNGs deleted, fighter hidden + unplayable until its art is re-done). The suite below needs a
+// live, drawn fighter, so while the wipe stands assert the intentional hidden state and stop. Once the key is
+// removed from _WIPED_FOR_REDO (revived) this block falls through and the full suite runs again.
+{
+  const { characters: __WC } = await import("../characters.js");
+  const __w = __WC["frieza"];
+  if (__w && __w.hidden === true && __w.isPlayable === false && __w.hasSprites === false) {
+    console.log(`✓ frieza is wiped-for-redo: hidden=true isPlayable=false hasSprites=false — canonical suite parked until revived`);
+    process.exit(0);
+  }
+}
 const browser = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const jsErrors = []; page.on("pageerror", e => jsErrors.push(String(e)));

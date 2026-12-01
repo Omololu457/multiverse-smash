@@ -52,7 +52,9 @@ async function script(skin) {
 }
 try {
   // ── files: Shane = byte copies, Dustin = alpha-exact, suits clearly different
-  let chk = ''; try { chk = execFileSync('python3', ['tools/wr_skins/cgpt_import.py', '--check'], { encoding: 'utf8' }) } catch (e) { chk = (e.stdout || '') + 'FAILED' }
+  // env-robust: the shell's python3 may be a venv/conda env without Pillow — use $PYTHON or the first interpreter that has PIL
+  const py = [process.env.PYTHON, 'python3', '/opt/anaconda3/bin/python3', '/opt/homebrew/bin/python3', '/usr/local/bin/python3', '/usr/bin/python3'].filter(Boolean).find(c => { try { execFileSync(c, ['-c', 'import PIL'], { stdio: 'ignore' }); return true } catch { return false } }) || 'python3'
+  let chk = ''; try { chk = execFileSync(py, ['tools/wr_skins/cgpt_import.py', '--check'], { encoding: 'utf8' }) } catch (e) { chk = (e.stdout || '') + 'FAILED' }
   check('import check: Shane files = byte copies of the ChatGPT skins, Dustin alpha = his own sprites, every Shane/Dustin pair ΔE ≥ 40', /problems: 0/.test(chk) && !/FAILED/.test(chk), chk.trim().split('\n').slice(-3).join(' | '))
   const files = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = d + '/' + e.name; e.isDirectory() ? walk(p) : files.push(p) } }
   for (const s of CG) walk(`assets/windrangers/skins/cg_${s.tag}`)

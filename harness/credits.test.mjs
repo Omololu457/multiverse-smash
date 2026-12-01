@@ -75,7 +75,7 @@ try {
   const b = await chromium.launch({ headless: true });
   const page = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const jsErrors = []; page.on("pageerror", e => jsErrors.push(String(e)));
-  await page.goto(`${base}/index.html?harness=1`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness); await page.waitForTimeout(80);
 
   const enter = await page.evaluate(() => window.__harness.credits.enter());

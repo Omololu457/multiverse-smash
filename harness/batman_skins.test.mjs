@@ -16,7 +16,10 @@ import { getSkins } from '../skins.js'
 import { BATMAN_FX_COLORS } from '../batmanSkins.js'
 const ROOT = process.cwd(); let pass = 0, fail = 0; const report = { skins: {} }
 const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : d) }
-const list = getSkins('batman').filter(s => s.classification !== 'Creative')   // the 10 curated skins (roster-wide creative recolours: creative_skins.test.mjs)
+// Roster-wide premade skins (Creative recolours, 2026-11-20 Edo Tensei `edoTensei`, Omnitrix theme `omniTheme`) are appended to
+// EVERY fighter and tested elsewhere (creative_skins / edo_skin tests) — same filter as robin_skins / megumi_skins.
+const ROSTER_WIDE = s => s.classification === 'Creative' || !!s.edoTensei || !!s.omniTheme
+const list = getSkins('batman').filter(s => !ROSTER_WIDE(s))   // the 10 curated skins
 const WANT = ['default', 'bm_blue_crusader', 'bm_gotham_beyond', 'bm_white_knight', 'bm_arkham_bronze', 'bm_red_rain', 'bm_alienx_cosmic_knight', 'bm_upgrade_wayne_systems', 'bm_cursed_midnight', 'bm_glacier_stealth', 'bm_gilded_eclipse']
 ok(JSON.stringify(list.map(s => s.id)) === JSON.stringify(WANT), 'A. Default + exactly the 10 named skins, in order', JSON.stringify(list.map(s => s.id)))
 ok(list.every(s => !/cyborg/i.test(s.id) && !s.id.endsWith('AlienX') && (s.id === 'default' || s.id.startsWith('bm_'))), 'A. ids: bm_ prefix, no "cyborg", none ends in "AlienX"')
@@ -56,6 +59,7 @@ const SCEN = `(()=>{const H=__harness.batmanTest,a=H.raw(),b=H.raw('p2'),st=n=>_
 const LEGACY_404 = /\/batman_baterang_proj\.png/
 async function run(p1Skin, p2Skin = 'default') {
   const page = await browser.newPage(), errors = [], r404 = [], reqs = []; page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(180000)   // 12 full page loads back to back: goto/waitForFunction can exceed 30s on a loaded machine
   page.on('request', q => reqs.push(q.url().replace(/^https?:\/\/[^/]+\//, '').replace(/\?.*$/, '')))
   // LEGACY_404: preloadManifest.js (shared, generated from abilities.js by tools/check_fx_manifest.mjs) still lists the
   // pre-rebuild batarang sheet that the roster wipe deleted; it is pre-existing and unrelated to the rebuild's own art.

@@ -162,18 +162,19 @@ const _draws = new WeakMap()                  // per-fighter draw count: steps t
 export const SPARKLE_STEP = 7                 // draws per twinkle phase (~8.5 phase steps / s at 60 fps)
 // Themed version of `img` (a loaded sheet at `path`) for this fighter, or null (no theme / not Ben / not loaded / no map).
 export function benThemedSheet(f, path, img) {
-  if (!f || !f._benTheme || f.rosterKey !== "ben10" || !path || !img || !img.complete || !(img.naturalWidth > 0)) return null
+  const themeId = benThemeIdFor(f)
+  if (!f || !themeId || f.rosterKey !== "ben10" || !path || !img || !img.complete || !(img.naturalWidth > 0)) return null
   if (typeof document === "undefined") return null
   const form = benThemeForm(f, path); if (!form) return null
   const n = (_draws.get(f) || 0) + 1; _draws.set(f, n)
-  const phase = BEN_THEME_BY_ID[f._benTheme]?.sparkle && !_reduce() ? Math.floor(n / SPARKLE_STEP) % SPARKLE_PHASES : 0
-  const k = _key(f._benAppearance, form, f._benTheme, path, phase)
-  _last.set(f, { form, theme: f._benTheme, appearance: f._benAppearance, path, phase })
+  const phase = BEN_THEME_BY_ID[themeId]?.sparkle && !_reduce() ? Math.floor(n / SPARKLE_STEP) % SPARKLE_PHASES : 0
+  const k = _key(f._benAppearance, form, themeId, path, phase)
+  _last.set(f, { form, theme: themeId, appearance: f._benAppearance, path, phase })
   let e = _cache.get(k)
   if (e && (e.w !== img.naturalWidth || e.h !== img.naturalHeight)) { _cache.delete(k); _px -= e.w * e.h; e = null }
   if (e) { _cache.delete(k); _cache.set(k, e); return e.cv }          // LRU touch
   let cv
-  try { cv = _build(img, form, f._benTheme, phase) } catch (_) { return null }   // (tainted canvas etc.): draw the original
+  try { cv = _build(img, form, themeId, phase) } catch (_) { return null }   // (tainted canvas etc.): draw the original
   e = { cv, w: img.naturalWidth, h: img.naturalHeight }
   _cache.set(k, e); _px += e.w * e.h
   for (const [ok, oe] of _cache) { if (_px <= THEME_CACHE_PX || ok === k) break; _cache.delete(ok); _px -= oe.w * oe.h }
@@ -183,7 +184,23 @@ export function benThemedSheet(f, path, img) {
 // The theme fields a skin stamps on the fighter (applySkin). Albedo / anyone else: always cleared.
 export function benThemeFieldsForSkin(rosterKey, skinId) {
   const p = rosterKey === "ben10" ? parseBenThemeSkin(skinId) : null
-  return p ? { _benTheme: p.themeId, _benAppearance: p.appearance } : { _benTheme: null, _benAppearance: null }
+  if (p) return { _benTheme: p.themeId, _benAppearance: p.appearance, _benAlienTheme: null }
+  const a = rosterKey === "ben10" ? BEN_SKIN_ALIEN_THEME[String(skinId || "").replace(/^ben10_/, "")] || null : null
+  return { _benTheme: null, _benAppearance: null, _benAlienTheme: a }
+}
+// SKINS THAT STAY ON THE ALIENS (2026-11-30, owner: "the new Ben 10 skins stay on Ben but not on his aliens"): the creative
+// (ben10_cs*) and Edo Tensei skins only have HUMAN art. While he is transformed, his alien is recoloured with the closest
+// theme palette instead (same runtime recolour as the 40 theme skins); the human body keeps the skin's own art.
+export const BEN_SKIN_ALIEN_THEME = {
+  csmagmacore: "solarfurnace", cssenbonzakura: "glitterstorm", cskingofcurses: "cursedrose", cshollowpurple: "prismbreak",
+  csfinalform: "eventhorizon", csrose: "violetafterglow", csultrainstinct: "limitlessblue", csxlr8: "d23blue",
+  csdestroyer: "phantomfrequency", csspidey: "neonleap", edoTensei: "phantomfrequency",
+}
+// the theme drawn on this fighter right now: a theme skin always; a creative / Edo skin only on his aliens
+export function benThemeIdFor(f) {
+  if (!f) return null
+  if (f._benTheme) return f._benTheme
+  return f._benAlienTheme && f.transformed && f.activeAlien ? f._benAlienTheme : null
 }
 
 // SELECT-SCREEN CARD IMAGE: the appearance's first idle frame, recoloured in the card's theme (null = the original colours),

@@ -8,7 +8,7 @@ import { chromium } from "playwright"
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const OUT = path.join(ROOT, "ben10_work"); fs.mkdirSync(OUT, { recursive: true })
+const OUT = path.join(ROOT, process.env.AX_P1 === "albedo" ? "ben10_work/albedo_ax" : "ben10_work"); fs.mkdirSync(OUT, { recursive: true })
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".svg": "image/svg+xml", ".ico": "image/x-icon" }
 const server = await new Promise(r => { const s = http.createServer((req, res) => { const u = decodeURIComponent(req.url.split("?")[0]); const f = path.join(ROOT, u === "/" ? "/index.html" : u); if (!f.startsWith(ROOT)) { res.writeHead(403).end(); return } fs.readFile(f, (e, d) => { if (e) { res.writeHead(404).end(); return } res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); res.end(d) }) }); s.listen(0, "127.0.0.1", () => r(s)) })
 const base = `http://127.0.0.1:${server.address().port}`
@@ -29,7 +29,7 @@ async function notBlack(file) {
   return lum > 12 && buf.length > 20000
 }
 async function boot(vow = false, startOpts = { experimental: false }) {
-  await page.goto(`${base}/index.html?harness=1&p1=ben10&p2=goku`, { waitUntil: "load" })
+  await page.goto(`${base}/index.html?harness=1&p1=${process.env.AX_P1 || "ben10"}&p2=goku`, { waitUntil: "load" })
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 20000 })
   await page.mouse.click(640, 360)
   await H("start", startOpts); await frames(4)

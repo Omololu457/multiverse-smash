@@ -40,7 +40,7 @@ async function installSpy() { await page.evaluate(() => { const s = window.__har
 const sfxLog = () => page.evaluate(() => (window.__harness.__sound._sfxSpy || []).slice());
 const clearSfx = () => page.evaluate(() => { window.__harness.__sound._sfxSpy = []; });
 async function logHas(re) { return (await sfxLog()).some(f => re.test(f)); }
-async function goto(q) { await page.goto(`${base}/index.html?harness=1&${q}`, { waitUntil: "load" }); await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 }); await page.mouse.click(640, 360); }
+async function goto(q) { await page.goto(`${base}/index.html?harness=1&${q}`, { waitUntil: "load", timeout: 120000 }); await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 }); await page.mouse.click(640, 360); }
 
 try {
   // ══ SCENARIO A: p1 = Itachi (caster / attacker) ═══════════════════════════

@@ -1,6 +1,6 @@
 // harness/ben_slot_transform.test.mjs
 // ISSUE-4 REBUILD PROOF — deliberate Omnitrix SLOT transform (replaces cycling).
-// Each loadout slot has its OWN fixed CHARGE+input combo; pressing it morphs into that EXACT alien —
+// Each loadout slot has its OWN fixed ↓↓+button combo; pressing it morphs into that EXACT alien —
 // from human OR from another alien — and pressing the same combo repeatedly NEVER drifts to a different
 // alien (proves deliberate, not cycling/random). Data-driven slot count (reads the real loadout).
 //   node harness/ben_slot_transform.test.mjs
@@ -14,16 +14,21 @@ const browser=await chromium.launch({args:["--disable-background-timer-throttlin
 const page=await browser.newPage({viewport:{width:1280,height:720}}); const jsErr=[]; page.on("pageerror",e=>jsErr.push(String(e)));
 const st=()=>page.evaluate(()=>window.__harness.state());
 const form=()=>page.evaluate(()=>window.__harness.benCmd("p1").form);
-async function wf(n){const s=(await st()).frame;await page.waitForFunction(([a,c])=>window.__harness.state().frame>=a+c,[s,n],{timeout:20000,polling:16});}
-const DIR={down:"s",left:"a",right:"d"};
+async function wf(n){const s=(await st()).frame;await page.waitForFunction(([a,c])=>window.__harness.state().frame>=a+c,[s,n],{timeout:120000,polling:16});}   // frame-based; long ceiling for a loaded machine
+// 2026-11-17 Omnitrix ONE-BUTTON dial (user: no chords): the old CHARGE+direction slot chords were replaced by
+// ↓↓ then ONE button — game.js BEN10_SLOT_COMBOS: slot1 Light J, slot2 Heavy K, slot3 Special L, slot4 Grab O,
+// slot5 Charge P (↓↓+Block reverts). Keys below are named by slot, not direction.
+const DIR={down:"j",left:"k",right:"l",up:"o"};   // slot0 / slot1 / slot2 / slot3 (slot3 is empty with a 3-alien loadout)
 // Wait out the real per-switch recharge (SWITCH_COOLDOWN=45f) so back-to-back combos aren't gated,
-// top up energy (live hook), then press CHARGE + direction (edge). Return the resulting form.
-async function combo(dirKey){
+// top up energy (live hook), then ↓↓ (two Down edges within OMX_DOUBLE_TAP_WINDOW=16f) + the slot button. Return the form.
+async function combo(slotKey){
   await wf(52);
   await page.evaluate(()=>window.__harness.fillEnergy?.());
-  await page.keyboard.down("p"); await wf(1);
-  await page.keyboard.down(dirKey); await wf(2); await page.keyboard.up(dirKey);
-  await page.keyboard.up("p"); await wf(3);
+  for(let i=0;i<2;i++){ await page.keyboard.down("s"); await wf(2); await page.keyboard.up("s"); await wf(2); }
+  await page.keyboard.down(slotKey); await wf(2); await page.keyboard.up(slotKey);
+  // HUMAN→alien has a real vulnerable startup (fighters.js TRANSFORM_ENERGY.TRANSFORM_STARTUP = 40f) before the
+  // alien is applied; alien→alien swaps are immediate. Wait past the startup so either path has resolved.
+  await wf(46);
   return form();
 }
 
@@ -44,28 +49,26 @@ try {
   // start xlr8(0) → left→slot1 → right→slot2 → down→slot0. Proves all 3 combos map to the exact alien.
   section("Each slot combo → the EXACT alien (entered from a different alien)");
   { const order=[["left",slots[1]],["right",slots[2]],["down",slots[0]]].filter(m=>m[1]);
-    for (const [dir,expect] of order){ const got=await combo(DIR[dir]); check(`CHARGE+${dir} → ${expect}`, got===expect, `got=${got}`); } }
+    for (const [dir,expect] of order){ const got=await combo(DIR[dir]); check(`↓↓+${DIR[dir].toUpperCase()} (slot) → ${expect}`, got===expect, `got=${got}`); } }
 
   section("From HUMAN, a slot combo morphs DIRECTLY into that exact alien (deliberate, slot-only)");
   for (const [dir,expect] of MAP){
     await page.evaluate(()=>window.__harness.benForm("human")); await wf(1);
     const wasHuman=(await form())==="human";
     const got=await combo(DIR[dir]);
-    check(`human → CHARGE+${dir} → ${expect}`, wasHuman && got===expect, `wasHuman=${wasHuman} got=${got}`);
+    check(`human → ↓↓+${DIR[dir].toUpperCase()} → ${expect}`, wasHuman && got===expect, `wasHuman=${wasHuman} got=${got}`);
   }
 
   section("Deliberate, NOT cycling — repeating a combo always lands the same alien");
   { const [dir,expect]=MAP[MAP.length-1]; const seen=new Set();
     for(let i=0;i<3;i++){ await combo(DIR[MAP[0][0]]); const g=await combo(DIR[dir]); seen.add(g); }
-    check(`CHARGE+${dir} ×3 always → ${expect} (never drifts)`, seen.size===1 && seen.has(expect), `landed=[${[...seen].join(",")}]`);
+    check(`↓↓+${DIR[dir].toUpperCase()} ×3 always → ${expect} (never drifts)`, seen.size===1 && seen.has(expect), `landed=[${[...seen].join(",")}]`);
   }
 
   section("Out-of-range slot combo is a no-op (no wrong-alien misfire)");
   { const before=await combo(DIR.right);   // land on slot 2 (feedback)
-    await wf(52); await page.evaluate(()=>window.__harness.fillEnergy?.());
-    await page.keyboard.down("p"); await wf(1); await page.keyboard.down("w"); await wf(2); await page.keyboard.up("w"); await page.keyboard.up("p"); await wf(3);
-    const after=await form();
-    check(`CHARGE+↑ (no slot 4 — only 3 forms) → no change`, before===after && before===slots[2], `${before}→${after}`);
+    const after=await combo(DIR.up);   // ↓↓ + Grab = slot 4, empty in a 3-alien loadout
+    check(`↓↓+Grab (no slot 4 — only 3 forms) → no change`, before===after && before===slots[2], `${before}→${after}`);
   }
 
   check("no JS errors", jsErr.length===0, jsErr[0]||"");

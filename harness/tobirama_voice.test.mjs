@@ -63,7 +63,8 @@ try {
     const allIn = samples.every(s => arr.includes(s)) && samples.length === 80;
     check(`pool '${pool}' fires + randomizes (${arr.length} clips)`, allIn && set.size >= Math.min(minDistinct, arr.length), `distinct=${set.size}/${arr.length}`);
   }
-  const diskFiles = fs.readdirSync(ROOT).filter(f => /^tobirama_\d.*\.mp3$/.test(f)).sort();
+  // Clips moved from the repo root to voice/tobirama/ in eed8273fd (per-character voice dirs).
+  const diskFiles = fs.readdirSync(path.join(ROOT, "voice", "tobirama")).filter(f => /^tobirama_\d.*\.mp3$/.test(f)).sort();
   let wired = [];
   for (const pool of Object.keys(POOLS)) wired = wired.concat(await page.evaluate(p => window.__harness.tobiramaVoicePool(p), pool));
   const wiredSet = new Set(wired);

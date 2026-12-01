@@ -14,7 +14,11 @@ const server = await serve(), browser = await chromium.launch({ headless: true }
 const errors = [], report = { routes: [], moves: {}, movement: {}, lev: {}, specials: {}, laser: {}, prism: {}, ultimate: {}, misc: {} }; let pass = 0, fail = 0
 page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => window.requestAnimationFrame = () => 0)
 const ck = (n, ok, d = '') => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : d) }
-const HP = 1100, SC = 1.95, sc = v => Math.round(v * SC), G = 0.6, hitOf = raw => Math.floor(sc(raw) * G + 1e-9)   // stored round(raw×1.7); shared scale 0.6 floors at the write
+let HP = 1100, BOOST = 1; const SC = 1.95, sc = v => Math.round(v * SC), G = 0.6, hitOf = raw => Math.floor(sc(raw) * G * BOOST + 1e-9)   // stored round(raw×1.7); shared scale 0.6 floors at the write
+// 2026-11-27 roster rebalance (rosterBalance.js starfire dmg/hp 1.77): every hit passes rosterDamageBoost at the
+// combat.applyScaledDamage choke point (after the melee path's own floor, before the projectile path's), so a
+// landed hit is floor(sc(raw) × 0.6 × BOOST) within ±1. BOOST / HP are read live after load.
+const near = (got, raw) => Number.isFinite(got) && Math.abs(got - hitOf(raw)) <= 1
 const step = n => page.evaluate(n => __harness.luffyTest.step(n), n)
 const state = () => page.evaluate(() => { const H = __harness.starfireTest, b = H.raw('p2'); return { a: H.state(), b: H.state('p2'), stun: b.hitstun, block: b.blockstun, combo: H.raw().comboCounter, ult: H.ult(), proj: H.projectiles(), hud: H.hud() } })
 const S = (expr, arg) => page.evaluate(([e, a]) => { const H = __harness.starfireTest; return (new Function('H', 'a', 'return ' + e))(H, a) }, [expr, arg])
@@ -54,14 +58,18 @@ try {
   let s = await state(), r
   const D = await S('H.data()')
   // ── identity / parity ──
-  ck('both slots starfire, HP 1100, Energy max 100', s.a.key === 'starfire' && s.a.maxHp === HP && s.b.maxHp === HP && await S('H.raw().maxEnergy') === 100)
+  // 2026-11-27 roster health rebalance: createFighter scales maxHealth by rosterParity.ogHpMult (weak-tier/balance rows)
+  const LIVE_HP = Math.round(HP * await page.evaluate(async k => (await import('./rosterParity.js')).ogHpMult(k), 'starfire'))
+  BOOST = await page.evaluate(async () => (await import('./rosterParity.js')).rosterDamageBoost({ rosterKey: 'starfire' }))
+  ck(`both slots starfire, HP 1100 × ogHpMult = ${LIVE_HP}, Energy max 100`, s.a.key === 'starfire' && s.a.maxHp === LIVE_HP && s.b.maxHp === LIVE_HP && await S('H.raw().maxEnergy') === 100)
+  HP = LIVE_HP   // damage bookkeeping below (HP - foe hp) runs on the live max health
   const pg = await page.evaluate(async () => (await import('./physics.js')).physics.gravity), gs = await page.evaluate(async () => (await import('./sprite.js')).GLOBAL_SPRITE_SCALE)
   ck('starfireState GRAVITY equals physics.gravity', pg === await S('H.gravity'), `${pg}`)
   ck('starfireData GSCALE equals sprite.js GLOBAL_SPRITE_SCALE (eye anchors use the render transform)', gs === await S('H.gscale'), `${gs}`)
   ck('maxJumps 2 (the shared double jump)', s.a.maxJumps === 2, `${s.a.maxJumps}`)
   await reset(400); await page.keyboard.down('d'); await step(12); const vxw = (await state()).a.vx; await page.keyboard.up('d'); await step(10)
   const rawSp = await S('H.raw().speed'), authored = await page.evaluate(async () => (await import('./starfireData.js')).starfire.stats.speed)
-  const formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)); report.movement = { walkVx: vxw, liveSpeedStat: rawSp, authored, formula }
+  const formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)) * await page.evaluate(async k => (await import('./physics.js')).WALK_FEEL * (await import('./rosterParity.js')).ogSpeedMult(k), 'starfire')   // shared walk = band × WALK_FEEL 1.15 (roster walk ×1.15, 2026-11-21) × ogSpeedMult (weak-tier/balance speed rows) — physics.js walkSpeed; report.movement = { walkVx: vxw, liveSpeedStat: rawSp, authored, formula }
   ck('authored agile speed stat 94', authored === 94, `${authored}`)
   ck('walk = the shared physics formula of the live speed stat', Math.abs(vxw - formula) < 0.01, `${vxw} vs ${formula}`)
   await reset(400); await tap(['w'], 2); await step(10); s = await state(); const j1 = s.a.jumpCount
@@ -100,7 +108,7 @@ try {
   ck('frame-data targets: light 5-7, heavy 12-15, launcher 11-13, air 7-9', D.moves.light.startup >= 5 && D.moves.light.startup <= 7 && D.moves.heavy.startup >= 12 && D.moves.heavy.startup <= 15 && D.moves.up.startup >= 11 && D.moves.up.startup <= 13 && D.moves.air.startup >= 7 && D.moves.air.startup <= 9)
   // J chain
   r = await measure('J1 → J2 → J3', async M => { await M.press(['j']); for (const _ of [0, 1]) { await M.until(q => q.a.attack?.sf?.clean && q.a.cancel?.open, 40); await M.watch(1); await M.press(['j']) } }, { gap: 60 })
-  ck('J1 → J2 → J3 true combo, raw 16 / 20 / 28', r.trueCombo && r.hits.length === 3 && r.hits[0] === hitOf(16), JSON.stringify(r))
+  ck('J1 → J2 → J3 true combo, raw 16 / 20 / 28', r.trueCombo && r.hits.length === 3 && near(r.hits[0], 16), JSON.stringify(r))
   // ── Starbolt ──
   await reset(500); let cost = await costOf(['l']); await step(13); s = await state()
   report.specials.bolt = { proj: s.proj, cost }
@@ -108,7 +116,7 @@ try {
   await idle(); await tap(['l'], 1); await step(16); s = await state()
   ck('one Starbolt per owner (second rejected while the first flies)', s.proj.filter(p => p.kind === 'bolt').length === 1 && s.a.s.lastReject === 'boltActive', `${s.a.s.lastReject}`)
   r = await measure('Starbolt', async M => { await M.press(['l']); await M.until(q => q.b.hp < HP, 80) }, { gap: 300 })
-  ck('Starbolt raw 30 + explosion FX', r.hits[0] === hitOf(30) && (await state()).a.s.fx.some(e => e.kind === 'explode'), JSON.stringify(r.hits))
+  ck('Starbolt raw 30 + explosion FX', near(r.hits[0], 30) && (await state()).a.s.fx.some(e => e.kind === 'explode'), JSON.stringify(r.hits))
   // ── Comet Shot ──
   await reset(400); await tap(['l'], 1); await step(2); s = await state(); ck('Comet Shot is air only (ground Special = Starbolt)', s.a.attack?.name === 'sfBolt')
   await reset(900); await tap(['w'], 2); await step(8); cost = await costOf(['l']); await step(14); s = await state()   // foe far away: the comet reaches the floor
@@ -121,13 +129,13 @@ try {
   await reset(400); const x0 = (await state()).a.x; cost = await costOf(['d', 'l']); await step(30); s = await state()
   report.specials.rushTravel = s.a.x - x0; ck('Solar Rush: 15 Energy, real travel ≥ 100 px', s.a.x - x0 >= 100 && Math.abs(cost - 15) < 0.3, `${s.a.x - x0} ${cost}`)
   r = await measure('Solar Rush', async M => { await M.press(['d', 'l']); await M.until(q => q.b.hp < HP, 40) }, { gap: 120 })
-  s = await state(); ck('Solar Rush hits raw 46 and stops at the foe (no pass-through)', r.hits[0] === hitOf(46) && s.a.x + s.a.w <= s.b.x + 1, JSON.stringify(r.hits) + ` ${s.a.x + s.a.w} ${s.b.x}`)
+  s = await state(); ck('Solar Rush hits raw 46 and stops at the foe (no pass-through)', near(r.hits[0], 46) && s.a.x + s.a.w <= s.b.x + 1, JSON.stringify(r.hits) + ` ${s.a.x + s.a.w} ${s.b.x}`)
   // ── Skybreak ──
   await reset(300); const ys = (await state()).a.y; await tap(['w', 'l'], 1); let ymin = 1e9; for (let i = 0; i < 25; i++) { await step(1); ymin = Math.min(ymin, (await state()).a.y) } s = await state()
   ck('Up + Special = Skybreak (no jump), rises', s.a.attack?.name === 'sfSky' || s.a.s.stats.skies === 1, `${s.a.attack?.name}`)
   ck('Skybreak rises ≥ 60 px without touching the jump counter', ys - ymin >= 60 && s.a.jumpCount === 0, `${ys - ymin} jc=${s.a.jumpCount}`)
   r = await measure('Skybreak', async M => { await M.press(['w', 'l']); await M.watch(30) }, { gap: 50 })
-  ck('Skybreak: one contact (raw 38)', r.hits.length === 1 && r.hits[0] === hitOf(38), JSON.stringify(r.hits))
+  ck('Skybreak: one contact (raw 38)', r.hits.length === 1 && near(r.hits[0], 38), JSON.stringify(r.hits))
   await reset(400); await tap(['w'], 2); await step(6); await tap(['w', 'l'], 1); await step(2); s = await state(); const jcSky = s.a.jumpCount, skyAir = s.a.attack?.name
   s = await wait(q => !q.a.attack, 60); const airSky = !s.a.grounded; await tap(['w', 'l'], 1); await step(2); s = await state()
   ck('air Skybreak once per airtime; jump counter untouched', skyAir === 'sfSky' && airSky && s.a.s.lastReject === 'skyUsed' && s.a.jumpCount <= Math.max(jcSky, 2), `${skyAir} ${airSky} ${s.a.s.lastReject} ${jcSky}→${s.a.jumpCount}`)
@@ -138,7 +146,7 @@ try {
   ck('max 1 Orbital Star per owner', s.proj.filter(p => p.kind === 'orb').length === 1 && s.a.s.lastReject === 'orbActive', `${s.a.s.lastReject}`)
   ck('HUD pip shows the orb', s.hud.orb === 1)
   r = await measure('Orbital Star', async M => { await M.press(['s', 'l']); await M.until(q => q.b.hp < HP, 200) }, { gap: 200 })
-  ck('Orbital Star raw 26', r.hits[0] === hitOf(26), JSON.stringify(r.hits))
+  ck('Orbital Star raw 26', near(r.hits[0], 26), JSON.stringify(r.hits))
   // ── STAR SIGHT ──
   for (const flip of [false, true]) {
     await reset(260, flip); const back = flip ? 'd' : 'a'
@@ -164,7 +172,7 @@ try {
     ck(`${tag}: beam origins = validated eye anchors through the drawn sprite rect (≤ 0.01 px)`, dev.length > 0 && Math.max(...dev) <= 0.01, `${Math.max(...dev)}`)
     ck(`${tag}: two beams (two visible eyes) pointing the facing way`, act.every(q => q.laser.segs.length === 2 && q.laser.segs.every(sg => Math.sign(sg.x1 - sg.x0) === (flip ? -1 : 1))))
     const hits = rows.filter((q, i) => i > 0 && q.b < rows[i - 1].b)
-    ck(`${tag}: both beams = ONE hit of raw 44`, hits.length === 1 && rows[0].b - rows[rows.length - 1].b === hitOf(44), `${hits.length} ${rows[0].b - rows[rows.length - 1].b}`)
+    ck(`${tag}: both beams = ONE hit of raw 44`, hits.length === 1 && near(rows[0].b - rows[rows.length - 1].b, 44), `${hits.length} ${rows[0].b - rows[rows.length - 1].b}`)
   }
   const R = report.laser.right[0], Lf = report.laser.left[0]
   ck('left / right origins mirror about the body centre', !!R && !!Lf && Math.abs((R.eyes[0].x - 1330) + (Lf.eyes[0].x - (1300 + 260 + 30))) < 0.01, JSON.stringify([R?.eyes, Lf?.eyes]))
@@ -193,10 +201,10 @@ try {
   ck('burst travels on the captured aim line', !!pr && Math.abs(pr.proj.find(p => p.kind === 'burst').vy / pr.proj.find(p => p.kind === 'burst').vx - pr.a.attack.sf.aim[1] / pr.a.attack.sf.aim[0]) < 1e-6)
   r = await measure('Orbital Star → Star Sight = PRISM BREAK', async M => { await M.press(['s', 'l']); await M.watch(28); await M.until(q => !q.a.attack, 60); await M.press(['a', 'l']); await M.until(q => q.b.hp < HP, 120) }, { gap: 380, kind: 'setup' })
   report.prism.route = r
-  ck('Prism Break burst = raw 60; the laser itself never also hits (no stacked hit)', r.hits.length === 1 && r.hits[0] === hitOf(60), JSON.stringify(r.hits))
+  ck('Prism Break burst = raw 60; the laser itself never also hits (no stacked hit)', r.hits.length === 1 && near(r.hits[0], 60), JSON.stringify(r.hits))
   ck('the burst can never trigger another Prism Break (one prism total)', (await state()).a.s.stats.prisms === 1)
   r = await measure('Star Sight with the foe in front of the orb', async M => { await M.press(['s', 'l']); await M.watch(20); await page.evaluate(() => { const H = __harness.starfireTest; H.raw('p2').x = H.raw().x + 120 }); await M.until(q => !q.a.attack, 60); await M.press(['a', 'l']); await M.watch(30) }, { gap: 420, kind: 'setup' })
-  ck('a foe in front of the orb takes the laser (44); no prism', r.hits.includes(hitOf(44)) && (await state()).a.s.stats.prisms === 0, JSON.stringify(r.hits))
+  ck('a foe in front of the orb takes the laser (44); no prism', r.hits.some(x => near(x, 44)) && (await state()).a.s.stats.prisms === 0, JSON.stringify(r.hits))
   // ── ULTIMATE ──
   r = await measure('SUPERNOVA (neutral)', async M => { await M.press(['u']); await M.until(q => q.ult.active, 60); await M.until(q => !q.ult.active, 400) }, { gap: 240 })
   const ultRaw = [30, 20, 20, 20, 20, 30, 30, 100]; report.ultimate.route = r

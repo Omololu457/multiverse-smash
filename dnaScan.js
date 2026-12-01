@@ -136,6 +136,22 @@ export function applyDnaForm(f, key, opp = null) {
   LIVE.add(f)
   return true
 }
+// FORCED BODY SWAP (2026-11-30, Alien X's RECAST BEING): ANY fighter is rewritten into another character for `frames`, then
+// turned back — the same full-body swap as the DNA copy, but with no copier: no Omnitrix colours (drawn as the real character),
+// no scan / dial inputs (dnaScanTick only runs its timer), and a fighter that had no DNA state gets it removed again after.
+export function forceDnaForm(f, key, frames = 600) {
+  if (!f || !characters[key] || f.eliminated || f._shActive || f._tjActive || f._edoActive || f._canvasHeightFrac) return false
+  const own = !f._dna
+  if (own) f._dna = { base: baseKey(f), scheme: null, scanKey: null, scanName: '', active: false, timer: 0, total: frames, cd: 0, t: 0, pu: false, pl: false, uAt: -99, lAt: -99, lEnergy: 0, hold: null, injected: false }
+  const d = f._dna
+  if (d.active || cine.active) { if (own) delete f._dna; return false }
+  const keepScheme = d.scheme; d.scheme = null
+  d.forced = true; d.forcedOwn = own; d.forcedScheme = keepScheme
+  if (!applyDnaForm(f, key, null)) { d.forced = false; d.scheme = keepScheme; if (own) delete f._dna; return false }
+  d.timer = d.total = frames
+  return true
+}
+export const isForcedDnaForm = f => !!(f?._dna?.forced && f._dna.active)
 export function revertDnaForm(f, why = 'manual') {
   const d = f?._dna
   if (!d?.active || !d.stash) return false
@@ -164,6 +180,7 @@ export function revertDnaForm(f, why = 'manual') {
   if (f.omnitrix) f._benSfx = why === 'timeout' ? 'ben_timeout' : 'ben_revert'
   DNA_PULSES.push({ f, scheme: d.scheme, k: 0, total: 30 })
   LIVE.delete(f)
+  if (d.forced) { d.forced = false; d.scheme = d.forcedScheme ?? d.scheme; if (d.forcedOwn) { delete f._dna; DNA_FIGHTERS.delete(f) } }   // a forced swap leaves no DNA state behind
   return true
 }
 
@@ -237,6 +254,7 @@ export function dnaScanTick(f, opp) {
   if (cine.active) return
   if (d.cd > 0) d.cd--
   if (d.active && --d.timer <= 0) revertDnaForm(f, 'timeout')
+  if (d.forced || !f._dna) return                          // a FORCED swap (Alien X): only its timer runs — no scan / dial inputs
 
   const raw = f._aiControlled ? cpuRaw(f, opp, d) : (readRawControlsUnmasked(f) || {})
   const U = !!raw.ultimate, L = !!raw.special

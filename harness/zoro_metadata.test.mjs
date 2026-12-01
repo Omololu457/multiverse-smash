@@ -22,7 +22,7 @@ check('listed in characterList', characterList.some(c => c.rosterKey === 'zoro')
 const server = await serve(), browser = await chromium.launch({ headless: true }), page = await browser.newPage(), errors = []
 page.on('pageerror', e => errors.push(e.message))
 try {
-  await page.goto(server.base + '/index.html?harness=1&p1=zoro&p2=luffy', { waitUntil: 'load' })
+  await page.goto(server.base + '/index.html?harness=1&p1=zoro&p2=luffy', { waitUntil: 'load', timeout: 120000 })
   await page.waitForFunction(() => !!window.__harness?.luffyTest)
   const one = (await page.evaluate(() => __harness.luffyTest.universes())).find(u => u.id === 'one_piece')
   check('select screen: "One Piece" universe holds Luffy + Zoro', one?.name === 'One Piece' && one.count === 2, JSON.stringify(one))

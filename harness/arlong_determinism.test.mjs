@@ -54,7 +54,12 @@ async function run(seed) {
   await page.evaluate(() => __harness.arlongTest.tide('p1', 100))
   await press(null, 'l'); await wait(60, 17)                           // neutral A (Tooth up close / Water Shot at range)
   await page.evaluate(() => __harness.arlongTest.tide('p1', 100))
-  await page.evaluate(([ax, zx]) => { const a = __harness.arlongTest.raw('p1'), z = __harness.arlongTest.raw('p2'); a.x = ax; z.x = zx; a.facing = 1; z.facing = -1; a.vx = z.vx = 0 }, [1900, 2350])   // spread out: separate pools don't merge
+  // spread out: separate pools don't merge. The fighter movement bound on the default stage is now ~1310 px (x=1900 got
+  // clamped back onto zone 1 and the Seiken pool merged into it), so aim the Seiken pool (ctrX + 150 ahead) at the
+  // middle of the dry gap between the two existing zones instead of a fixed far-right x.
+  await page.evaluate(() => { const a = __harness.arlongTest.raw('p1'), z = __harness.arlongTest.raw('p2')
+    const zs = [...(a._arlong?.zones || [])].sort((p, q) => p.x - q.x), mid = zs.length >= 2 ? (zs[0].x + zs[0].width + zs[1].x) / 2 : 900
+    a.x = Math.round(mid - 150 - a.w / 2); z.x = a.x + 320; a.facing = 1; z.facing = -1; a.vx = z.vx = 0 })
   const back = await page.evaluate(() => { const a = __harness.arlongTest.raw('p1'); return a.facing === 1 ? 'a' : 'd' })
   await press(back, 'l'); await wait(60)                               // ←+A Gosenmaigawara Seiken → zone 3 (in front)
   await page.evaluate(() => __harness.arlongTest.tide('p1', 100))

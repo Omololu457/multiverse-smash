@@ -28,7 +28,14 @@ const hasIntroSheet=async()=>(await projs()).some(p=>String(p.sheet||"").include
 const shot=n=>page.screenshot({path:path.join(OUT,n)});
 async function grounded(){await page.waitForFunction(()=>{const p=window.__harness.p1();return p.grounded&&Math.abs(p.vy)<0.5;},null,{timeout:6000}).catch(()=>{});}
 // Charge-button TAP (down<200ms) → per-character toggle.
-async function chargeTap(){await page.keyboard.down("p"); await wf(2); await page.keyboard.up("p"); await wf(2);}
+// The tap gate is WALL-CLOCK (<200ms performance.now, game.js handleChargeRelease). Under machine load
+// the game can run at ~5fps, so even back-to-back Playwright key presses (a CDP round-trip each, with a
+// game frame in between) read as a HOLD. Dispatch the real keydown+keyup through the same window key
+// listeners in ONE synchronous evaluate so the press is a genuine tap regardless of load.
+async function chargeTap(){
+  await page.evaluate(()=>{ for (const t of ["keydown","keyup"]) window.dispatchEvent(new KeyboardEvent(t,{key:"p",code:"KeyP",bubbles:true})); });
+  await wf(3);
+}
 async function bootAs(p1k,p2k="sasuke"){
   await page.goto(`${baseURL}/index.html?harness=1&p1=${p1k}&p2=${p2k}`,{waitUntil:"load"});
   await page.waitForFunction(()=>!!window.__harness,null,{timeout:15000});
@@ -163,6 +170,10 @@ try {
     check("ultimate enters Susanoo Stage 1 (giant appears instantly)", after.susanooStage === 1, `stage=${after.susanooStage}`);
     check("activation flashes (teleportFlash pop) so it never reads blank", after.teleportFlash > 0, `flash=${after.teleportFlash}`);
     check("activation does NOT spawn the (repurposed) susanoo_intro sheet anymore", !(await hasIntroSheet()), `proj=${JSON.stringify(await projs())}`);
+    // 2026-11-23 Naruto-universe storyboard openers (narutoStoryboard.js `sasuke`, hideForm, combat frozen)
+    // now play a MANGEKYŌ→SUSANOO pre-roll before Stage 1 runs on — let it finish before checking the giant.
+    await page.waitForFunction(()=>!(window.__dsPrerollStatus?.().active),null,{timeout:120000,polling:50}).catch(()=>{});
+    await wf(3);
     const s1=await p1full();
     check("Stage 1 attaches the giant _skinAnim body-swap", s1.hasSkinAnim === true, `hasSkinAnim=${s1.hasSkinAnim}`);
     check("Stage 1 canvas-relative giant sizing = 0.95 (full giant scale)", s1.canvasHeightFrac === 0.95, `frac=${s1.canvasHeightFrac}`);

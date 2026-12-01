@@ -10,6 +10,15 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+// 2026-10-20 ROSTER WIPE (characters.js _WIPED_FOR_REDO, owner request): omniman's sprite PNGs were deleted for a
+// redo and the entry is forced hidden / isPlayable:false / hasSprites:false. While wiped, the kit suite below cannot
+// render, so assert the deliberate hidden state and stop. Remove the key from _WIPED_FOR_REDO (and restore art) → full suite runs.
+{ const { characters: __wipeChars } = await import("../characters.js"); const __c = __wipeChars["omniman"];
+  if (__c && (__c.hidden || __c.isPlayable === false)) {
+    const ok = __c.hidden === true && __c.isPlayable === false && __c.hasSprites === false;
+    console.log(`${ok ? "✅" : "❌"} omniman is wiped-for-redo: hidden=${__c.hidden} isPlayable=${__c.isPlayable} hasSprites=${__c.hasSprites} — kit suite skipped until revived`);
+    process.exit(ok ? 0 : 1);
+  } }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".json": "application/json" };

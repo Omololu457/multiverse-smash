@@ -34,7 +34,7 @@ const jsErrors = []; page.on("pageerror", e => jsErrors.push(String(e)));
 const state = () => page.evaluate(() => window.__harness.state());
 const p1 = () => page.evaluate(() => window.__harness.p1());
 const cmd = () => page.evaluate(() => window.__harness.benCmd());
-async function waitFrames(n) { const s = (await state()).frame; await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 15000, polling: 16 }); }
+async function waitFrames(n) { const s = (await state()).frame; await page.waitForFunction(([a, b]) => window.__harness.state().frame >= a + b, [s, n], { timeout: 120000, polling: 16 }); }   // frame-based; long ceiling so a loaded machine (slow frames) is not a fail
 async function rec() { const c = await cmd(); if (c?.action) seen.set(c.action, true); return c; }
 const setForm = (k) => page.evaluate(key => window.__harness.benForm(key), k);
 const forcePose = (a) => page.evaluate(x => window.__harness.benPose(x), a);

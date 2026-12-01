@@ -24,18 +24,26 @@ const fireDir = (dir) => page.evaluate(d => window.__harness.p1SpecialDir(d), di
 async function prep(gap) {
   await waitGrounded();
   await page.waitForFunction(() => { const p = window.__harness.p1(); return !p.attacking && !p.currentMove; }, null, { timeout: 4000, polling: 16 }).catch(() => {});
-  await page.evaluate(() => { window.__harness.resetFighterInput("p1"); window.__harness.clearProjectiles?.(); window.__harness.healP2(); window.__harness.fillEnergy?.(); });
+  await page.evaluate(() => { window.__harness.resetFighterInput("p1"); window.__harness.clearProjectiles?.(); window.__harness.healP2(); window.__harness.fillEnergy?.(); window.__gwRec?.clear(); });
   const a = await p1();
   await page.evaluate(x => window.__harness.setP2X(x), a.x + gap * (a.facing || 1));
   await waitFrames(2);
 }
-async function seeHit(nameFrag, maxF = 24) { for (let f = 0; f < maxF; f++) { const pr = await projectiles(); if (pr.some(p => (p.name || "").toLowerCase().includes(nameFrag.toLowerCase()) && !(p.name || "").includes("_impact"))) return true; await waitFrames(1); } return false; }
+// seeHit reads an IN-PAGE per-sim-frame projectile-name recorder (installed after boot, cleared in prep) — node-side
+// per-frame polling misses short-lived constructs when the machine is loaded (each poll costs several round-trips).
+async function seeHit(nameFrag, maxF = 24) {
+  const f0 = (await state()).frame;
+  const has = () => page.evaluate(fr => [...(window.__gwRec || [])].some(n => n.toLowerCase().includes(fr.toLowerCase()) && !n.includes("_impact")), nameFrag);
+  await page.waitForFunction(([fr, a, b]) => [...(window.__gwRec || [])].some(n => n.toLowerCase().includes(fr.toLowerCase()) && !n.includes("_impact")) || window.__harness.state().frame >= a + b, [nameFrag, f0, maxF], { timeout: 60000, polling: 16 }).catch(() => {});
+  return has();
+}
 
 try {
   await page.goto(`${base}/index.html?harness=1&p1=gwen`, { waitUntil: "load" });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());
+  await page.evaluate(() => { const H = window.__harness; window.__gwRec = new Set(); let last = -1; const t = () => { try { const f = H.state().frame; if (f !== last) { last = f; for (const p of H.projectiles()) window.__gwRec.add(p.name || ""); } } catch (e) {} requestAnimationFrame(t); }; requestAnimationFrame(t); });
   await waitFrames(6);
   const g = await p1();
   const def = await page.evaluate(() => window.__harness.charDef("gwen"));
@@ -45,8 +53,11 @@ try {
   check("P1 is Gwen", g.key === "gwen", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("spriteScale 2.25", Math.abs((g.spriteScale || 0) - 2.25) < 0.01, `scale=${g.spriteScale}`);
-  check("HP 1120 / EN 200", g.maxHealth === 1120 && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
-  check("universe ben10 / energyType mana", def.universe === "ben10" && def.traits?.energyType === "mana", `u=${def.universe} e=${def.traits?.energyType}`);
+  // 2026-11-26 roster health rebalance: createFighter multiplies the designed HP by ogHpMult (rosterParity.js).
+  const hpMul = await page.evaluate(k => import("./rosterParity.js").then(m => m.ogHpMult(k)), "gwen");
+  check("HP 1120×ogHpMult / EN 200", g.maxHealth === Math.round(1120 * hpMul) && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  // universe key is "ben_10" since the Ben 10 universe-key merge (6dc55ae73).
+  check("universe ben_10 / energyType mana", def.universe === "ben_10" && def.traits?.energyType === "mana", `u=${def.universe} e=${def.traits?.energyType}`);
 
   console.log("\n── S1: movement/state sheets resolve ──");
   for (const [act, tag] of [["idle","gwen_idle"],["guard","gwen_guard"],["walk","gwen_walk"],["run","gwen_run"],["dash","gwen_dash"],["jump","gwen_jump"],["fall","gwen_jump"],["crouch","gwen_crouch"],["hurt","gwen_hurt"],["knockdown","gwen_knockdown"]]) {

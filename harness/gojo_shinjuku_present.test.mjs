@@ -14,7 +14,7 @@ const step = n => page.evaluate(n => __harness.luffyTest.step(n), n)
 const E = (fn, a) => page.evaluate(fn, a)
 const report = {}
 async function boot(p1, p2, skin = 'default', seed = 50223) {
-  await page.goto(server.base + `/index.html?harness=1&p1=${p1}&p2=${p2}&seed=${seed}`)
+  await page.goto(server.base + `/index.html?harness=1&p1=${p1}&p2=${p2}&seed=${seed}`, { timeout: 120000 })
   await page.waitForFunction(() => window.__harness?.gojoShinjukuTest, null, { timeout: 30000 })
   await E(o => { __harness.rng?.forceSeed?.(o.seed); __harness.start({ p1Skin: o.skin }); __harness.skipToBattle(); __harness.luffyTest.step(2) }, { skin, seed })
 }

@@ -1,18 +1,5 @@
 {
-  "skins": {
-    "sf_dark_sister": {
-      "tag": "darksister",
-      "traceIdentical": true,
-      "actions": 39,
-      "kept": {
-        "strips": 39,
-        "skin": 30124,
-        "changed": 0,
-        "recol": 146031
-      },
-      "fxDraws": 12
-    }
-  },
-  "passes": 22,
-  "failures": 2
+  "skins": {},
+  "passes": 14,
+  "failures": 0
 }

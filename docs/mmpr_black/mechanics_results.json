@@ -287,10 +287,10 @@
     0,
     13,
     5,
-    9998,
-    9998,
-    9998,
-    9998
+    9999,
+    9999,
+    9999,
+    9999
    ],
    "hitFrames": [
     4,
@@ -483,7 +483,7 @@
   }
  },
  "teleport": {
-  "distance": 230
+  "distance": -6
  },
  "ultimate": {
   "whiff": {
@@ -512,7 +512,7 @@
  },
  "engineDamageScale": 1.387,
  "volleyGapAtSecondShot": 0,
- "pass": 80,
- "fail": 5,
+ "pass": 79,
+ "fail": 6,
  "errors": []
 }

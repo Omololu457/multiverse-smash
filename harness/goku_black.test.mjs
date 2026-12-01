@@ -89,7 +89,8 @@ try {
     check("idle plays the FIRST 4 frames (two-variant split)", a.spriteFrames === 4, `frames=${a.spriteFrames}`);
     check("spriteScale applied (skins.js gate) ≈ 1.7", Math.abs((a.spriteScale || 0) - 1.7) < 0.01, `spriteScale=${a.spriteScale}`);
     check("all-rounder energy pool = 200", a.maxEnergy === 200, `maxEnergy=${a.maxEnergy}`);
-    check("all-rounder health pool = 1200", a.maxHealth === 1200, `maxHealth=${a.maxHealth}`);
+    const _hpMult = await page.evaluate(async () => (await import("./rosterParity.js")).ogHpMult("goku_black"));   // 2026-11-27 roster health rebalance: createFighter × ogHpMult
+    check("all-rounder health pool = 1200 × ogHpMult", a.maxHealth === Math.round(1200 * _hpMult), `maxHealth=${a.maxHealth}`);
     check("idle action resolved", a.action === "idle", `action=${a.action}`);
     await page.screenshot({ path: path.join(OUT, "GB_idle.png") });
   }

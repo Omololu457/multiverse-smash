@@ -45,7 +45,7 @@ async function poseIsSprite(action) {
 }
 
 try {
-  await page.goto(`${base}/index.html?harness=1&p1=ben10&p2=ben10`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=ben10&p2=ben10`, { waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
   await page.mouse.click(640, 360);
   await page.evaluate(() => window.__harness.boot());
@@ -53,11 +53,16 @@ try {
 
   // ── REGISTRATION + TRANSFORM IN ──
   section("Registration + transform-in");
+  const POOL = (await p1()).maxHealth;   // human Ben's pool, read before transforming
   const fi = await setForm("feedback");
   check("transforms INTO Feedback (activeAlien=feedback)", fi.activeAlien === "feedback", `active=${fi.activeAlien}`);
-  check("Feedback loads its own sprite set (_skinAnim)", fi.hasSkinAnim === true, `hasSkinAnim=${fi.hasSkinAnim}`);
+  // Legacy `feedback` is now an [EXPERIMENTAL] placeholder form (human frames + Omnitrix tint): its sprite art moved to the READY
+  // `feedback_ov` build (e142ebcc5, 2026-11-18). The own-sprite-set check therefore targets feedback_ov; then back to feedback.
+  { const fo = await setForm("feedback_ov"); check("Feedback (READY feedback_ov) loads its own sprite set (_skinAnim)", fo.activeAlien === "feedback_ov" && fo.hasSkinAnim === true, `active=${fo.activeAlien} hasSkinAnim=${fo.hasSkinAnim}`); await setForm("feedback"); }
   check("name reads Feedback", /Feedback/.test(fi.name || ""), `name=${fi.name}`);
-  check("stats swap to Feedback (maxHealth 980)", (await p1()).maxHealth === 980, `maxHealth=${(await p1()).maxHealth}`);
+  // SHARED HEALTH POOL (Ben 10 framework P2/3, fighters.js applyAlien): transforming never resizes the bar — the human
+  // variant's maxHealth (× the roster HP layers) is the one pool for every form. Was a per-form 980.
+  check("stats swap keeps the shared health pool (maxHealth = Ben's pool)", (await p1()).maxHealth === POOL, `maxHealth=${(await p1()).maxHealth} pool=${POOL}`);
 
   // ── MOVEMENT / STATE SPRITES ──
   section("Movement / state render as sprites");
@@ -109,12 +114,15 @@ try {
   // ── TRANSFORM OUT / ISOLATION ──
   section("Transform out + form isolation");
   const xf = await setForm("xlr8");
-  check("transforms OUT to XLR8 cleanly", xf.activeAlien === "xlr8" && (await p1()).maxHealth === 900, `active=${xf.activeAlien} hp=${(await p1()).maxHealth}`);
+  check("transforms OUT to XLR8 cleanly (same shared pool)", xf.activeAlien === "xlr8" && (await p1()).maxHealth === POOL, `active=${xf.activeAlien} hp=${(await p1()).maxHealth}`);
   const hf = await setForm("human");
   check("reverts to Ben-human cleanly", hf.transformed === false, `transformed=${hf.transformed}`);
   // Absorb must NOT leak to another form: stamp a window, transform to xlr8, confirm xlr8 takes damage.
   await setForm("feedback"); await settle();
-  await page.keyboard.down("l"); await waitFrames(2); await page.keyboard.up("l");   // open absorb window
+  // let the press resolve as FEEDBACK's absorb first — transforming on the same frame handed the buffered Special to XLR8
+  // (its dash-slash then kept the attacker in hitstun so the probe attack never came out).
+  await page.keyboard.down("l"); await waitFrames(2); await page.keyboard.up("l"); await waitFrames(2);   // open absorb window
+  await page.evaluate(() => window.__harness.resetFighterInput?.("p1"));
   await setForm("xlr8");   // transform away mid-window
   { const a = await p1(); await page.evaluate(x => window.__harness.setP2X(x), a.x + 60); await waitFrames(2);
     const hb = (await p1()).health; await page.evaluate(() => window.__harness.p2Attack()); await waitFrames(18);

@@ -591,10 +591,10 @@
    "stunBefore": [
     0,
     5,
-    9998,
-    9998,
-    9998,
-    9998
+    9999,
+    9999,
+    9999,
+    9999
    ],
    "hitFrames": [
     8,
@@ -936,7 +936,7 @@
   "descentHit": 0
  },
  "teleport": {
-  "distance": 230
+  "distance": -6
  },
  "ultimate": {
   "whiff": {
@@ -1014,7 +1014,7 @@
   "jumpApexPx": 550
  },
  "engineDamageScale": 1.387,
- "pass": 101,
- "fail": 3,
+ "pass": 100,
+ "fail": 4,
  "errors": []
 }

@@ -7,6 +7,7 @@
 import { chromium } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { ALT_SUKUNA_VOICE } from "../alt_sukunaVoice.js";
+import { VOICE_FILES } from "../voiceFileManifest.js";   // clips live in voice/<char>/ since eed8273fd (sound.js _resolveSrc reads this manifest)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".json": "application/json" };
 let PASS = 0, FAIL = 0; const check = (n, c, d = "") => { (c ? PASS++ : FAIL++); console.log(`  ${c ? "✅" : "❌"} ${n}${d ? `  — ${d}` : ""}`); };
@@ -16,7 +17,7 @@ const EN = ALT_SUKUNA_VOICE.en, JA = ALT_SUKUNA_VOICE.ja;
 const allClips = [...new Set([...Object.values(EN).flat(), ...Object.values(JA).flat()])];
 
 section("STATIC — clips on disk + pool coverage + tone filter");
-const missing = allClips.filter(c => { const p = path.join(ROOT, c); return !(fs.existsSync(p) && fs.statSync(p).size > 256); });
+const missing = allClips.filter(c => { const p = path.join(ROOT, VOICE_FILES[c] || c); return !(fs.existsSync(p) && fs.statSync(p).size > 256); });
 check(`${allClips.length} referenced clips all present & non-empty`, missing.length === 0, missing.slice(0, 6).join(", "));
 
 const pools = ["intro", "hitReact", "offense", "cast", "castCleave", "castFlame", "castDomain", "win", "exertion"];

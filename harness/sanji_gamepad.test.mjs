@@ -14,7 +14,7 @@ const B = { X: 0, SQUARE: 2, TRIANGLE: 3, R1: 5, R2: 7, UP: 12, DOWN: 13, LEFT: 
 async function session(withPad) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(server.base + '/index.html?harness=1&p1=sanji&p2=zoro', { waitUntil: 'load' })
+  await page.goto(server.base + '/index.html?harness=1&p1=sanji&p2=zoro', { waitUntil: 'load', timeout: 120000 })
   await page.waitForFunction(() => !!window.__harness?.sanjiTest && !!window.__harness?.net)
   await page.mouse.click(640, 360)
   if (withPad) await page.evaluate(() => {

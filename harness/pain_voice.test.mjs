@@ -52,7 +52,9 @@ const facingRight = await page.evaluate(() => (window.__harness.p1().facing || 1
 const FWD = facingRight ? "d" : "a", AWAY = facingRight ? "a" : "d";
 // The cast-voice anti-overlap gate (_atkVoiceCd, 150f ≈ 2.5s) is shared across casts and can't be reset
 // via the read-only p1() proxy, so wait it out before each cast test so the next callout isn't swallowed.
-const prep = async () => { await sleep(2700); await page.evaluate(() => { window.__harness.resetFighterInput?.("p1"); window.__harness.p1ClearCooldowns?.(); window.__harness.setP1Energy?.(210); }); await sleep(70); };
+// Wait the gate out on SIM frames (not wall-clock: under machine load 2.7s of real time can be < 150 frames)
+// and wait for the previous cast to finish so the next input isn't eaten by recovery.
+const prep = async () => { await page.waitForFunction(() => { const c = window.__harness.oroVoiceCd?.("p1"); const p = window.__harness.p1(); return (!c || c.atk === 0) && !p.attacking; }, null, { timeout: 60000, polling: 50 }); await page.evaluate(() => { window.__harness.resetFighterInput?.("p1"); window.__harness.p1ClearCooldowns?.(); window.__harness.setP1Energy?.(210); }); await sleep(70); };
 const firedFromPool = async (poolName) => { const arr = await pool(poolName); const log = await spyLog(); return log.some(f => arr.some(c => f.includes(c))); };
 
 // neutral push
@@ -77,7 +79,11 @@ await page.keyboard.down("p"); await sleep(60); await page.keyboard.down("w"); a
 ok(await firedFromPool("assistCall"), `Charge+↑ (assist) → assistCall voice`);
 // Ultimate = chibaku
 await prep(); await clearSpy();
-await page.keyboard.down("u"); await sleep(90); await page.keyboard.up("u"); await sleep(300);
+// Since the 2026-11-24 roster ult pass (3dc021561, painUlt.js) the ult is a frozen cinematic: frame 0 plays the
+// "Know pain" opener and the "Chibaku Tensei!" callout (pool clip 078) lands on script frame 40 (PN.throwAt), so
+// wait for it on the spy instead of a fixed 300ms wall-clock sleep.
+await page.keyboard.down("u"); await sleep(90); await page.keyboard.up("u");
+{ const arr = await pool("chibaku"); await page.waitForFunction(a => (window.__harness.__sound._sfxSpy || []).some(f => a.some(c => String(f).includes(c))), arr, { timeout: 30000, polling: 50 }).catch(() => {}); }
 ok(await firedFromPool("chibaku"), `Ultimate → chibaku voice (Chibaku Tensei)`);
 
 console.log(`\n════════════════════════════════════════`);

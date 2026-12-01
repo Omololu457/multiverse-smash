@@ -62,7 +62,9 @@ try {
   check("P1 is Killua", g.key === "killua", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("idle uses the atlas at the idle row (Stage 22)", (g.spriteSheet || "").includes("killua_atlas") && g.spriteSourceY === 0, `sheet=${g.spriteSheet} sy=${g.spriteSourceY}`);
-  check("fragile-rushdown HP 1030", g.maxHealth === 1030, `HP=${g.maxHealth}`);
+  // 2026-11-26 roster health rebalance: createFighter multiplies the designed HP by ogHpMult (rosterParity.js).
+  const hpMul = await page.evaluate(k => import("./rosterParity.js").then(m => m.ogHpMult(k)), "killua");
+  check("fragile-rushdown HP 1030×ogHpMult", g.maxHealth === Math.round(1030 * hpMul), `HP=${g.maxHealth}`);
   check("Nen pool 180", g.maxEnergy === 180, `EN=${g.maxEnergy}`);
 
   // ── STAGE 1: movement/state ──

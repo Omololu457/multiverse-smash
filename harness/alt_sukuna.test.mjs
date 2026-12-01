@@ -8,6 +8,7 @@
 import { chromium } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { characters } from "../characters.js";
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-23/27 OG roster + health rebalance: createFighter scales maxHealth by ogHpMult
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".json": "application/json" };
 let PASS = 0, FAIL = 0; const check = (n, c, d = "") => { (c ? PASS++ : FAIL++); console.log(`  ${c ? "✅" : "❌"} ${n}${d ? `  — ${d}` : ""}`); };
@@ -58,7 +59,7 @@ try {
   section("gate + stats");
   const g = await p1();
   check("P1 is Alternate Sukuna on the SpriteHandler", g.key === "alt_sukuna" && g.hasSpriteHandler, `key=${g.key}`);
-  check("idle = alt_sukuna_idle_uniform, scale 1.8, HP1200/EN200", (g.spriteSheet || "").includes("alt_sukuna_idle_uniform") && Math.abs((g.spriteScale || 0) - 1.8) < 0.01 && g.maxHealth === 1200 && g.maxEnergy === 200);
+  check("idle = alt_sukuna_idle_uniform, scale 1.8, HP1200/EN200", (g.spriteSheet || "").includes("alt_sukuna_idle_uniform") && Math.abs((g.spriteScale || 0) - 1.8) < 0.01 && g.maxHealth === Math.round(1200 * ogHpMult("alt_sukuna")) && g.maxEnergy === 200, `HP=${g.maxHealth} (authored 1200 × ogHpMult)`);
   const energyLabel = await page.evaluate(() => window.__harness.energyLabel?.("alt_sukuna") ?? null);
   check("energy label = Cursed Energy", energyLabel === "Cursed Energy" || energyLabel === null, `label=${energyLabel}`);
 
@@ -94,9 +95,16 @@ try {
     // let it fully clear (release gap) so the second Heavy is a genuine fresh EDGE, then tap it INSIDE cleave1's
     // recovery window (startup8+active4 → frames ~12-28). The old fixed timing tapped right at the buffer-clear
     // boundary → intermittently no fresh edge → cleave2 never fired.
-    for (let i = 0; i < 4; i++) { const a = await p1(); if (a.action) acts.add(a.action); await pin(); await waitFrames(1); }
-    await pin();
-    await page.keyboard.down("k"); await waitFrames(2); await page.keyboard.up("k");
+    // Frame-exact (load-robust) follow-up: each evaluate round-trip can cost several frames on a busy machine,
+    // so the old 4×(sample+pin+waitFrames) gap could overshoot the whole 16f recovery. Instead poll IN-PAGE
+    // (pinning the dummy each poll) until the opener is in RECOVERY with the hit latched, then tap Heavy and
+    // hold it until the engine consumes the fresh edge (cleave2 starts) or the string ends.
+    await page.waitForFunction(() => { const h = window.__harness, a = h.p1(); h.setP2X(Math.round(a.x + 42 * (a.facing || 1)));
+      return (a.attackPhase === "recovery" && a.cmdHitLanded) || !a.attacking; }, null, { timeout: 15000, polling: 16 }).catch(() => {});
+    await page.keyboard.down("k");
+    await page.waitForFunction(() => { const a = window.__harness.p1(); return a.currentMove === "altSukunaCleave2" || !a.attacking; }, null, { timeout: 15000, polling: 16 }).catch(() => {});
+    { const a = await p1(); if (a.action) acts.add(a.action); if (a.currentMove) acts.add(a.currentMove); }
+    await page.keyboard.up("k");
     await samp(12); await page.keyboard.up("d");
     const dealt = hp0 - (await p2()).health;
     check("cleave1 → cancel → cleave2 + damage", acts.has("altSukunaCleave1") && acts.has("altSukunaCleave2") && dealt > 0, `acts=[${[...acts]}] −${dealt.toFixed(0)}`);

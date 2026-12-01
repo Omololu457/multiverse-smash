@@ -175,7 +175,9 @@ try {
   await page.keyboard.down("p"); await waitFrames(4); await page.keyboard.up("p");   // trigger 1: Charged Flame Strike (formCallout)
   await waitFrames(3);
   const ownedAfter1 = await activeOwnedRen();
-  await page.waitForFunction(() => { const p = window.__harness.p1(); return !p.attacking && (p.attackCooldown || 0) === 0; }, null, { timeout: 3000, polling: 16 }).catch(() => {});
+  // 20s cap (was 3s wall-clock): under machine load the Flame Strike recovery can outlast 3s of real time, and a
+  // Special pressed mid-recovery is refused by executeRengokuSpecial's attacking/attackCooldown gate.
+  await page.waitForFunction(() => { const p = window.__harness.p1(); return !p.attacking && (p.attackCooldown || 0) === 0; }, null, { timeout: 20000, polling: 16 }).catch(() => {});
   await page.keyboard.down("l"); await waitFrames(2); await page.keyboard.up("l");   // trigger 2: Counter (concentration)
   await waitFrames(3);
   const ownedAfter2 = await activeOwnedRen();

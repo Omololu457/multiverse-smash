@@ -13,6 +13,7 @@
 //     resolves to a beerus_* sheet)
 // ---------------------------------------------------------------------------
 import { chromium } from "playwright";
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -105,7 +106,7 @@ try {
   check("renders as sprites (hasSprites)", g.hasSpriteHandler, "");
   check("idle sheet = beerus_idle_u.png", (g.spriteSheet || "").includes("beerus_idle_u"), `sheet=${g.spriteSheet}`);
   check("spriteScale ≈ 2.12 (HEIGHT-REF: canon ~200cm, God of Destruction — corrected back up from the brief 175cm)", Math.abs((g.spriteScale || 0) - 2.12) < 0.01, `spriteScale=${g.spriteScale}`);
-  check("glass-cannon HP = 1000", g.maxHealth === 1000, `HP=${g.maxHealth}`);
+  check("glass-cannon HP = 1000 × roster HP mult", g.maxHealth === Math.round(1000 * ogHpMult("beerus")), `HP=${g.maxHealth}`);
   check("God-Ki pool = 170", g.maxEnergy === 170, `EN=${g.maxEnergy}`);
 
   // ── MOVEMENT / STATE ─────────────────────────────────────────────────────

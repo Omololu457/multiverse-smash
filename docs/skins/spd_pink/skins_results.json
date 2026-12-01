@@ -1,37 +1,5 @@
 {
-  "skins": {
-    "spdPinkAlienX": {
-      "tag": "alienx",
-      "traceIdentical": true,
-      "actions": 49
-    },
-    "spd_pink_inspired_diamondhead": {
-      "tag": "diamondhead",
-      "traceIdentical": true,
-      "actions": 49
-    },
-    "spd_pink_inspired_upgrade": {
-      "tag": "upgrade",
-      "traceIdentical": true,
-      "actions": 49
-    },
-    "spd_pink_inspired_heatblast": {
-      "tag": "heatblast",
-      "traceIdentical": true,
-      "actions": 49
-    },
-    "spd_pink_inspired_chromastone": {
-      "tag": "chromastone",
-      "traceIdentical": true,
-      "actions": 49
-    },
-    "spd_pink_inspired_shadow": {
-      "tag": "shadow",
-      "traceIdentical": true,
-      "actions": 49
-    }
-  },
-  "indicator": "[\"#11141a\",\"#eef2f8\"]",
-  "passes": 61,
-  "failures": 1
+  "skins": {},
+  "passes": 8,
+  "failures": 0
 }

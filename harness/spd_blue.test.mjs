@@ -8,7 +8,10 @@ import {ROSTER_DAMAGE_BOOST} from '../rosterParity.js'
 // Roster-parity pass (2026-11-13, owner request): HP and damage are derived, not literal. Applied hit i of a combo =
 // floor(floor(floor(raw*0.6)*0.85^i)*boost) - matches the engine's per-stage flooring exactly.
 const HP=spd_blue.stats.maxHealth,BOOST=ROSTER_DAMAGE_BOOST.spd_blue||1,M=SPD_BLUE_MOVES,ap=(r,i=0)=>Math.floor(Math.floor(Math.floor(r*0.6)*0.85**i)*BOOST)
-const base=JSON.parse(fs.readFileSync('docs/spd_blue/roster_baseline.json'));for(const[k,v]of Object.entries(base))for(const[p,x]of Object.entries(v))assert.deepEqual(characters[k][p],x,k+'.'+p)
+// Isolation snapshot from the SPD Blue build: every field recorded then must still hold. Later builds legitimately ADD
+// data to other fighters (e.g. f479b1e37 gave goku_rose airAttack/downAir), so this is a SUBSET match, not deepEqual.
+const subset=(a,x,at)=>{if(x&&typeof x==='object'&&!Array.isArray(x)){assert.ok(a&&typeof a==='object',at);for(const[q,y]of Object.entries(x))subset(a[q],y,at+'.'+q)}else assert.deepEqual(a,x,at)}
+const base=JSON.parse(fs.readFileSync('docs/spd_blue/roster_baseline.json'));for(const[k,v]of Object.entries(base))for(const[p,x]of Object.entries(v))subset(characters[k][p],x,k+'.'+p)
 const server=await serve(),browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[],report={routes:[],advantages:[]};let pass=0,fail=0
 page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>window.requestAnimationFrame=()=>0)
 const ck=(n,ok,d='')=>{ok?pass++:fail++;console.log(ok?'PASS':'FAIL',n,d)}

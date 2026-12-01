@@ -2,6 +2,7 @@
 // Ben's dial — ↓ ↓ then J/K/L/O/P; Mirror = ↓↓ + own button; ↓↓ + U = Burrow / Super Samurai / Mirror.
 // Run: node harness/ns_squad.test.mjs
 import { chromium } from 'playwright'
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult
 import { serve } from './ben10_test_utils.mjs'
 let pass = 0, fail = 0
 const ck = (name, cond, info = '') => { if (cond) { pass++; console.log('PASS', name) } else { fail++; console.log('FAIL', name, info) } }
@@ -38,7 +39,7 @@ const tap = async (page, k, n = 2) => { await page.keyboard.down(k); await step(
 const dial = async (page, k, hold = 2) => { await tap(page, 's'); await tap(page, 's'); await page.keyboard.down(k); await step(page, hold); await page.keyboard.up(k); await step(page, 2) }
 try {
   let page = await open(), s = await st(page)
-  ck('B. starts as Shane with squad HP 1320, ninja engine live', s.form === 'ns_red' && s.key === 'ns_red' && s.max === 1320 && s.hp === 1320 && s.ninja, JSON.stringify(s))
+  ck('B. starts as Shane with squad HP 1320, ninja engine live', s.form === 'ns_red' && s.key === 'ns_red' && s.max === Math.round(1320 * ogHpMult('ns_squad')) && s.hp === s.max && s.ninja, JSON.stringify(s))
   const KEYS = { ns_yellow: 'k', ns_blue: 'l', ns_navy: 'o', ns_green: 'p', ns_red: 'j' }
   const hp0 = s.hp
   for (const [form, k] of Object.entries(KEYS)) {

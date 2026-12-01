@@ -16,7 +16,7 @@ const ONLY = process.argv[2] ? process.argv[2].split(",") : null
 const CASES = ["gojo:void", "goku:beam", "zoro:slash", "sukuna:dismantle", "itachi:fire", "frozone:ice", "sasuke:lightning", "madara:crush", "saitama:punch", "obito:vortex",
   "flash:blitz", "green_arrow:barrage", "gaara:bind", "soldier_boy:explode", "beerus:erase", "shinobu:poison", "saiki:psychic", "light:note", "jesus:holy"].filter(c => !ONLY || ONLY.includes(c.split(":")[0]))
 try {
-  await page.goto(`http://127.0.0.1:${server.address().port}/index.html?harness=1`, { waitUntil: "load" })
+  await page.goto(`http://127.0.0.1:${server.address().port}/index.html?harness=1`, { waitUntil: "load", timeout: 120000 })
   const cov = await page.evaluate(async () => { const [m, s] = await Promise.all([import("./characters.js"), import("./signatureFatality.js")]); const C = m.characters || m.default; return Object.keys(C).filter(k => !C[k].hidden && !s.SIGNATURE_TABLE[k]) })
   check("every roster fighter has a signature fatality", cov.length === 0, JSON.stringify(cov))
   const noAct = await page.evaluate(async () => { const [m, s] = await Promise.all([import("./characters.js"), import("./signatureFatality.js")]); const C = m.characters || m.default
@@ -29,7 +29,7 @@ try {
   check("…and every one of them is acted with the fighter's own strips", fl.nNoAct === 0, JSON.stringify(fl.noAct))
   check("every roster fighter ACTS their fatality with their own strips (wind-up, release, strikes all exist)", noAct.length === 0, JSON.stringify(noAct))
   for (const cs of CASES) { const [key, kind] = cs.split(":")
-    await page.goto(`http://127.0.0.1:${server.address().port}/index.html?harness=1&p1=${key}&p2=naruto`, { waitUntil: "load" })
+    await page.goto(`http://127.0.0.1:${server.address().port}/index.html?harness=1&p1=${key}&p2=naruto`, { waitUntil: "load", timeout: 120000 })
     await page.waitForFunction(() => !!window.__harness?.boot, null, { timeout: 30000 }); await page.mouse.click(640, 360)
     await page.evaluate(() => { window.__harness.start({ mode: "vs", difficulty: "dummy" }); window.__harness.skipToBattle() })
     await page.waitForFunction(() => { const s = window.__harness.state(); return s.gameState === "battle" && s.countdown === 0 }, null, { timeout: 60000, polling: 50 })

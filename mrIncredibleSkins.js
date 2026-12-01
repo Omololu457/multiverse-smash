@@ -15,4 +15,14 @@ for(const [skin,forms] of Object.entries(MR_FORM_SKINS))for(const [form,base] of
  }
  variants.set(skin+':'+form,list)
 }
-export function mrVisual(f){if(f?.rosterKey!=='mr_incredible')return;const skin=MR_FORM_SKINS[f.skinId]?f.skinId:'default',form=f._mrIncredible?.visual||'veteran';f._skinAnim=variants.get(skin+':'+form)[(f._mrIncredible?.serial||0)%4]}
+// SKIN FIX (2026-11-30, owner: "Mr. Incredible's new skins don't stick"): the CREATIVE (mr_incredible_cs*) and EDO TENSEI skins
+// live outside the 11-skin table as `<sheet>__<tag>.png` beside the default VETERAN sheets. They used to fall to 'default' here
+// (this runs every tick → the skin was wiped). Now the default variant is retagged to that art (veteran only — prime has no
+// tagged sheets, so prime keeps the default prime art and the skin comes back with the veteran form).
+const tagged=new Map()
+const SKIN_TAG=f=>{if(MR_FORM_SKINS[f.skinId])return null;if(f.skinId==='mr_incredible_edoTensei')return 'edo';const m=/^mr_incredible_(cs[a-z0-9]+)$/.exec(f.skinId||'');return m?m[1]:null}
+const retag=a=>a&&typeof a==='object'&&typeof a.sheet==='string'&&a.sheet.includes('/veteran/')?{...a,sheet:a.sheet.replace(/(__[a-z0-9]+)?\.png$/,'')+'__'+retag.tag+'.png'}:a
+function taggedVariant(tag,i){const k=tag+':'+i;let v=tagged.get(k);if(!v){retag.tag=tag;const base=variants.get('default:veteran')[i];v=Object.fromEntries(Object.entries(base).map(([n,a])=>[n,retag(a)]));tagged.set(k,v)}return v}
+export function mrVisual(f){if(f?.rosterKey!=='mr_incredible')return;const tag=SKIN_TAG(f),form=f._mrIncredible?.visual||'veteran',i=(f._mrIncredible?.serial||0)%4
+ if(tag&&form==='veteran'){f._skinAnim=taggedVariant(tag,i);return}
+ const skin=MR_FORM_SKINS[f.skinId]?f.skinId:'default';f._skinAnim=variants.get(skin+':'+form)[i]}

@@ -30,7 +30,7 @@ const UP = CHAR.toUpperCase();
 
 try {
   console.log(`\n════ CLONE-CHOREOGRAPHY VERIFY — ${UP} (p2=${P2}) ════`);
-  await page.goto(`${base}/index.html?harness=1&p1=${CHAR}&p2=${P2}`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=${CHAR}&p2=${P2}`, { waitUntil: "load", timeout: 120000 });
   await boot();
   await sleep(400);
 
@@ -72,7 +72,7 @@ try {
 
     console.log("\n── NARUTO UNAFFECTED ──");
     check("Naruto is NOT in the generic roster (keeps his own module)", !roster.includes("naruto"), "");
-    await page.goto(`${base}/index.html?harness=1&p1=naruto&p2=sasuke`, { waitUntil: "load" });
+    await page.goto(`${base}/index.html?harness=1&p1=naruto&p2=sasuke`, { waitUntil: "load", timeout: 120000 });
     await boot(); await sleep(300);
     await P(() => window.__harness.narutoChoreoClear());
     const nb = await P(() => window.__harness.narutoBarrage());
@@ -138,7 +138,7 @@ try {
 
   console.log("\n── NARUTO UNAFFECTED ──");
   check("Naruto is NOT in the generic roster (keeps his own module)", !roster.includes("naruto"), JSON.stringify(roster));
-  await page.goto(`${base}/index.html?harness=1&p1=naruto&p2=sasuke`, { waitUntil: "load" });
+  await page.goto(`${base}/index.html?harness=1&p1=naruto&p2=sasuke`, { waitUntil: "load", timeout: 120000 });
   await boot(); await sleep(300);
   await P(() => window.__harness.narutoChoreoClear());
   const nb = await P(() => window.__harness.narutoBarrage());

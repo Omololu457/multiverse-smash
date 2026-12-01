@@ -22,7 +22,7 @@ const page=await browser.newPage({viewport:{width:1280,height:720}});
 const jsErrors=[];page.on("pageerror",e=>jsErrors.push(String(e)));
 const st=()=>page.evaluate(()=>window.__harness.state());
 const p1=()=>page.evaluate(()=>window.__harness.p1());const p2=()=>page.evaluate(()=>window.__harness.p2());
-async function wf(n){const s=(await st()).frame;await page.waitForFunction(([a,c])=>window.__harness.state().frame>=a+c,[s,n],{timeout:20000,polling:16});}
+async function wf(n){const s=(await st()).frame;await page.waitForFunction(([a,c])=>window.__harness.state().frame>=a+c,[s,n],{timeout:Math.max(20000,n*80),polling:16});}   // timeout scales with frame count (640f holds ran past a flat 20s under load)
 async function settle(){await page.evaluate(()=>{window.__harness.healP1();window.__harness.healP2();window.__harness.resetFighterInput?.("p1");window.__harness.fillEnergy?.();});await page.waitForFunction(()=>{const p=window.__harness.p1();return p.grounded&&!p.attacking&&(p.attackCooldown||0)<=0;},null,{timeout:8000,polling:16}).catch(()=>{});await wf(2);}
 
 try {

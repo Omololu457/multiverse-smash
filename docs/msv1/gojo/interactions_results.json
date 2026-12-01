@@ -12,7 +12,7 @@
   }
  },
  "drones": {
-  "off": 14,
+  "off": 20,
   "l1": {
    "dmg": 0,
    "stoppedProj": 2
@@ -23,7 +23,7 @@
   }
  },
  "enoch": {
-  "off": 12,
+  "off": 18,
   "l1": {
    "dmg": 0,
    "stopped": 6

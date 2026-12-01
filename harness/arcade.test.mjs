@@ -15,6 +15,8 @@ const server=await srv(); const base=`http://127.0.0.1:${server.address().port}`
 const browser=await chromium.launch({headless:true, args:["--autoplay-policy=no-user-gesture-required"]});
 const ctx=await browser.newContext({viewport:{width:1280,height:720}});
 const page=await ctx.newPage();
+// Load-robust: the page pulls hundreds of assets; on a busy machine goto/reload + the default 30s waits time out.
+page.setDefaultNavigationTimeout(180000); page.setDefaultTimeout(120000);
 const jsErrors=[]; page.on("pageerror",e=>jsErrors.push(String(e)));
 // Frame-based wait (n sim frames), so the run behaves the same on a slow/loaded headless browser as at 60 fps.
 // Falls back to wall time when the frame counter is unavailable (between page loads).
@@ -34,6 +36,21 @@ async function playFight(){
     if(g==="arcadeRivalIntro"){ await H("arcadeAdvance"); await wf(2); continue; }
     if(g==="intro"){ await page.evaluate(()=>{try{window.__harness.skipToBattle();}catch(e){}}); await wf(2); continue; }
     if(g==="battle"){ await page.evaluate(()=>window.__harness.forceP1Win()); await wf(6); continue; }
+    await wf(4);
+  }
+  return (await gs())==="victory";
+}
+// FAST win for the SETUP fights of the later sections (which only need to REACH a given fight): the full
+// Naruto run above already proves the real KO → round-break → victory flow, and each real best-of-3 now runs
+// ~900 frames (round-break laps), so replaying 7 more real fights blew the suite's wall-clock budget on a
+// loaded machine. forceMatchWin ends the match through the SAME _checkMatchOver → updateArcadeOutcome path.
+async function fastWin(){
+  for(let i=0;i<200;i++){
+    const g=await gs();
+    if(g==="victory") return true;
+    if(g==="arcadeRivalIntro"){ await H("arcadeAdvance"); await wf(2); continue; }
+    if(g==="intro"){ await page.evaluate(()=>{try{window.__harness.skipToBattle();}catch(e){}}); await wf(2); continue; }
+    if(g==="battle"){ await H("forceMatchWin","p1"); await wf(2); continue; }
     await wf(4);
   }
   return (await gs())==="victory";
@@ -102,14 +119,14 @@ try {
   section("Boss designation — the boss char doesn't fight a mirror of itself");
   await H("arcadeStart","obito","easy"); await wf(3);
   // Jump straight to the boss fight by continuing 6 times (win each).
-  for(let n=1;n<=6;n++){ await playFight(); await H("arcadeContinue"); await wf(3); }
+  for(let n=1;n<=6;n++){ await fastWin(); await H("arcadeContinue"); await wf(3); }
   inf=await info();
   check("Obito's boss fight opponent is the ALT boss (gojo), not obito", inf.role==="boss" && inf.p2==="gojo", `role=${inf.role} p2=${inf.p2}`);
 
   // ══ Loss → CONTINUE keeps you on the SAME fight and counts the continue ══
   section("Continue — losing offers a continue that refights the same fight");
   await H("arcadeStart","gojo","easy"); await wf(3);
-  await playFight(); await H("arcadeContinue"); await wf(3);   // now on fight 2
+  await fastWin(); await H("arcadeContinue"); await wf(3);   // now on fight 2
   let before=await info();
   check("on fight 2 before the loss", before.fightNum===2, `f=${before.fightNum}`);
   await loseFight();

@@ -67,7 +67,8 @@ try {
     check("Ascension gives Jesus upward velocity", (await p1()).vy < 0, `vy=${(await p1()).vy.toFixed(1)}`); }
 
   console.log("\n── Blessed Roar (Down) damages AND heals (genuine lifesteal) ──");
-  { await prep(90); await P(() => window.__harness.setP1Health?.(900)); await waitFrames(2);   // drop Jesus below max so lifesteal is observable
+  { await prep(200);   // 2026-11-30: from range — up close ↓ + Special is now the Divine Brawler Earthshaker (jesusBrawler.js)
+    await P(() => window.__harness.setP1Health?.(900)); await waitFrames(2);   // drop Jesus below max so lifesteal is observable
     const php0 = (await p1()).health, hp0 = (await p2()).health;
     await spec("D");
     await page.waitForFunction(h => window.__harness.p2().health < h, hp0, { timeout: 6000, polling: 16 }).catch(() => {});

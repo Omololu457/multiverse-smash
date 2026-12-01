@@ -83,10 +83,13 @@ try {
 
   st = await padState();
   check("mode select starts on the first row (TRAINING)", st.selId === "training", `selId=${st.selId}`);
-  // Mode select is a 4×2 tile grid (2026-11-26 menu redesign): DOWN drops a row, RIGHT steps a column.
-  await padNav({ down: true }); await padNav({ right: true });
+  // Mode select is a 4-column tile grid (2026-11-26 menu redesign): DOWN drops a row, RIGHT steps a column.
+  // MSV1-STORY added the STORY tile at index 3 (ui.js _MODE_TILES: training,vs,pvp,story | arcade,tower,ffa,aivsai | back),
+  // so row 2 now starts at ARCADE: DOWN → ARCADE (4), RIGHT → TOWER (5).
+  await padNav({ down: true }); st = await padState(); const downId = st.selId
+  await padNav({ right: true });
   st = await padState();
-  check("d-pad walks the mode tile grid (DOWN → TOWER, RIGHT → FREE-FOR-ALL)", st.idx === 5 && st.selId === "ffa", `idx=${st.idx} selId=${st.selId}`);
+  check("d-pad walks the mode tile grid (DOWN → ARCADE, RIGHT → TOWER)", downId === "arcade" && st.idx === 5 && st.selId === "tower", `down=${downId} idx=${st.idx} selId=${st.selId}`);
 
   // BACK out to the title via the on-screen BACK row (Circle), proving reverse navigation on a rect menu.
   await padNav({ back: true });

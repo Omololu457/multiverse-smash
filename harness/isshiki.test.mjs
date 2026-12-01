@@ -69,7 +69,9 @@ try {
   check("renders on the SpriteHandler (not a procedural box)", g.hasSpriteHandler, "");
   check("idle sheet = isshiki_idle_uniform", (g.spriteSheet || "").includes("isshiki_idle_uniform"), `sheet=${g.spriteSheet}`);
   check("spriteScale = 1.40", Math.abs((g.spriteScale || 0) - 1.40) < 0.01, `${g.spriteScale}`);
-  check("HP 1300 / EN 200", g.maxHealth === 1300 && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  // 2026-11-26 roster health rebalance: createFighter multiplies the designed HP by ogHpMult (rosterParity.js).
+  const hpMul = await page.evaluate(k => import("./rosterParity.js").then(m => m.ogHpMult(k)), "isshiki");
+  check("HP 1300×ogHpMult / EN 200", g.maxHealth === Math.round(1300 * hpMul) && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
   const portrait = await page.evaluate(() => window.__harness.charPortrait("isshiki"));
   check("portrait wired to ./isshiki_portrait.png", (portrait || "").includes("isshiki_portrait"), `portrait=${portrait}`);
   const energyLabel = await page.evaluate(() => window.__harness.energyLabel?.("p1") ?? null);

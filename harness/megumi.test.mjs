@@ -50,10 +50,13 @@ try {
   let s = await state(), r, m
   const D = await S('H.data()')
   // ── identity + movement ──
-  ck('both slots megumi_fushiguro, HP 1000, Energy max 100', s.a.key === 'megumi_fushiguro' && s.a.maxHp === HP && s.b.maxHp === HP && await S('H.raw().maxEnergy') === 100)
+  // 2026-11-27 roster health rebalance: createFighter scales maxHealth by rosterParity.ogHpMult (weak-tier/balance rows)
+  const LIVE_HP = Math.round(HP * await page.evaluate(async k => (await import('./rosterParity.js')).ogHpMult(k), 'megumi_fushiguro'))
+  ck(`both slots megumi_fushiguro, HP 1000 × ogHpMult = ${LIVE_HP}, Energy max 100`, s.a.key === 'megumi_fushiguro' && s.a.maxHp === LIVE_HP && s.b.maxHp === LIVE_HP && await S('H.raw().maxEnergy') === 100)
   ck('maxJumps 2 (the shared double jump)', s.a.maxJumps === 2, `${s.a.maxJumps}`)
   await reset(400); await page.keyboard.down('d'); await step(12); const vxw = (await state()).a.vx; await page.keyboard.up('d'); await step(10)
-  const rawSp = await S('H.raw().speed'), formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)); report.movement = { walkVx: vxw, liveSpeedStat: rawSp, formula }
+  const rawSp = await S('H.raw().speed'), formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)) * await page.evaluate(async k => (await import('./physics.js')).WALK_FEEL * (await import('./rosterParity.js')).ogSpeedMult(k), 'megumi_fushiguro'); report.movement = { walkVx: vxw, liveSpeedStat: rawSp, formula }
+  // shared walk = band × WALK_FEEL 1.15 (roster walk ×1.15, 2026-11-21) × ogSpeedMult (weak-tier speed row) — physics.js walkSpeed
   ck('walk = the shared physics formula (no Megumi-only slowdown)', Math.abs(vxw - formula) < 0.01, `${vxw} vs ${formula}`)
   await reset(300); await tap(['d'], 1); await step(2); await tap(['d'], 1); await step(6); s = await state()
   ck('double-tap = the shared dash (speed 92 < teleport tier; stays in front of the foe)', s.a.x < s.b.x && s.a.x - 1300 > 30, JSON.stringify({ ax: s.a.x, bx: s.b.x }))

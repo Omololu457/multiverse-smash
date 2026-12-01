@@ -10,11 +10,14 @@
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { serve } from './ben10_test_utils.mjs'
+import { ogHpMult, ogSpeedMult } from '../rosterParity.js'
+import { WALK_FEEL } from '../physics.js'
 const server = await serve(), browser = await chromium.launch({ headless: true }), page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 const errors = [], report = { routes: [], moves: {}, movement: {}, lev: {}, spells: {}, shell: {}, ultimate: {}, misc: {} }; let pass = 0, fail = 0
 page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => window.requestAnimationFrame = () => 0)
 const ck = (n, ok, d = '') => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : d) }
-const HP = 1080, SC = 1.95, sc = v => Math.round(v * SC)
+// 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult (rosterParity.js)
+const HP = Math.round(1080 * ogHpMult('raven')), SC = 1.95, sc = v => Math.round(v * SC)
 const step = n => page.evaluate(n => __harness.luffyTest.step(n), n)
 const state = () => page.evaluate(() => { const H = __harness.ravenTest, b = H.raw('p2'); return { a: H.state(), b: H.state('p2'), stun: b.hitstun, block: b.blockstun, combo: H.raw().comboCounter, ult: H.ult(), proj: H.projectiles(), hud: H.hud() } })
 const S = (expr, arg) => page.evaluate(([e, a]) => { const H = __harness.ravenTest; return (new Function('H', 'a', 'return ' + e))(H, a) }, [expr, arg])
@@ -58,7 +61,7 @@ try {
   ck('maxJumps 2 (the shared double jump)', s.a.maxJumps === 2, `${s.a.maxJumps}`)
   await reset(400); await page.keyboard.down('d'); await step(12); const vxw = (await state()).a.vx; await page.keyboard.up('d'); await step(10)
   const rawSp = await S('H.raw().speed'), authored = await page.evaluate(async () => (await import('./ravenData.js')).raven.stats.speed)
-  const formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)); report.movement = { walkVx: vxw, liveSpeedStat: rawSp, authored, formula }
+  const formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)) * WALK_FEEL * ogSpeedMult('raven');   // shared walk: tier band × WALK_FEEL (2026-11-21 roster walk ×1.15) × OG/weak-tier speed buff report.movement = { walkVx: vxw, liveSpeedStat: rawSp, authored, formula }
   ck('authored agile speed stat 94 (peers: Beast Boy / S.P.D. Pink 92, White 97)', authored === 94, `${authored}`)
   ck('walk = the shared physics formula of the live speed stat (no Raven-only slowdown)', Math.abs(vxw - formula) < 0.01, `${vxw} vs ${formula} (live stat ${rawSp})`)
   // shared double jump: W, then W again in the air → jumpCount 2; a third W adds nothing

@@ -77,7 +77,8 @@ try {
   const g = await p1();
   check("P1 = green_samurai_ranger", g.key === "green_samurai_ranger", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
-  check("HP 1190 / EN 165 / scale 1.85", g.maxHealth === 1190 && g.maxEnergy === 165 && Math.abs(g.spriteScale - 1.85) < 0.01, `HP=${g.maxHealth} EN=${g.maxEnergy} scale=${g.spriteScale}`);
+  const _hpMult = await page.evaluate(async () => (await import("./rosterParity.js")).ogHpMult("green_samurai_ranger"));   // 2026-11-27 roster health rebalance: createFighter × ogHpMult
+  check("HP 1190×ogHpMult / EN 165 / scale 1.85", g.maxHealth === Math.round(1190 * _hpMult) && g.maxEnergy === 165 && Math.abs(g.spriteScale - 1.85) < 0.01, `HP=${g.maxHealth} EN=${g.maxEnergy} scale=${g.spriteScale}`);
   check("portrait file exists on disk", fs.existsSync(path.join(ROOT, "samurai_ranger_forest_portrait.png")), "");
 
   section("base normals connect + correct sheets");

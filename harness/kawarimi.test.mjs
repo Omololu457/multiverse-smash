@@ -26,7 +26,7 @@ const p2s=()=>page.evaluate(()=>window.__harness.p2State());
 const shot=n=>page.screenshot({path:path.join(OUT,n)});
 async function grounded(){await page.waitForFunction(()=>{const p=window.__harness.p1();return p.grounded&&Math.abs(p.vy)<0.5;},null,{timeout:6000}).catch(()=>{});}
 async function bootAs(p1k,p2k="sasuke"){
-  await page.goto(`${baseURL}/index.html?harness=1&p1=${p1k}&p2=${p2k}`,{waitUntil:"load"});
+  await page.goto(`${baseURL}/index.html?harness=1&p1=${p1k}&p2=${p2k}`,{ waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(()=>!!window.__harness,null,{timeout:15000});
   await page.mouse.click(640,360);
   await page.evaluate(()=>window.__harness.boot());

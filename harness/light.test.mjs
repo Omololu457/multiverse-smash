@@ -37,7 +37,8 @@ try {
   check("P1 is Light Yagami", g.key === "light", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("spriteScale 1.9", Math.abs((g.spriteScale || 0) - 1.9) < 0.01, `scale=${g.spriteScale}`);
-  check("HP 1080 / EN 200 (deep Kira pool)", g.maxHealth === 1080 && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  const _hpMult = await page.evaluate(async () => (await import("./rosterParity.js")).ogHpMult("light"));   // 2026-11-27 roster health rebalance: createFighter × ogHpMult
+  check("HP 1080×ogHpMult / EN 200 (deep Kira pool)", g.maxHealth === Math.round(1080 * _hpMult) && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
   const def = await page.evaluate(() => window.__harness.charDef("light"));
   check("energyType kira", def?.traits?.energyType === "kira", `type=${def?.traits?.energyType}`);
   const portraitOK = fs.existsSync(path.join(ROOT, "light_portrait.png"));

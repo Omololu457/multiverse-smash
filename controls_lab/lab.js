@@ -18,6 +18,7 @@ const S = {
   selMove: null, selCombo: null, focus: "ui", device: "keyboard", boxes: false,
   history: [], heldKeys: new Set(), viewKeys: new Set(), mastered: lsGet(LS.mastered, { combos: {}, moves: {} }),
   task: null,     // { kind:"demo"|"yourturn"|"trial", … }
+  alien: null,    // Ben / Albedo: the alien picked in the Move List's "Practice as" picker (null = human Ben)
   roster: [],
 }
 let ctl = null
@@ -54,8 +55,9 @@ async function selectChar(key, { initial = false } = {}) {
   $("#charUni").textContent = S.roster.find(r => r.key === key)?.universeLabel || ""
   const img = $("#charPortrait"); if (C?.portrait) { img.src = C.portrait; img.style.visibility = "" } else img.style.visibility = "hidden"
   setAccent(eng.accent(key))
-  const r = buildMoves(eng.mods, key)
-  S.moves = [...r.moves, ...finisherMoves(key)]; S.notes = r.notes; S.selMove = null
+  if (!isOmni(key)) S.alien = null
+  const r = buildMoves(eng.mods, key, S.alien)
+  S.moves = S.alien ? r.moves : [...r.moves, ...finisherMoves(key)]; S.notes = r.notes; S.selMove = null
   await loadCombos()
   S.combos = (S.allCombos || []).filter(c => c.char === key && c.status === "verified")
   S.selCombo = S.combos[0] || null
@@ -327,6 +329,30 @@ function moveCard(m, compact = false) {
     ${compact ? "" : `<div class="row">${tags}</div><div class="desc">${esc(m.desc || "")}</div>`}
   </div>`
 }
+// ── Ben / Albedo ALIEN PICKER ("Practice as"): pick an alien → its Move List, and the arena turns into it for Take Control
+const isOmni = k => k === "ben10" || k === "albedo"
+const readyAliens = () => (eng.mods.aliens?.BEN10_ALIEN_REGISTRY || []).filter(d => d.status === "ready").map(d => ({ id: d.id, name: d.displayName || d.id })).sort((a, b) => a.name.localeCompare(b.name))
+function alienPickerHTML() {
+  if (!isOmni(S.key)) return ""
+  return `<div class="note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Practice as:</b>
+    <select class="nav" data-nav="actions" id="alienPick" style="font:inherit;padding:4px 8px;border-radius:8px;background:#0b1220;color:#e5e7eb;border:1px solid #334155">
+      <option value="">Human ${esc(eng.mods.characters[S.key]?.name || "Ben")} (all moves)</option>
+      ${readyAliens().map(a => `<option value="${esc(a.id)}"${S.alien === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}
+    </select>${S.alien ? `<span class="hint">Only ${esc(readyAliens().find(a => a.id === S.alien)?.name || S.alien)}'s moves are listed; the arena has transformed — ▶ TAKE CONTROL to play as it.</span>` : ""}</div>`
+}
+async function pickAlien(id) {
+  stopTask(); S.alien = id || null
+  const r = buildMoves(eng.mods, S.key, S.alien)
+  S.moves = S.alien ? r.moves : [...r.moves, ...finisherMoves(S.key)]; S.notes = r.notes; S.selMove = null
+  renderMode()
+  if (!S.alien) { await eng.reset(); return }
+  const m = S.moves.find(x => x.labLoadout) ; if (!m) return
+  equipLoadout(m); await eng.reset({ gap: 34 })
+  setVeil(true, `Turning into ${readyAliens().find(a => a.id === S.alien)?.name || S.alien}…`)
+  const prep = m.script.slice(0, m.prepLen); const f = liveP1()
+  try { await eng.play(prep, { onStep: () => { const lp = liveP1(); if (lp) lp.energy = lp.maxEnergy } }) } catch (_) {}
+  setVeil(false); if (f) toast(`Now ${f.transformed ? "transformed" : "human"} — ${S.alien}`)
+}
 function movesHTML() {
   const groups = {}
   for (const m of S.moves) (groups[m.section] = groups[m.section] || []).push(m)
@@ -337,6 +363,7 @@ function movesHTML() {
       <button class="nav sm" data-act="replay" data-nav="actions" ${sel ? "" : "disabled"}>⟲ Replay</button>
       <button class="nav sm" data-act="slow" data-nav="actions" ${sel ? "" : "disabled"}>0.5× Slow</button>
       <button class="nav sm" data-act="yourturn" data-nav="actions" ${sel ? "" : "disabled"}>✋ Your turn</button></div>
+    ${alienPickerHTML()}
     <div class="note" id="moveStatus">${sel ? `Selected: <b>${esc(sel.name)}</b>` : "Press ▶ Play all to watch every move, or pick one to watch it on the dummy."}</div>
     <div class="scroll" id="listScroll">${Object.entries(groups).map(([sec, ms]) => `<div class="sec">${esc(sec.toUpperCase())}</div>` + ms.map(m => moveCard(m)).join("")).join("")}
     ${S.notes.length ? `<div class="sec">PASSIVES</div>` + S.notes.map(n => `<div class="card"><div class="nm">${esc(n.name)}</div><div class="desc">${esc(n.desc || "")}</div></div>`).join("") : ""}</div>`
@@ -427,10 +454,15 @@ async function runDemo({ script, at, steps, lesson = null, also = null, gap = 34
 // extra "it happened" signal on top of the Academy detector: a named attack, or ("*") any attack starting
 function alsoHit(also, now) {
   if (also === "grabbed") { try { return !!eng.p2()?.isGrabbed } catch (_) { return false } }
+  if (also === "cast") { const f = liveP1(); return !!(f && f.transformed && (f.attacking || f._spriteCastTimer > 0 || (f.omnitrix?.formState && Object.values(f.omnitrix.formState).some(v => v && typeof v === "object" && "t" in v && !Array.isArray(v))))) }   // an alien Special / Ultimate started (picker cards)
+  if (typeof also === "string" && also.startsWith("form:")) {   // a READY-form state field turned truthy (Alien X rows: "form:council", "form:stats.blinks")
+    const fs = liveP1()?.omnitrix?.formState; if (!fs) return false
+    return !!also.slice(5).split(".").reduce((o, k) => (o == null ? o : o[k]), fs)
+  }
   if (also === "dna_drop") { const f = liveP1(); return !!(f?._dna?.scanKey && !f._dna.active && f.rosterKey === S.key) }   // turned back from the DNA form
   return !!also && !!now?.attackName && (also === "*" || now.attackName === also)
 }
-function runMoveDemo(m, slow = false) { return runDemo({ script: m.script, at: m.at, steps: m.parsed.steps, lesson: m.lesson, also: m.also, gap: m.gap, slow, dummy: m.labDummy, prepLen: m.prepLen, refill: m.labRefill }) }
+function runMoveDemo(m, slow = false) { equipLoadout(m); return runDemo({ script: m.script, at: m.at, steps: m.parsed.steps, lesson: m.lesson, also: m.also, gap: m.gap, slow, dummy: m.labDummy, prepLen: m.prepLen, refill: m.labRefill }) }
 // the LIVE P1 (eng.p1() is a snapshot) — only for the Lab's own setup writes (meter refill) and DNA-form reads
 function liveP1() { try { return eng.h.kevinTest?.raw?.() || null } catch (_) { return null } }
 // A move can ask for a different training dummy (kit `labDummy`: the DNA rows need a SCANNABLE foe — the default dummy
@@ -452,8 +484,10 @@ async function demoMove(m, slow = false) {
   return r
 }
 
+// kit `labLoadout` (Alien X rows): equip that Omnitrix loadout before the reset — only when the slots differ (rebuild is slow)
+function equipLoadout(m) { if (m?.labLoadout) applyComboSetup(eng, { benLoadout: m.labLoadout }) }
 async function yourTurnMove(m) {
-  stopTask(); S.selMove = m; renderMode()
+  stopTask(); S.selMove = m; renderMode(); equipLoadout(m)
   await ensureDummy(m.labDummy)
   takeControl(true)
   const task = S.task = { kind: "yourturn" }
@@ -771,6 +805,7 @@ function wireUI() {
   setZoom(lsGet(LS.zoom2, 1.25))   // a mild zoom by default; the button cycles OFF / 1.25× / 1.5×
   $("#hitboxBtn").onclick = () => { S.boxes = !S.boxes; $("#hitboxBtn").textContent = `Boxes: ${S.boxes ? "ON" : "OFF"}`; if (!S.boxes) drawBoxes() }
   $("#arenaShield").onclick = () => { if (pickerOpen()) return; takeControl(true) }
+  $("#modePanel").onchange = e => { if (e.target.id === "alienPick") pickAlien(e.target.value) }
   $("#modePanel").onclick = e => {
     const a = e.target.closest("[data-act]")
     if (a) return onAction(a.dataset.act)
@@ -863,6 +898,6 @@ window.__lab.feedUser = async (script) => {
   S.userFeed = null
   for (const k of Object.keys(eng._held)) if (eng._held[k]) eng.forwardKey("keyup", k)
 }
-window.__lab.api = { selectChar, setMode, armStage, buildStages, runMoveDemo, demoMove, startTrial, runDemo, takeControl, openPicker, closePicker, navMove, activateFocused, cycleMode, verifyCombo: async (c, o) => { await ensureDummy(null); return verifyCombo(eng, c, o) }, comboScript, comboSteps, buildMoves: k => buildMoves(eng.mods, k) }
+window.__lab.api = { pickAlien, selectChar, setMode, armStage, buildStages, runMoveDemo, demoMove, startTrial, runDemo, takeControl, openPicker, closePicker, navMove, activateFocused, cycleMode, verifyCombo: async (c, o) => { await ensureDummy(null); return verifyCombo(eng, c, o) }, comboScript, comboSteps, buildMoves: (k, a) => buildMoves(eng.mods, k, a) }
 
 boot()

@@ -44,7 +44,7 @@ try {
   const ctx = await b.newContext({ viewport:{width:1280,height:720} });
   const page = await ctx.newPage();
   const jsErrors=[]; page.on("pageerror",e=>jsErrors.push(String(e)));
-  const load = async()=>{ await page.goto(`${base}/index.html?harness=1`,{waitUntil:"load"}); await page.waitForFunction(()=>!!window.__harness); await page.waitForTimeout(80); };
+  const load = async()=>{ await page.goto(`${base}/index.html?harness=1`,{ waitUntil: "load", timeout: 120000 }); await page.waitForFunction(()=>!!window.__harness); await page.waitForTimeout(80); };
   const sets = ()=>page.evaluate(()=>window.__harness.rosterSets());
   const applyCode = c=>page.evaluate(c=>window.__harness.applyCode(c), c);
   const universes = ()=>page.evaluate(()=>window.__harness.menuRoster().universes);

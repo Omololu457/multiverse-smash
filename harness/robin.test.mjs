@@ -53,11 +53,13 @@ try {
   let s = await state(), r, m
   const D = await S('H.data()')
   // ── identity + movement ──
-  ck('both slots robin, HP 1100, Energy max 100', s.a.key === 'robin' && s.a.maxHp === HP && s.b.maxHp === HP && await S('H.raw().maxEnergy') === 100)
+  // 2026-11-27 roster health rebalance: createFighter scales maxHealth by rosterParity.ogHpMult (weak-tier/balance rows)
+  const LIVE_HP = Math.round(HP * await page.evaluate(async k => (await import('./rosterParity.js')).ogHpMult(k), 'robin'))
+  ck(`both slots robin, HP 1100 × ogHpMult = ${LIVE_HP}, Energy max 100`, s.a.key === 'robin' && s.a.maxHp === LIVE_HP && s.b.maxHp === LIVE_HP && await S('H.raw().maxEnergy') === 100)
   ck('maxJumps 2 (the shared double jump)', s.a.maxJumps === 2, `${s.a.maxJumps}`)
   await reset(400); await page.keyboard.down('d'); await step(12); const vxw = (await state()).a.vx; await page.keyboard.up('d'); await step(10)
   const rawSp = await S('H.raw().speed'), authored = await page.evaluate(async () => (await import('./robinData.js')).robin.stats.speed)
-  const formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)); report.movement = { walkVx: vxw, liveSpeedStat: rawSp, authored, formula }
+  const formula = Math.min(9.5, Math.max(4.5, 4.5 + (rawSp - 78) / 20 * 5)) * await page.evaluate(async k => (await import('./physics.js')).WALK_FEEL * (await import('./rosterParity.js')).ogSpeedMult(k), 'robin')   // shared walk = band × WALK_FEEL 1.15 (roster walk ×1.15, 2026-11-21) × ogSpeedMult (weak-tier/balance speed rows) — physics.js walkSpeed; report.movement = { walkVx: vxw, liveSpeedStat: rawSp, authored, formula }
   ck('authored speed stat 98 / dash 22 (= Toji)', authored === 98 && await page.evaluate(async () => (await import('./robinData.js')).robin.stats.dashSpeed) === 22, `${authored}`)
   ck('walk = the shared physics formula of the live speed stat (no Robin-only slowdown)', Math.abs(vxw - formula) < 0.01, `${vxw} vs ${formula} (live stat ${rawSp}; the harness battle normalises every fighter's live speed — real matches use the authored 97 → 9.25 px/f)`)
   // double-tap dash: a real dash, never the speed-tier teleport behind the opponent

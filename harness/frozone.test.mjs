@@ -8,14 +8,16 @@ import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { serve } from './ben10_test_utils.mjs'
 import { frozone as FZD, FLASH, RAIL, TRAIL, WALL, GLIDE } from '../frozoneData.js'
-import { ROSTER_DAMAGE_BOOST } from '../rosterParity.js'
+import { ROSTER_DAMAGE_BOOST, ogHpMult } from '../rosterParity.js'
 import { balDmgMult, balHpMult } from '../rosterBalance.js'
 import { WALK_FEEL } from '../physics.js'   // the 2026-11-21 roster walk ×1.15   // roster balance sweep 2026-11-25: the live table multiplies on top
 const server = await serve(), browser = await chromium.launch({ headless: true }), page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 const errors = [], report = { routes: [], moves: {}, movement: {}, ice: {}, ultimate: {}, misc: {} }; let pass = 0, fail = 0
 page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => window.requestAnimationFrame = () => 0)
 const ck = (n, ok, d = '') => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : d) }
-const HP = Math.round(FZD.stats.maxHealth * balHpMult('frozone')), BOOST = (ROSTER_DAMAGE_BOOST.frozone || 1) * balDmgMult('frozone')   // roster-parity pass 2026-11-15 (was 1050 / no boost)
+// HP = createFighter's own formula (game.js: maxHealth × ogHpMult) — the 2026-11-26 health rebalance added the damage-based
+// HEALTH_BY_DAMAGE layer (frozone ×1.08) on top of balHpMult, so the balance row alone went stale.
+const HP = Math.round(FZD.stats.maxHealth * ogHpMult('frozone')), BOOST = (ROSTER_DAMAGE_BOOST.frozone || 1) * balDmgMult('frozone')   // roster-parity pass 2026-11-15 (was 1050 / no boost)
 const step = n => page.evaluate(n => __harness.luffyTest.step(n), n)
 const state = () => page.evaluate(() => { const H = __harness.frozoneTest, b = H.raw('p2'); return { a: H.state(), b: H.state('p2'), stun: b.hitstun, block: b.blockstun, ult: H.ult(), proj: H.projectiles(), hud: H.hud() } })
 const S = (expr, arg) => page.evaluate(([e, a]) => { const H = __harness.frozoneTest; return (new Function('H', 'a', 'return ' + e))(H, a) }, [expr, arg])
@@ -53,7 +55,7 @@ const clean = q => q.a.attack?.fz?.clean
 const live = st => Math.floor(Math.floor(st * 0.6) * BOOST)   // shared GLOBAL_DAMAGE_SCALE on an unscaled first hit, then the roster-parity boost
 
 try {
-  await page.goto(server.base + '/index.html?harness=1&p1=frozone&p2=frozone&seed=880311'); await page.waitForFunction(() => window.__harness?.frozoneTest)
+  await page.goto(server.base + '/index.html?harness=1&p1=frozone&p2=frozone&seed=880311', { timeout: 120000 }); await page.waitForFunction(() => window.__harness?.frozoneTest)
   await page.evaluate(() => { __harness.start(); __harness.skipToBattle(); __harness.luffyTest.step(4) }); await page.evaluate(() => __harness.preloadDone()); await step(3); await page.waitForFunction(() => __harness.spriteReady().ready)
   let s = await state(), r, m
   const D = await S('H.data()')
@@ -305,7 +307,7 @@ try {
   r = await measure('ABSOLUTE ZERO: CITY ON ICE', async M => { await M.press(['u']); await M.until(q => q.ult.active, 80); let mx = 0; while (mx++ < 400) { const q = await state(); if (!q.ult.active) break; await M.watch(1) } }, { gap: 110 })
   report.ultimate = r
   ck('confirmed ultimate: 5 contacts (opener + 3 passes + shatter), one cinematic', r.hits.length === 5 && r.stats.ultDone === 1, JSON.stringify(r))
-  ck(`ultimate first contact ${live(40)}, final ${live(250)}, total = ${live(40) + 3 * live(40) + live(250)}`, r.hits[0] === live(40) && r.hits[4] === live(250) && r.damage === r.hits.reduce((t, h) => t + h, 0), JSON.stringify(r.hits))
+  ck(`ultimate first contact ${live(40)}, final ${live(250)}, total = ${live(40) + 3 * live(40) + live(250)}`, r.hits[0] === live(40) && r.hits[4] === live(250) && r.damage === r.hits.reduce((t, h) => t + h, 0), JSON.stringify({ hits: r.hits, damage: r.damage }))
   ck('no passive Shatter / Chill inside the cinematic', r.stats.shatters === 0 && r.stats.chill === 0)
   s = await state(); ck('after the ultimate: inactive, caster free and grounded, foe knocked down', !s.ult.active && !s.a.attack && s.a.grounded && (s.b.knockdown || s.b.hitstun > 0), JSON.stringify({ a: s.a.attack, g: s.a.grounded, kd: s.b.knockdown }))
   await reset(110); await tap(['u'], 1); await wait(q => q.ult.active, 80); await step(60); await S('H.reset()'); await step(1); s = await state()

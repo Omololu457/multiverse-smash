@@ -34,7 +34,7 @@ async function contact(max=100){return waitFor(s=>s.a.attack?.krybot?.clean,max)
 async function recovery(){return waitFor(s=>s.a.cancel.open,80)}
 const report={routes:[],advantages:[],specials:[]}
 try {
- await page.goto(server.base+'/index.html?harness=1&p1=krybot&p2=krybot&seed=777',{waitUntil:'load'})
+ await page.goto(server.base+'/index.html?harness=1&p1=krybot&p2=krybot&seed=777',{ waitUntil: 'load', timeout: 120000 })
  await page.waitForFunction(()=>window.__harness?.krybotTest)
  await page.evaluate(()=>{__harness.start();__harness.skipToBattle()});await step(5)
  await page.waitForFunction(()=>__harness.luffyTest.state('p1')?.ready && __harness.luffyTest.state('p2')?.ready)

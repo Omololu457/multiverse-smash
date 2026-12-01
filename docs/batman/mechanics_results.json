@@ -1,82 +1,82 @@
 {
  "moves": {
   "light (Square)": {
-   "dmg": 28,
+   "dmg": 41,
    "hits": [
-    28
+    41
    ]
   },
   "low (Down+Square)": {
-   "dmg": 25,
+   "dmg": 36,
    "hits": [
-    25
+    36
    ]
   },
   "heavy (Triangle)": {
-   "dmg": 57,
+   "dmg": 83,
    "hits": [
-    57
+    83
    ]
   },
   "advancing heavy (Fwd+Triangle)": {
-   "dmg": 57,
+   "dmg": 83,
    "hits": [
-    57
+    83
    ]
   },
   "launcher (Up+Triangle / I)": {
-   "dmg": 45,
+   "dmg": 66,
    "hits": [
-    45
+    66
    ]
   },
   "sweep (Down+Triangle)": {
-   "dmg": 48,
+   "dmg": 70,
    "hits": [
-    48
+    70
    ]
   },
   "chain": {
-   "dmg": 91,
+   "dmg": 133,
    "hits": [
-    28,
-    28,
-    35
+    41,
+    41,
+    51
    ]
   },
   "air": [
-   39
+   57
   ],
   "dive": [
-   54
+   79
   ],
   "counter": {
    "hits": [
-    60
+    88
    ],
    "stats": 1
   },
   "grab": [
-   54
+   79
   ]
  },
  "gadgets": {
   "batarang": {
    "hits": [
-    24,
-    18
+    35,
+    26
    ],
    "energy": 3.02
   },
   "grapnel": {
    "hits": [
-    15,
-    36
+    22,
+    52
    ],
-   "energy": 9.62
+   "energy": 9.68
   },
   "rooftopGround": [
-   33
+   48
   ],
   "shadow": {
    "sp": 29,
@@ -86,18 +86,18 @@
  },
  "orders": {
   "airspace": {
-   "dmg": 90,
+   "dmg": 133,
    "hits": [
-    12,
+    17,
+    17,
+    16,
+    14,
+    13,
     12,
     11,
-    10,
-    9,
-    8,
-    7,
-    7,
-    7,
-    7
+    11,
+    11,
+    11
    ],
    "assistRaw": 200,
    "budget": 200,
@@ -112,18 +112,18 @@
    }
   },
   "interceptor": {
-   "dmg": 66,
+   "dmg": 102,
    "hits": [
-    9,
+    14,
+    14,
+    12,
+    11,
+    10,
     9,
     8,
     8,
-    6,
-    6,
-    5,
-    5,
-    5,
-    5
+    8,
+    8
    ],
    "assistRaw": 150,
    "budget": 150,
@@ -138,14 +138,14 @@
    }
   },
   "carrier": {
-   "dmg": 92,
+   "dmg": 136,
    "hits": [
-    18,
-    18,
-    16,
-    15,
-    13,
-    12
+    26,
+    26,
+    24,
+    22,
+    20,
+    18
    ],
    "assistRaw": 180,
    "budget": 180,
@@ -160,10 +160,10 @@
    }
   },
   "skyhook": {
-   "dmg": 84,
+   "dmg": 123,
    "hits": [
-    30,
-    54
+    44,
+    79
    ],
    "assistRaw": 140,
    "budget": 140,
@@ -178,15 +178,15 @@
    }
   },
   "cover": {
-   "dmg": 36,
+   "dmg": 53,
    "hits": [
+    8,
+    8,
+    15,
     6,
     6,
-    10,
-    4,
-    4,
-    3,
-    3
+    5,
+    5
    ],
    "assistRaw": 80,
    "budget": 80,
@@ -201,11 +201,11 @@
    }
   },
   "automaton": {
-   "dmg": 86,
+   "dmg": 126,
    "hits": [
-    24,
-    24,
-    38
+    35,
+    35,
+    56
    ],
    "assistRaw": 150,
    "budget": 150,
@@ -236,7 +236,7 @@
    "rawDelivered": 80
   },
   "blockedAirspace": {
-   "dmg": 10,
+   "dmg": 20,
    "blocked": 10
   },
   "caps": {
@@ -246,13 +246,13 @@
  },
  "ultimate": {
   "standalone": [
-   40,
-   40,
-   90,
-   200,
-   50
+   58,
+   58,
+   132,
+   293,
+   73
   ],
-  "dmg": 400,
+  "dmg": 587,
   "phases": [
    "strafe",
    "ascent",
@@ -262,12 +262,12 @@
    "recovery"
   ],
   "minY": -60,
-  "minX": 1411.5,
-  "maxX": 1837,
+  "minX": 1407.58575,
+  "maxX": 1833,
   "floor": 500,
   "after": {
-   "hp": 750,
-   "x": 1792,
+   "hp": 818,
+   "x": 1788,
    "y": 400,
    "w": 60,
    "h": 100,

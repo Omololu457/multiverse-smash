@@ -7,6 +7,7 @@ const server = await new Promise(r => { const s = http.createServer((req, res) =
 let pass = 0, fail = 0; const check = (n, c, e = "") => { console.log(`${c ? "✓" : "❌"} ${n}${e ? "  — " + e : ""}`); c ? pass++ : fail++ }
 const browser = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required"] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+page.setDefaultTimeout(120000)   // screenshots of the busy layered stage can exceed 30s when the machine is loaded
 const errors = []; page.on("pageerror", e => errors.push(String(e)))
 const sleep = t => new Promise(r => setTimeout(r, t))
 const STAGE = "Arlong Park", OUT = path.join(ROOT, "harness", "shots", "arlong_park"); fs.mkdirSync(OUT, { recursive: true })

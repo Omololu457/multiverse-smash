@@ -16,7 +16,8 @@ const ROOT = process.cwd(), OUT = 'docs/skins/mmpr_black'; let pass = 0, fail = 
 const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : d) }
 const list = getSkins('mmpr_black'), byId = Object.fromEntries(list.map(s => [s.id, s]))
 const WANT = { mmprBlackAlienX: 'alienx', mmpr_black_inspired_upgrade: 'upgrade', mmpr_black_inspired_diamondhead: 'diamondhead', mmpr_black_inspired_heatblast: 'heatblast', mmpr_black_inspired_chromastone: 'chromastone', mmpr_black_inspired_ghostfreak: 'ghostfreak' }
-ok(list[0].id === 'default' && !list[0].animationData && list.length === 7, 'A. Default first, unchanged (base sheets), exactly 6 skins added', String(list.length))
+// list grew deliberately after this suite (roster creative cs* skins, Edo Tensei, Omnitrix theme): require the 6 named skins, not an exact count
+ok(list[0].id === 'default' && !list[0].animationData && Object.keys(WANT).every(id => byId[id]), 'A. Default first, unchanged (base sheets), all 6 Inspired skins registered', String(list.length))
 for (const [id, tag] of Object.entries(WANT)) { const s = byId[id]; let files = true
   for (const d of Object.values(s?.animationData || {})) if (!d.sheet.includes(`/skins/${tag}/`) || !fs.existsSync(path.join(ROOT, d.sheet))) files = false
   for (const fx of ['blink', 'portrait']) if (!fs.existsSync(path.join(ROOT, `assets/mmpr_black/skins/${tag}/${fx}.png`))) files = false

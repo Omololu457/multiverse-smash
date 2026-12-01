@@ -1,18 +1,5 @@
 {
-  "skins": {
-    "mmprWhiteAlienX": {
-      "tag": "alienx",
-      "traceIdentical": true,
-      "actions": 42,
-      "megazordCells": 2,
-      "kept": {
-        "strips": 42,
-        "blade": 648,
-        "outline": 40950,
-        "changed": 0
-      }
-    }
-  },
-  "passes": 19,
-  "failures": 1
+  "skins": {},
+  "passes": 9,
+  "failures": 0
 }

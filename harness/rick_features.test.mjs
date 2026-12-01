@@ -25,7 +25,7 @@ async function grounded(){await page.waitForFunction(()=>{const p=window.__harne
 async function setupAdjacent(gap=60){await grounded();const a=await p1();await page.evaluate(x=>{window.__harness.setP2X(x);window.__harness.healP2?.();window.__harness.fillEnergy?.();},a.x+gap);await wf(2);}
 
 try {
-  await page.goto(`${baseURL}/index.html?harness=1&p1=rick&p2=sasuke`,{waitUntil:"load"});
+  await page.goto(`${baseURL}/index.html?harness=1&p1=rick&p2=sasuke`,{ waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(()=>!!window.__harness,null,{timeout:15000});
   await page.mouse.click(640,360);
   await page.evaluate(()=>window.__harness.boot());

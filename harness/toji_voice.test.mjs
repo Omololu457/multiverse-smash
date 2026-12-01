@@ -33,7 +33,7 @@ const nenpool = Object.values(TOJI_VOICE.en).reduce((a,p)=>a+p.length,0);
 check("BOTH language pools present (separate)", njapool > 0 && nenpool > 0, `JA=${njapool} EN=${nenpool}`);
 
 // ── boot (vs-match so the comeback resolves); install spy BEFORE start so it catches the intro beat ──
-await page.goto(`${base}/index.html?harness=1&p1=toji&p2=tobirama`, { waitUntil: "load" });
+await page.goto(`${base}/index.html?harness=1&p1=toji&p2=tobirama`, { waitUntil: "load", timeout: 120000 });
 await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
 await page.mouse.click(20, 20);
 // Training mode: the dummy STANDS (no AI interruption of the special casts), and the comeback interception

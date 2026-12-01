@@ -58,7 +58,10 @@ async function ready(gap = 46) {
   const a = await p1(); await page.evaluate(x => window.__harness.setP2X(x), a.x + gap); await waitFrames(2);
 }
 const inPool = (log, pool) => log.some(f => pool.includes(f));
-const pool = name => page.evaluate(p => window.__harness.goldSamuraiVoicePool(p), name);
+// The __harness.goldSamuraiVoicePool / goldSamuraiVoicePick hooks this test was written against never landed in game.js (setupTestHarness),
+// so read the SAME module the game imports (goldSamuraiRangerVoice.js — import-map resolved, one instance) directly in the page.
+const pool = name => page.evaluate(async p => (await import("./goldSamuraiRangerVoice.js")).GOLD_SAMURAI_VOICE[p] || null, name);
+const pickN = (name, n) => page.evaluate(async ([p, k]) => { const m = await import("./goldSamuraiRangerVoice.js"); return Array.from({ length: k }, () => m.pickGoldSamuraiVoice(p)); }, [name, n]);
 const goldLines = log => log.filter(f => /^goldranger_/.test(f));
 
 try {
@@ -73,7 +76,7 @@ try {
   let totalClips = 0;
   for (const p of POOLS) {
     const arr = await pool(p);
-    const samples = await page.evaluate(pp => window.__harness.goldSamuraiVoicePick(pp, 300), p);
+    const samples = await pickN(p, 300);
     const uniq = new Set(samples);
     const allValid = samples.every(s => arr.includes(s));
     const coversAll = arr.every(c => uniq.has(c));

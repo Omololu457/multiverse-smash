@@ -18,6 +18,7 @@ import { ALIENX, AX_VOICE, AX_VOID, AX_FLIGHT, AX_COST, AX_NULLIFY, AX_GRAVITY, 
 import { benAlienNegatesSpecial } from '../ben10State.js'
 import { getAvailableAlienKeys, getAlienDefinition, buildLoadout, BEN10_SLOT_COUNT, BEN10_ALIEN_REGISTRY } from '../aliens.js'
 import fs from 'node:fs'
+import * as D from '../dnaScan.js'
 import * as X from '../alienx.js'
 
 let passed = 0, failed = 0
@@ -431,7 +432,7 @@ test('17. (2026-11-30) GOD POWERS on Ultimate + held direction: ↑ Council, ←
   { const f = ben(), t = foe('goku', 400); f.facing = 1
     assert(ultDir(f, t, { left: true }), 'Reality fires'); assert.equal(S(f).realm.kind, 'space')
     t.onGround = t.grounded = false; t.vy = 5; tick(f, t); assert(t.vy < 5, 'space: low gravity on the foe')
-    S(f).realm = null; S(f).realmCd = 0; assert(ultDir(f, t, { left: true })); assert.equal(S(f).realm.kind, 'ocean', 'alternates to the ocean')
+    S(f).realm = null; S(f).realmCd = 0; tick(f, t, 30); assert(ultDir(f, t, { left: true })); assert.equal(S(f).realm.kind, 'ocean', 'alternates to the ocean (a fresh ← — ←← would be Recast Being)')
     t.onGround = t.grounded = true; tick(f, t); assert(t._benSlow && t._benSlow.k === G.reality.SLOW, 'ocean: foe wades'); assert(!f._benSlow || f._benSlow.ttl <= 0 || f._benSlow.k === 1, 'Alien X unaffected')
     let drawn = 0; drawAlienXUnder({ save() {}, restore() {}, fillRect() { drawn++ }, set fillStyle(v) {}, set globalAlpha(v) {}, set strokeStyle(v) {}, set lineWidth(v) {} }, f); assert(drawn > 50, 'the map is redrawn (render-only)')
     assert.doesNotThrow(() => JSON.stringify(S(f))) }
@@ -454,6 +455,48 @@ test('17. (2026-11-30) GOD POWERS on Ultimate + held direction: ↑ Council, ←
   // ↓ + U is left to the DNA scan
   { const f = ben(), t = foe(); tick(f, t, 1, { down: true }); assert.equal(X.heldDir(f, S(f)), null, '↓ never selects a god power') }
 })
+test('18. (2026-11-30) Albedo\'s Alien X: same god powers, his own personalities (ALBEDO / VINDICUS / GLACIA), identical numbers', () => {
+  assert.equal(X.personaOf({ rosterKey: 'albedo' }, 'bellicus').label, 'VINDICUS'); assert.equal(X.personaOf({ rosterKey: 'albedo' }, 'serena').label, 'GLACIA')
+  assert.equal(X.personaOf({ rosterKey: 'albedo' }, 'ben').label, 'ALBEDO'); assert.equal(X.personaOf({ rosterKey: 'ben10' }, 'bellicus').label, 'BELLICUS')
+  const a = fresh('albedo'); a.side = 'p1'; a.facing = 1; F.applyBen10VariantStats(a, 'default'); F.setupBen10(a, []); assert(F.applyAlien(a, 'alienx')); a.transformed = true; a.y = 410 - a.h
+  const t = foe('goku', 400); tick(a, t, 1, { up: true }); A.clearAbilityState(); ready(a); a.energy = 100
+  assert(A.triggerUltimate(a, ctxOf(a, t)), 'Albedo casts Council'); assert(S(a).council, 'Albedo has the god powers')
+  tick(a, t, X.AX_GOD.council.FIRE); const bolt = A.activeProjectiles.find(p => p.owner === a && p.name === 'ax_bellicus'); assert(bolt && bolt.color === '#fb923c', 'Vindicus bolts'); clearProj()
+  let txt = []; X.drawAlienXHud({ save() {}, restore() {}, fillText(s) { txt.push(s) }, set font(v) {}, set textBaseline(v) {}, set textAlign(v) {}, set fillStyle(v) {} }, a, { x: 0, enY: 0, pbw: 100, flip: false })
+  assert(txt.some(s => /VOICE ALBEDO/.test(s)), 'HUD: ALBEDO voice'); assert(txt.some(s => /COUNCIL/.test(s)))
+  S(a).voice = 'bellicus'; txt = []; X.drawAlienXHud({ save() {}, restore() {}, fillText(s) { txt.push(s) }, set font(v) {}, set textBaseline(v) {}, set textAlign(v) {}, set fillStyle(v) {} }, a, { x: 0, enY: 0, pbw: 100, flip: false })
+  assert(txt.some(s => /VINDICUS/.test(s)), 'HUD: VINDICUS')
+  assert.deepEqual(X.AX_VOICE.bellicus.dmg, 1.40, 'same numbers as Bellicus (mirror)')
+})
+test('19. (2026-11-30) round 2 god powers: suffocation / crushing depth (low damage), ←← Recast Being, air God\'s Hand, air ↑ Split Reality', () => {
+  const G = X.AX_GOD
+  const ultDir = (f, t, input) => { A.clearAbilityState(); ready(f); f.energy = 100; tick(f, t, 1, input); f.ultimateCooldown = 0; f.attackCooldown = 0; f._benPowerCommit = 0; return A.triggerUltimate(f, ctxOf(f, t)) }
+  // Reality Rewrite: 10 s, the foe takes small steady damage, Alien X takes none
+  for (const kind of ['space', 'ocean']) { const f = ben(), t = foe('goku', 900); f.facing = 1; tick(f, t); S(f).realmNext = kind
+    assert(ultDir(f, t, { left: true })); assert.equal(S(f).realm.kind, kind); const th = t.health, fh = f.health
+    tick(f, t, G.reality.DUR + 2); const dmg = th - t.health
+    assert(dmg > 30 && dmg < 160, `${kind}: low steady damage (${dmg})`); assert.equal(S(f).realm, null, 'ends after 10 s'); assert(f.health >= fh, 'Alien X is unharmed') }
+  // ←← + U: Recast Being — the foe becomes a different fighter, then comes back
+  { const f = ben(), t = foe('goku', 900); f.facing = 1; tick(f, t)
+    A.clearAbilityState(); ready(f); f.energy = 100
+    tick(f, t, 1, { left: true }); tick(f, t, 1, {}); tick(f, t, 1, { left: true }); f.ultimateCooldown = 0; f.attackCooldown = 0; f._benPowerCommit = 0
+    assert(A.triggerUltimate(f, ctxOf(f, t)), 'Recast fires'); assert(S(f).recast && S(f).recast.key, 'picked a fighter'); assert(!S(f).realm, 'not Reality Rewrite')
+    assert.notEqual(t.rosterKey, 'goku', `the foe is now ${t.rosterKey}`); assert(t._dna && t._dna.forced)
+    for (let i = 0; i < G.recast.DUR + 4; i++) { D.dnaScanTick(t, f); tick(f, t) }
+    assert.equal(t.rosterKey, 'goku', 'snaps back to Goku'); assert(!t._dna, 'no DNA state left behind') }
+  // air + U: God's Hand — drops, walks up, grabs, three snaps, throw
+  { const f = ben(), t = foe('goku', 900); f.x = t.x - 400; tick(f, t); f.onGround = f.grounded = false; f.y -= 120
+    assert(ultDir(f, t, {}), 'God\'s Hand fires'); assert(S(f).hand, 'walking'); const th = t.health
+    for (let i = 0; i < 400 && S(f).hand; i++) { if (!(f.onGround || f.grounded)) { f.y = Math.min(f.y + 12, t.y + t.h - f.h); if (f.y >= t.y + t.h - f.h) f.onGround = f.grounded = true } tick(f, t) }
+    assert(!S(f).hand, 'ends'); assert(th - t.health > 50, `snaps land (${th - t.health})`); assert(t.vx !== 0 || t.hitstun > 0, 'thrown') }
+  // air ↑ + U: Split Reality — each half applies its own realm
+  { const f = ben(), t = foe('goku', 900); tick(f, t); f.onGround = f.grounded = false
+    assert(ultDir(f, t, { up: true }), 'Split fires'); assert(S(f).split && !S(f).council)
+    t.x = S(f).split.x + 200; t.onGround = t.grounded = true; tick(f, t); assert(t._benSlow && t._benSlow.k === G.reality.SLOW, 'ocean half slows')
+    t.x = S(f).split.x - 300; const th = t.health; tick(f, t, 200); assert(t.health < th, 'space half suffocates')
+    assert.doesNotThrow(() => JSON.stringify(S(f))) }
+})
+
 test('no Math.random / gameRng in alienx.js / alienxAssets.js', () => {
   for (const file of ['../alienx.js', '../alienxAssets.js']) assert(!/Math\.random|gameRng/.test(fs.readFileSync(new URL(file, import.meta.url), 'utf8')), file)
 })

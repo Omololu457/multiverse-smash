@@ -70,7 +70,9 @@ try {
   check("renders on the SpriteHandler (not a procedural box)", g.hasSpriteHandler, "");
   check("idle sheet = onoki_idle_uniform", (g.spriteSheet || "").includes("onoki_idle_uniform"), `sheet=${g.spriteSheet}`);
   check("spriteScale = 1.55", Math.abs((g.spriteScale || 0) - 1.55) < 0.01, `${g.spriteScale}`);
-  check("HP 1120 / EN 200", g.maxHealth === 1120 && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  // 2026-11-26 roster health rebalance: createFighter multiplies the designed HP by ogHpMult (rosterParity.js).
+  const hpMul = await page.evaluate(k => import("./rosterParity.js").then(m => m.ogHpMult(k)), "onoki");
+  check("HP 1120×ogHpMult / EN 200", g.maxHealth === Math.round(1120 * hpMul) && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
   const portrait = await page.evaluate(() => window.__harness.charPortrait("onoki"));
   check("portrait wired to ./onoki_portrait.png", (portrait || "").includes("onoki_portrait"), `portrait=${portrait}`);
   const energyLabel = await page.evaluate(() => window.__harness.energyLabel("p1"));

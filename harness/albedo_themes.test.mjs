@@ -7,6 +7,7 @@
 //   D. ENGINE: deterministic, alpha / size preserved, every form + appearance gets themed pixels under every theme (no
 //      silent fallback), dark themes keep internal shading, no Math.random in any new file.
 import { BEN_THEMES, benThemeSkinId } from '../benThemes.js'
+import { BEN_HUMAN_BUFF } from '../benAlienBalance.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -145,12 +146,17 @@ test('C1. no Albedo theme can attach to Ben (or anyone but albedo), for any id',
 })
 test('C2. Ben\'s skins, variant stats and frame data are unchanged (no theme skin, no __albedo sheet, same table)', () => {
   // Ben's own list = his 5 originals + his OWN 40 themes (benThemes.js, landed on main separately); no Albedo id in it
-  assert.deepEqual(getSkins('ben10').map(s => s.id), ['default', 'ben10Classic', 'ben10Prime', 'ben10_crimson', 'ben10_azure',
-    ...['classic', 'jacket'].flatMap(ap => BEN_THEMES.map(t => benThemeSkinId(ap, t.id)))])
+  // Later deliberate additions append Ben-OWNED skins after those (roster creative skins ben10_cs* 40c7f9091, Edo Tensei
+  // premade 1b4fe575b, Omnitrix theme): allowed only as trailing `ben10_*` ids — never an Albedo id.
+  const benIds = getSkins('ben10').map(s => s.id), benHead = ['default', 'ben10Classic', 'ben10Prime', 'ben10_crimson', 'ben10_azure',
+    ...['classic', 'jacket'].flatMap(ap => BEN_THEMES.map(t => benThemeSkinId(ap, t.id)))]
+  assert.deepEqual(benIds.slice(0, benHead.length), benHead)
+  for (const id of benIds.slice(benHead.length)) assert(/^ben10_/.test(id) && !ALBEDO_THEME_SKIN_IDS.includes(id), 'non-Ben skin id on Ben: ' + id)
   for (const s of getSkins('ben10')) assert(!ALBEDO_THEME_SKIN_IDS.includes(s.id) && !s.albedoTheme, 'Albedo theme on Ben: ' + s.id)
   for (const s of getSkins('ben10')) for (const d of Object.values(s.animationData || characters.ben10.animationData)) assert(!/albedo/.test(d.sheet), d.sheet)
   for (const id of ['default', 'ben10Classic', 'ben10Prime']) {
-    const b = device('ben10', id, 0, 1); assert.deepEqual(plain(b._benHumanStats), plain({ ...F.BEN10_VARIANT_STATS[id] }), id)
+    const b = device('ben10', id, 0, 1), V0 = F.BEN10_VARIANT_STATS[id]   // × BEN_HUMAN_BUFF.speed (benAlienBalance.js, 2026-11-24 Ben/Albedo buff) on speed + dashSpeed
+    assert.deepEqual(plain(b._benHumanStats), plain({ ...V0, speed: V0.speed * BEN_HUMAN_BUFF.speed, dashSpeed: V0.dashSpeed * BEN_HUMAN_BUFF.speed }), id)
   }
   // an Albedo theme id handed to Ben (e.g. a corrupted save) is NOT mapped: Ben keeps the unchanged fallback (Alien Force)
   const b = device('ben10', 'albedoKidRubyOpal', 0, 1); assert.equal(b._benVariant, 'alienforce')

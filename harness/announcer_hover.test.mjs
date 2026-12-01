@@ -66,8 +66,14 @@ try {
   await page.evaluate(() => window.__harness.ui.goto("GAMEPLAY_SELECT")); await waitFrames(3)
   await sleep(700); await clearSpy()
   { const gsc = await uiScale(); const grs = await rects()
+    // Combo Trials (now opened from the pause menu) and Online (replaced by the main menu's PLAY WITH A FRIEND,
+    // msv1-host 4bbc1608d) are no longer tiles on GAMEPLAY_SELECT (ui.js _MODE_TILES). Their clips stay mapped in
+    // MODE_SELECT_BY_CARD, so only require the cards that are actually on the grid — but every grid card that HAS
+    // a mapped line must be present and play exactly that line.
+    const OFF_GRID = new Set(["comboTrials", "online"])
     for (const [id, expected] of Object.entries(MODE_SELECT_BY_CARD)) {
       const r = grs.find(x => x.id === id)
+      if (!r && OFF_GRID.has(id)) { console.log(`  · mode card '${id}' is no longer on the mode grid (moved off deliberately) — skipped`); continue }
       if (!r) { ok(false, `mode card '${id}' present`, "no rect"); continue }
       await page.mouse.move(2, 2); await waitFrames(2); await clearSpy()
       await hover(r, gsc); await waitFrames(22)

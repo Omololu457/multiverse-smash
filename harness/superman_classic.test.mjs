@@ -3,7 +3,17 @@
 // Fwd+Heavy "Man of Steel" chain (S3), directional/air specials (S4), the "Heat Vision Barrage" ULT (S5), win/lose
 // pose wiring (S6), a full fallback-box sweep, and no JS errors. SEPARATE entry from the built `superman`.
 import { chromium } from "playwright";
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+// 2026-10-20 ROSTER WIPE (characters.js _WIPED_FOR_REDO, owner request): superman_classic's sprite PNGs were deleted for a
+// redo and the entry is forced hidden / isPlayable:false / hasSprites:false. While wiped, the kit suite below cannot
+// render, so assert the deliberate hidden state and stop. Remove the key from _WIPED_FOR_REDO (and restore art) → full suite runs.
+{ const { characters: __wipeChars } = await import("../characters.js"); const __c = __wipeChars["superman_classic"];
+  if (__c && (__c.hidden || __c.isPlayable === false)) {
+    const ok = __c.hidden === true && __c.isPlayable === false && __c.hasSprites === false;
+    console.log(`${ok ? "✅" : "❌"} superman_classic is wiped-for-redo: hidden=${__c.hidden} isPlayable=${__c.isPlayable} hasSprites=${__c.hasSprites} — kit suite skipped until revived`);
+    process.exit(ok ? 0 : 1);
+  } }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "harness", "shots"); fs.mkdirSync(OUT, { recursive: true });
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".mp3": "audio/mpeg", ".css": "text/css", ".json": "application/json" };
@@ -45,7 +55,7 @@ try {
   check("P1 is superman_classic", g.key === "superman_classic", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("spriteScale 1.2", Math.abs((g.spriteScale || 0) - 1.2) < 0.01, `scale=${g.spriteScale}`);
-  check("HP 1350 / EN 200", g.maxHealth === 1350 && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
+  check("HP 1350 × roster HP mult / EN 200", g.maxHealth === Math.round(1350 * ogHpMult("superman_classic")) && g.maxEnergy === 200, `HP=${g.maxHealth} EN=${g.maxEnergy}`);
   check("canFly + energyType solar_energy", cd.traits?.canFly === true && cd.traits?.energyType === "solar_energy", `canFly=${cd.traits?.canFly} en=${cd.traits?.energyType}`);
   check("SEPARATE from built superman (own art)", (ad.idle?.sheet || "").includes("superman_classic_idle"), `idle=${ad.idle?.sheet}`);
 

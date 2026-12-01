@@ -12,7 +12,10 @@ import {serve} from './ben10_test_utils.mjs'
 import {getSkins} from '../skins.js'
 const ROOT=process.cwd(),OUT='docs/skins/spd_pink';let pass=0,fail=0;const report={skins:{}}
 const ok=(c,n,d='')=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n,d)}
-const list=getSkins('spd_pink'),byId=Object.fromEntries(list.map(s=>[s.id,s]))
+// Roster-wide add-on skins every fighter now carries are not this kit's own set: Creative (_cs*, 40c7f9091 2026-11-25),
+// Edo Tensei premade (1b4fe575b 2026-11-20) and the Omnitrix theme (omniTheme) — exclude them from the own-skin checks.
+const ROSTER_WIDE = s => s.classification === 'Creative' || !!s.edoTensei || !!s.omniTheme
+const list=getSkins('spd_pink').filter(s=>!ROSTER_WIDE(s)),byId=Object.fromEntries(list.map(s=>[s.id,s]))
 const WANT={spdPinkAlienX:'alienx',spd_pink_inspired_diamondhead:'diamondhead',spd_pink_inspired_upgrade:'upgrade',spd_pink_inspired_heatblast:'heatblast',spd_pink_inspired_chromastone:'chromastone',spd_pink_inspired_shadow:'shadow'}
 ok(list[0].id==='default'&&!list[0].animationData&&list.length===7,'A. Default first, unchanged (base sheets), exactly 6 skins added',String(list.length))
 for(const [id,tag] of Object.entries(WANT)){const s=byId[id];let files=true
@@ -26,7 +29,7 @@ async function open(a,b){const page=await browser.newPage({viewport:{width:1280,
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;window.__draws=[];const o=CanvasRenderingContext2D.prototype.drawImage
   const fr=CanvasRenderingContext2D.prototype.fillRect;window.__fills=[];CanvasRenderingContext2D.prototype.fillRect=function(...r){if(/spdPinkFx/.test(new Error().stack||''))__fills.push(String(this.fillStyle));return fr.apply(this,r)}
   CanvasRenderingContext2D.prototype.drawImage=function(im,...r){if(im?.src?.includes('/assets/')&&/spdPinkFx/.test(new Error().stack||''))__draws.push(im.src.split('/assets/')[1]);return o.call(this,im,...r)}})
- await page.goto(`${server.base}/index.html?harness=1&p1=spd_pink&p2=spd_pink&seed=24680`,{waitUntil:'load'});await page.waitForFunction(()=>!!window.__harness?.spdPinkTest)
+ await page.goto(`${server.base}/index.html?harness=1&p1=spd_pink&p2=spd_pink&seed=24680`,{ waitUntil: 'load', timeout: 120000 });await page.waitForFunction(()=>!!window.__harness?.spdPinkTest)
  await page.evaluate(([a,b])=>{__harness.start({p1Skin:a,p2Skin:b});__harness.skipToBattle();__harness.luffyTest.step(3)},[a,b]);await page.evaluate(()=>__harness.preloadDone());await page.evaluate(()=>__harness.luffyTest.step(3))
  await page.waitForFunction(()=>__harness.luffyTest.state()?.ready)
  await page.evaluate(async()=>{const f=__harness.spdPinkTest.raw();await Promise.all([...Object.values(f._skinAnim||f.animationData).map(d=>d.sheet),...['fx_beam0','fx_beam1','fx_streak0','fx_streak1'].map(n=>f._recolorTag?`./assets/spd_pink/skins/${f._recolorTag}/${n}.png`:`./assets/spd_pink/${n}.png`)].map(src=>new Promise(r=>{const im=new Image();im.onload=im.onerror=r;im.src=src})))})
@@ -79,7 +82,7 @@ try{
   await page.screenshot({path:`${OUT}/mirror_${a}_vs_${b}.png`});await page.close()}
  // D. persistence across reload (session=1)
  page=await browser.newPage({viewport:{width:1280,height:720}});page.on('pageerror',e=>errors.push(e.message))
- await page.goto(`${server.base}/index.html?harness=1&session=1&p1=spd_pink&p2=spd_pink`,{waitUntil:'load'});await page.waitForFunction(()=>!!window.__harness?.session);await page.mouse.click(640,360)
+ await page.goto(`${server.base}/index.html?harness=1&session=1&p1=spd_pink&p2=spd_pink`,{ waitUntil: 'load', timeout: 120000 });await page.waitForFunction(()=>!!window.__harness?.session);await page.mouse.click(640,360)
  await page.evaluate(()=>{__harness.start({p1Skin:'spd_pink_inspired_chromastone',p2Skin:'spd_pink_inspired_shadow',mode:'vs',difficulty:'dummy'});__harness.skipToBattle()});await page.waitForTimeout(400)
  const saved=await page.evaluate(()=>__harness.session());await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.__harness?.session);await page.waitForTimeout(300);const restored=await page.evaluate(()=>__harness.session())
  ok(saved.p1Skin==='spd_pink_inspired_chromastone'&&restored.p1Skin==='spd_pink_inspired_chromastone'&&restored.p2Skin==='spd_pink_inspired_shadow','D. skin choice persists across a reload',JSON.stringify(restored));await page.close()

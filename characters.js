@@ -10441,8 +10441,8 @@ const jesus = {
   stats: { maxHealth: 1400, maxEnergy: 100, attack: 110, defense: 92, speed: 97, maxJumps: 2, jumpPower: 34, dashSpeed: 22, dashDuration: 11, dashCooldownMax: 24 },
   basic_attacks: {
     light:     { damage: 82,  startup: 3, active: 3, recovery: 8,  hitstun: 13, knockbackX: 3, knockbackY: 0 },
-    heavy:     { damage: 122, startup: 7, active: 4, recovery: 14, hitstun: 19, knockbackX: 7, knockbackY: 1, rangeX: 92, rangeY: 46 },
-    upAttack:  { type: "launcher", damage: 100, startup: 5, active: 3, recovery: 7, hitstun: 20, knockbackX: 2, knockbackY: -9, launch: 12, launchVy: -33, selfVy: -8, airOK: false },
+    heavy:     { damage: 122, startup: 7, active: 4, recovery: 14, hitstun: 19, knockbackX: 7, knockbackY: 1, rangeX: 92, rangeY: 46, superArmor: true },   // DIVINE BODY (2026-11-30): he walks through hits
+    upAttack:  { type: "launcher", superArmor: true, damage: 100, startup: 5, active: 3, recovery: 7, hitstun: 20, knockbackX: 2, knockbackY: -9, launch: 12, launchVy: -33, selfVy: -8, airOK: false },
     airAttack: { damage: 90,  startup: 4, active: 3, recovery: 9,  hitstun: 13, knockbackX: 3, knockbackY: -2 },
     downAir:   { damage: 110, startup: 7, active: 4, recovery: 12, hitstun: 18, knockbackX: 1, knockbackY: 10 }
   },

@@ -23,7 +23,7 @@ const inPool = (log, pool) => { const want = new Set((ANNOUNCER_VOICE[pool] || [
 const installSpy = () => page.evaluate(() => { const s = window.__harness.__sound; if (!s._spied) { s._spied = true; s._sfxSpy = []; const o = s.playSfxFile.bind(s); s.playSfxFile = (f, fb, x) => { try { s._sfxSpy.push(String(f)) } catch (_) {} return o(f, fb, x) } } })
 
 try {
-  await page.goto(`${base}/index.html?harness=1&p1=goku&p2=sasuke`, { waitUntil: "load" })
+  await page.goto(`${base}/index.html?harness=1&p1=goku&p2=sasuke`, { waitUntil: "load", timeout: 120000 })
   await page.waitForFunction(() => !!window.__harness)
   await page.mouse.click(20, 20)
   await installSpy()   // BEFORE boot, so we catch the VS + Fight lines fired during match start

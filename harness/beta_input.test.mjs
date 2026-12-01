@@ -159,7 +159,7 @@ async function runCharacter(cfg) {
   }
 
   try {
-    await page.goto(`${base}/index.html?harness=1&p1=${cfg.key}`, { waitUntil: "load" });
+    await page.goto(`${base}/index.html?harness=1&p1=${cfg.key}`, { waitUntil: "load", timeout: 120000 });
     await page.waitForFunction(() => !!window.__harness, null, { timeout: 15000 });
     await page.mouse.click(640, 360);
     await page.evaluate(() => window.__harness.boot());

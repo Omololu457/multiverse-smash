@@ -2,6 +2,7 @@
 // fallback-box sweep (every exercised action must resolve to a real flash_* sheet). This is the
 // single regression gate for the character.
 import { chromium } from "playwright";
+import { ogHpMult } from "../rosterParity.js";   // 2026-11-27 roster health rebalance: createFighter scales maxHealth by ogHpMult
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -63,7 +64,7 @@ try {
   check("P1 is Flash", g.key === "flash", `key=${g.key}`);
   check("renders as sprites", g.hasSpriteHandler, "");
   check("idle uses the atlas at the idle row (Stage 22)", (g.spriteSheet || "").includes("flash_atlas") && g.spriteSourceY === 0, `sheet=${g.spriteSheet} sy=${g.spriteSourceY}`);
-  check("glass-cannon HP 1020", g.maxHealth === 1020, `HP=${g.maxHealth}`);
+  check("glass-cannon HP 1020 × roster HP mult", g.maxHealth === Math.round(1020 * ogHpMult("flash")), `HP=${g.maxHealth}`);
   check("Speed Force pool 100", g.maxEnergy === 100, `EN=${g.maxEnergy}`);
 
   // ── STAGE 1: movement/state ──

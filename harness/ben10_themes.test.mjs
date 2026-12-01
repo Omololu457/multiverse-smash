@@ -55,10 +55,10 @@ await test("cosmetic only: a themed skin resolves to its original variant (same 
 })
 await test("Albedo isolation: no theme fields for albedo (or anyone but ben10) under any themed id", () => {
   for (const t of BEN_THEMES) for (const ap of ["classic", "jacket"]) {
-    assert.deepEqual(benThemeFieldsForSkin("albedo", `${ap}-${t.id}`), { _benTheme: null, _benAppearance: null })
-    assert.deepEqual(benThemeFieldsForSkin("ben10", `${ap}-${t.id}`), { _benTheme: t.id, _benAppearance: ap })
+    assert.deepEqual(benThemeFieldsForSkin("albedo", `${ap}-${t.id}`), { _benTheme: null, _benAppearance: null, _benAlienTheme: null })
+    assert.deepEqual(benThemeFieldsForSkin("ben10", `${ap}-${t.id}`), { _benTheme: t.id, _benAppearance: ap, _benAlienTheme: null })
   }
-  assert.deepEqual(benThemeFieldsForSkin("ben10", "ben10Classic"), { _benTheme: null, _benAppearance: null })
+  assert.deepEqual(benThemeFieldsForSkin("ben10", "ben10Classic"), { _benTheme: null, _benAppearance: null, _benAlienTheme: null })
   const src = fs.readFileSync(path.join(ROOT, "benThemeRecolor.js"), "utf8")
   assert(/f\.rosterKey !== "ben10"/.test(src), "the draw-time recolour is ben10-gated")
   assert(!/__albedo/.test(src), "never touches __albedo art")

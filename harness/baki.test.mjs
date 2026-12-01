@@ -42,7 +42,8 @@ await bootTraining();
   check("fighter is Baki", s.key === "baki");
   check("idle → own repacked sheet", has(s, "baki_idle_uniform"), s.spriteSheet);
   check("ZERO energy (HP-only, hideResourceMeter)", s.maxEnergy <= 1, `maxEnergy=${s.maxEnergy}`);
-  check("speed 96 — UNDER the 98 teleport-blur gate (grounded)", s.baseSpeed === 96 && s.baseSpeed < 98, `baseSpeed=${s.baseSpeed}`);
+  // the shared round reset (abilities.revertGoku) stamps baseSpeed 84 on everyone; the character's own stat is designSpeed
+  check("speed 96 — UNDER the 98 teleport-blur gate (grounded)", s.designSpeed === 96 && s.designSpeed < 98, `designSpeed=${s.designSpeed}`);
   const portraitOK = await page.evaluate(async () => { try { const r = await fetch("./baki_portrait.png"); return r.ok; } catch { return false; } });
   check("real portrait file present", portraitOK); }
 
@@ -75,8 +76,13 @@ section("specials — Barrage / Rush / Rising / Shockwave / Defensive Read");
 // Neutral — Mach-Punch Barrage (multi-hit)
 await bootTraining(74);
 { const r = await specialDir(null); check("neutral Special = Mach-Punch Barrage", r.move === "bakiBarrage", r.move);
-  let last = (await p2()).health, ticks = 0;
-  for (let i = 0; i < 44; i++) { const hp = (await p2()).health; if (hp < last - 1) { ticks++; last = hp; } await waitFrames(1); }
+  // Count the hits IN the page, once per animation frame: the barrage re-arms every 4 frames, and a node-side
+  // poll (one page.evaluate round-trip per sample) can span several frames on a loaded machine and merge ticks.
+  const ticks = await page.evaluate(() => new Promise(res => { const H = window.__harness, f0 = H.state().frame;
+    let last = H.p2().health, n = 0;
+    const tick = () => { const hp = H.p2().health; if (hp < last - 1) { n++; last = hp; }
+      if (H.state().frame >= f0 + 44) res(n); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); }));
   check("Barrage MULTI-hits (≥3 ticks)", ticks >= 3, `${ticks} ticks`); }
 // Forward — Rushing Combination (gap-closer)
 await bootTraining(150);
@@ -121,8 +127,10 @@ await bootTraining(84);
 // ════════ BALANCE SANITY ════════
 section("stat / balance sanity");
 { const s = await p1();
-  check("HP in-band (1160, no record)", s.maxHealth === 1160, `HP=${s.maxHealth}`);
-  check("speed 96 (grounded, under the 98 teleport gate)", s.baseSpeed === 96);
+  // 2026-11-27 roster health rebalance: createFighter scales maxHealth by rosterParity.ogHpMult
+  const hpX = await page.evaluate(async () => (await import("./rosterParity.js")).ogHpMult("baki"));
+  check("HP in-band (1160 × ogHpMult, no record)", s.maxHealth === Math.round(1160 * hpX), `HP=${s.maxHealth} want ${Math.round(1160 * hpX)}`);
+  check("speed 96 (grounded, under the 98 teleport gate)", s.designSpeed === 96, `designSpeed=${s.designSpeed}`);
   check("no energy meter (meterless, cooldown-gated)", s.maxEnergy <= 1); }
 
 console.log(`\n${PASS} passed, ${FAIL} failed` + (jsErrors.length ? `\nJS ERRORS:\n${jsErrors.slice(0,6).join("\n")}` : "\nno page errors"));

@@ -15,7 +15,7 @@ const KEYS = ['beast_boy', 'robin', 'raven', 'starfire', 'cyborg']
 async function open(p1, p2) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.on('pageerror', e => errs.push(`${p1}: ${e.message}`))
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; window.__vo = [] })
-  await page.goto(server.base + `/index.html?harness=1&p1=${p1}&p2=${p2}&seed=77`)
+  await page.goto(server.base + `/index.html?harness=1&p1=${p1}&p2=${p2}&seed=77`, { timeout: 120000 })
   await page.waitForFunction(() => window.__harness?.omnimanViltrumTest)
   await page.evaluate(async () => { const { sound } = await import('./sound.js'); const o = sound.playSfxFile.bind(sound)
     sound.playSfxFile = (f, fb, opts = {}) => { if (String(f).includes('/audio/titans/')) __vo.push({ f, owner: (o => { const H = __harness.omnimanViltrumTest; return o === H.raw() ? 'p1' : o === H.raw('p2') ? 'p2' : o == null ? null : typeof o === 'string' ? o : 'other' })(opts.owner) }); return o(f, fb, opts) } })

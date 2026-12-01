@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { serve } from './ben10_test_utils.mjs'
 import { comboDriver } from './elastigirl_combo_lib.mjs'
 import { EG_STATS } from '../elastigirlData.js'
-import { ROSTER_DAMAGE_BOOST } from '../rosterParity.js'
+import { ROSTER_DAMAGE_BOOST, ogHpMult } from '../rosterParity.js'
 // ROSTER PARITY outgoing-damage boost (rosterParity.js), applied at combat.applyScaledDamage on top of the floored scaled hit.
 const BOOST = ROSTER_DAMAGE_BOOST.elastigirl || 1
 const ONLY = (process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '').split(',').filter(Boolean)
@@ -47,7 +47,7 @@ try {
     const d = await G(page, async () => { const { characters } = await import('./characters.js'); const c = characters.elastigirl
       const L = __harness.luffyTest, s = L.state('p1')
       return { stats: c.stats, traits: c.traits, energyConfig: c.energyConfig, hp: s.health, maxE: c.stats.maxEnergy, live: s } })
-    ok(`P2 health ${EG_STATS.maxHealth} (elastigirlData stat → roster stat + live fighter)`, d.stats.maxHealth === EG_STATS.maxHealth && d.hp === EG_STATS.maxHealth, JSON.stringify({ stat: d.stats.maxHealth, live: d.hp }))
+    ok(`P2 health ${EG_STATS.maxHealth} (elastigirlData stat → roster stat + live fighter)`, d.stats.maxHealth === EG_STATS.maxHealth && d.hp === Math.round(EG_STATS.maxHealth * ogHpMult('elastigirl')) /* live HP × roster HP mult (2026-11-27 health rebalance) */, JSON.stringify({ stat: d.stats.maxHealth, live: d.hp }))
     const walk = Math.max(4.5, Math.min(9.5, 4.5 + (d.stats.speed - 78) / 20 * 5)), run = Math.max(8, Math.min(16, d.stats.dashSpeed * 0.55))
     const WALK_DATA = Math.max(4.5, Math.min(9.5, 4.5 + (EG_STATS.speed - 78) / 20 * 5))
     ok(`P2 walkSpeed ${WALK_DATA} px/f (engine walk formula on elastigirlData speed ${EG_STATS.speed})`, d.stats.speed === EG_STATS.speed && Math.abs(walk - WALK_DATA) < 1e-9, `speed ${d.stats.speed} → ${walk}`)

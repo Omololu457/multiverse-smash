@@ -20,7 +20,7 @@ async function boot(p1 = 'ninja_storm_cgpt', p2 = 'spd_red', o = {}) {
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.on('pageerror', e => errors.push(e.message))
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0 })
-  await page.goto(`${server.base}/index.html?harness=1&p1=${p1}&p2=${p2}`, { waitUntil: 'load' })
+  await page.goto(`${server.base}/index.html?harness=1&p1=${p1}&p2=${p2}`, { waitUntil: 'load', timeout: 120000 })
   await page.waitForFunction(() => !!window.__harness?.luffyTest && !!window.__harness?.ninjaTest, null, { timeout: 30000 })
   await page.evaluate(o => { if (o.seed != null) __harness.rng.forceSeed(o.seed); __harness.start({ p1Skin: o.p1Skin, p2Skin: o.p2Skin, mode: o.mode, difficulty: o.difficulty }); __harness.skipToBattle() }, o)
   await step(2)

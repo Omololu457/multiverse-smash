@@ -32,7 +32,7 @@ async function playAndWin(){   // play the pending human match to a win
 }
 
 try {
-  await page.goto(`${base}/index.html?harness=1`,{waitUntil:"load"});
+  await page.goto(`${base}/index.html?harness=1`,{ waitUntil: "load", timeout: 120000 });
   await page.waitForFunction(()=>!!window.__harness); await page.waitForTimeout(120);
   await page.evaluate(()=>window.__harness.saveLoad.ensureAccount("Bracketeer"));
 
@@ -57,7 +57,7 @@ try {
   // ══ PERSISTENCE — reload mid-tournament, bracket resumes from the save ══
   section("Mid-tournament reload — the bracket survives (Stage 17 save)");
   const beforeRounds = JSON.stringify(inf.rounds);
-  await page.reload({waitUntil:"load"}); await page.waitForFunction(()=>!!window.__harness); await page.waitForTimeout(150);
+  await page.reload({ waitUntil: "load", timeout: 120000 }); await page.waitForFunction(()=>!!window.__harness); await page.waitForTimeout(150);
   check("after reload, boot AUTO-resumed onto the bracket view", (await gs())==="bracketView", `state=${await gs()}`);
   const resumed = await H("bracketInfo");
   check("resumed bracket is active with BOTH rounds intact", resumed.active && resumed.totalRounds===2 && resumed.round===1, `rounds=${resumed.totalRounds} round=${resumed.round}`);

@@ -6,6 +6,8 @@
 import { chromium } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { BORUTO_VOICE, BORUTO_KARMA_VOICE } from "../borutoVoice.js";
+import { VOICE_FILES } from "../voiceFileManifest.js";   // clips live in voice/<char>/ since eed8273fd (sound.js _resolveSrc reads this manifest)
+const voicePath = c => VOICE_FILES[c] || VOICE_FILES[String(c).replace(/^\.\//, "")] || c;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".mp3": "audio/mpeg", ".json": "application/json" };
 let PASS = 0, FAIL = 0; const check = (n, c, d = "") => { (c ? PASS++ : FAIL++); console.log(`  ${c ? "✅" : "❌"} ${n}${d ? `  — ${d}` : ""}`); };
@@ -14,8 +16,8 @@ function section(t) { console.log(`\n── ${t} ──`); }
 section("STATIC — clips on disk + pool coverage + separation");
 const baseClips = [...new Set(Object.values(BORUTO_VOICE).flat())];
 const karmaClips = [...new Set(Object.values(BORUTO_KARMA_VOICE).flat())];
-const missB = baseClips.filter(c => { const p = path.join(ROOT, c); return !(fs.existsSync(p) && fs.statSync(p).size > 200); });
-const missK = karmaClips.filter(c => { const p = path.join(ROOT, c); return !(fs.existsSync(p) && fs.statSync(p).size > 200); });
+const missB = baseClips.filter(c => { const p = path.join(ROOT, voicePath(c)); return !(fs.existsSync(p) && fs.statSync(p).size > 200); });
+const missK = karmaClips.filter(c => { const p = path.join(ROOT, voicePath(c)); return !(fs.existsSync(p) && fs.statSync(p).size > 200); });
 check(`BASE: ${baseClips.length} referenced clips all present & non-empty`, missB.length === 0, missB.join(", "));
 check(`KARMA: ${karmaClips.length} referenced clips all present & non-empty`, missK.length === 0, missK.join(", "));
 const baseExpected = ["intro", "lightEffort", "heavy", "rasenganGround", "rasenganAir", "vanishing", "shiden", "windWater", "shadowClone", "throwWeapon", "ult", "hitLight", "hitHeavy", "knockdown", "win"];

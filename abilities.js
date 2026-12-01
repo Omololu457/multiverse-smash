@@ -14,6 +14,8 @@ import { buggyRegen } from './buggyState.js'   // Buggy the Clown: Chop passive 
 import { updateZoroSantoryu } from './zoroState.js'   // Roronoa Zoro Santoryu timed form
 import { violetRegen } from './violetState.js'   // Violet Parr: Force Field regen 5 / s (violet-gated)
 import { SWAMPFIRE_FX } from "./swampfire.js"
+import { castJesusBrawler } from "./jesusBrawler.js"   // Jesus DIVINE BRAWLER close-range god moves (imports only cineRegistry/camera → no cycle)
+import { forceDnaForm, revertDnaForm, isForcedDnaForm } from "./dnaScan.js"   // Alien X RECAST BEING: the DNA full-body swap, forced (benAlienApi.forceBodySwap)
 import { benReadyForm, benAlienNegatesSpecial, benAlienSpecialTax, benPositionalBehind } from "./ben10State.js"   // generic READY Omnitrix form hooks (Heatblast); null for everyone else
 import { tickBenFlood } from "./benFlood.js"   // Ripjaws STORM TIDE world tick (generic flood; gated on the owner's _benFlood field)
 // abilities.js
@@ -4447,6 +4449,8 @@ const VEGETA_SSJ_UP = {
 function executeJesusSpecial(fighter, context) {
   if (!fighter || (fighter.rosterKey || "").toLowerCase() !== "jesus") return false
   if ((fighter.attackCooldown || 0) > 0 || fighter.attacking) return false
+  // DIVINE BRAWLER (jesusBrawler.js, 2026-11-30): up close every direction is a hand-to-hand god move; at range the kit below runs
+  { const b = castJesusBrawler(fighter, context, { spendEnergy, applyScaledDamage, getTargetResolver, schedulePendingSpawn, shakeCamera, getAttackDuration }); if (b !== undefined) return b }
   const grounded = fighter.onGround ?? fighter.grounded ?? false
   const dir = fighter._specialHeldDir || null
   if (!grounded)    return fireJesusHolyLightning(fighter, context)   // airborne = bolt from above
@@ -29963,6 +29967,10 @@ function benAlienApi(context) {
     // never touches a buffer), so a status a form owns can read its target's presses (Arcticguana's Popsicle mash-out).
     // Optional; nothing calls it unless a form does. null when the fighter has no controls (CPU).
     readControls: f => readRawControls(f),
+    // FORCED BODY SWAP (dnaScan.forceDnaForm): rewrite a fighter into another character for N frames (Alien X's Recast Being),
+    // + the roster keys a swap may pick. Optional; nothing calls it unless a form does.
+    forceBodySwap: (f, key, frames) => forceDnaForm(f, key, frames), revertBodySwap: f => (isForcedDnaForm(f) ? revertDnaForm(f, 'manual') : false),
+    isBodySwapped: f => isForcedDnaForm(f), swapKeys: () => Object.keys(characters).filter(k => { const c = characters[k]; return c && !c.hidden && !c.wiped && !c._WIPED_FOR_REDO && c.basic_attacks && !["ben10", "albedo"].includes(k) }),
     getOpponent: f => getOpp(f),
     activeProjectiles: () => activeProjectiles,
     spawnProjectile: (f, type, md, ctx) => { const p = spawnProjectile(f, type, md, ctx || {}); if (p) for (const k of Object.keys(md)) if (k === "fire" || k === "alien" || /^hb[A-Z]/.test(k)) p[k] = md[k]; return p },

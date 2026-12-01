@@ -34,6 +34,19 @@ export const AX_VOICE = { SWITCH: 20, COOLDOWN: 120, SWALLOW: 10,
   bellicus: { dmg: 1.40, def: 1.00, startup: -2, cost: 0, chip: 1.0, label: "BELLICUS" },
   serena:   { dmg: 1.00, def: 1.45, startup: 0, cost: -3, chip: 0.4, label: "SERENA" } }
 export const AX_MIN_DECREE_COST = 4
+// WHO is inside the Celestialsapien (2026-11-30, owner: "give albedo the same god powers … but instead of the same personalities
+// give him two other personalities like parallels to Bellicus and Serena"). Presentation only — the stance keys / numbers above
+// are shared, so Ben's and Albedo's Alien X stay an exact gameplay mirror:
+//   Ben:    BEN    · BELLICUS (aggression)          · SERENA (compassion / restraint)
+//   Albedo: ALBEDO · VINDICUS (spite and vengeance) · GLACIA (cold, calculating detachment)
+export const AX_PERSONAS = {
+  ben:    { ben: { label: "BEN",    col: "#7dff6a" },
+            bellicus: { label: "BELLICUS", col: "#f87171", tint: "#ef4444", bolt: "#f87171" },
+            serena:   { label: "SERENA",   col: "#93c5fd", tint: "#3b82f6" } },
+  albedo: { ben: { label: "ALBEDO", col: "#ff5a5a" },
+            bellicus: { label: "VINDICUS", col: "#fb923c", tint: "#b91c1c", bolt: "#fb923c" },
+            serena:   { label: "GLACIA",   col: "#a5f3fc", tint: "#94a3b8" } } }
+export const personaOf = (f, voice) => (AX_PERSONAS[(f?.rosterKey || "").toLowerCase() === "albedo" ? "albedo" : "ben"])[voice || "ben"]
 // VOID → UNMADE (status on the OPPONENT, owned by this form's GAME_STATE — swap / revert / KO clear it). Clean hits from
 // Nullify, Gravity and Void Grasp add ONE pip per cast (however many ticks hit), max 3, Ben voice only; none from blocks,
 // FX or Starfall Dash. Pips expire 240f after the last. 3 pips → UNMADE (pips consumed): for 300f the opponent's NEXT
@@ -75,7 +88,7 @@ export const AX_VOLLEY = { STARTUP: 6, RECOVERY: 14, N: 3, DMG: 34, SPEED: 15, L
 // personalities, changing the characters, controlling the opponent"). All on the ULTIMATE button + the held direction
 // (no chords; ↓ + U stays the DNA scan):
 //   U            Absolute Decree (the cinematic ultimate)
-//   ↑ + U        COUNCIL OF THREE — Bellicus and Serena step out of him as giant star-silhouettes for DUR f: Bellicus fires a
+//   ↑ + U        COUNCIL OF THREE — Bellicus and Serena (Albedo: Vindicus and Glacia, AX_PERSONAS) step out of him as giant star-silhouettes for DUR f: Bellicus fires a
 //                star bolt at the foe every FIRE f, Serena heals him and deletes one foe projectile near him every WARD f.
 //   ← + U        REALITY REWRITE — rewrites the map: SPACE (low gravity for everyone, floaty juggles) ↔ the middle of the
 //                OCEAN (the foe wades: ×SLOW movement, sinks slowly; Alien X floats unaffected). Alternates each cast.
@@ -86,9 +99,14 @@ export const AX_VOLLEY = { STARTUP: 6, RECOVERY: 14, N: 3, DMG: 34, SPEED: 15, L
 export const AX_GOD = {
   CAST: 22, ULT_LOCK: 30, DECREE_LOCK: 480,   // the engine's universal 1200f ultimate lockout is capped: god powers use their own cooldowns
   council: { cost: 30, DUR: 600, CD: 900, FIRE: 45, BOLT: 30, BOLT_SPEED: 13, HEAL_EVERY: 5, WARD: 90, WARD_R: 220, DEF: 1.25 },
-  reality: { cost: 25, DUR: 900, CD: 420, LOWG: 0.42, SLOW: 0.6, SINK: 4 },
+  // REALITY REWRITE: 10 s; the foe SUFFOCATES in space / is CRUSHED by the deep-ocean pressure — loud, but low damage (1 raw every 20f — ~90 real damage over 10 s)
+  reality: { cost: 25, DUR: 600, CD: 420, LOWG: 0.42, SLOW: 0.6, SINK: 4, TICK: 1, EVERY: 20 },
   rewrite: { cost: 30, DUR: 480, CD: 900, SCALE: 0.55, SLOW: 0.7, DEALT: 0.5, TAKEN: 1.3 },
   puppet:  { cost: 40, DUR: 180, CD: 900, WALK: 5.5, HOP: -14 },
+  // 2026-11-30 round 2 (owner: "switching the other person's character … Superman walks up, grabs them, snaps … half the map")
+  recast:  { cost: 35, DUR: 600, CD: 900 },                                     // ←← + U: the foe becomes a RANDOM fighter for 10 s
+  hand:    { cost: 35, CD: 600, WALK: 4.2, WALK_MAX: 150, REACH: 90, SLOW: 0.45, HOLD_AT: [24, 48, 78], SNAP: [16, 16, 40], LIFT: 46, END: 96 },   // air + U
+  split:   { cost: 25, DUR: 600, CD: 600, EVERY: 40 },                          // air ↑ + U: half the stage is space, half the ocean
 }
 export const AX_PASSIVE = { REGEN_WAIT: 90, REGEN_EVERY: 8, ASCEND: 720, ASCEND_DMG: 1.30, ASCEND_DEF: 1.30 }
 
@@ -128,7 +146,7 @@ export function freshAlienXState() {
     meteor: null, meteorUsed: false, blink: null, blinkCd: 0, volley: null, bwdPrev: false, bwdTapT: -999, backTapT: -999,
     lastHp: null, calmT: 0, ascendT: 0,
     held: { l: false, r: false, u: false, d: false }, floorY: null,
-    ultCap: 0, godAt: null, council: null, councilCd: 0, realm: null, realmNext: "space", realmCd: 0, rewrite: null, rewriteCd: 0, puppet: null, puppetCd: 0, gods: 0,
+    recast: null, recastCd: 0, hand: null, handCd: 0, split: null, splitCd: 0, ultCap: 0, godAt: null, council: null, councilCd: 0, realm: null, realmNext: "space", realmCd: 0, rewrite: null, rewriteCd: 0, puppet: null, puppetCd: 0, gods: 0,
     stats: { nullified: 0, rewinds: 0, healed: 0, grasps: 0, techs: 0, starfalls: 0, meteors: 0, blinks: 0, volleys: 0, regen: 0 },
     void: { pips: 0, pipT: 0, lastPipCast: -1, unmadeT: 0, immune: 0, unmades: 0, negated: 0, negatedAt: -999 } }
 }
@@ -676,11 +694,90 @@ function castPuppet(f, s, api) {
   s.puppet = { t: 0, cast: s.castId, prevJump: false }; s.puppetCd = g.CD; VICTIM.set(f, opp)
   return true
 }
+// RECAST BEING (←← + U): rewrite the foe into a random fighter for 10 s (the DNA full-body swap, forced; their own HP / meter stay)
+function castRecast(f, s, api) {
+  const g = AX_GOD.recast, opp = api.getOpponent(f)
+  if (s.recastCd > 0 || !opp || opp.eliminated || !api.forceBodySwap || api.isBodySwapped?.(opp)) return false
+  const cur = String(opp.rosterKey || "").toLowerCase(), keys = (api.swapKeys?.() || []).filter(k => k !== cur)
+  if (!keys.length) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  const key = keys[Math.floor(axHash(s.castId * 7919 + s.t, (opp.x | 0) + (opp.health | 0), 31) * keys.length)]   // deterministic "random"
+  if (!api.forceBodySwap(opp, key, g.DUR)) { s.recast = { t: 0, cast: s.castId, key: null, name: "" }; return true }
+  s.recast = { t: 0, cast: s.castId, key, name: String(opp.name || key) }; s.recastCd = g.CD
+  opp.teleportFlash = 20; opp.colorFlash = 20; api.shake?.(10, 14)
+  return true
+}
+// GOD'S HAND (air + U): he drops down, glides at the foe like a walking god (invulnerable, their legs give way), lifts them by
+// the throat and SNAPS them three times, then throws them away. A whiff (150f, never reached) just ends.
+function castHand(f, s, api) {
+  const g = AX_GOD.hand, opp = api.getOpponent(f); if (s.handCd > 0 || s.hand || !opp || opp.eliminated) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  s.hand = { phase: "walk", t: 0, cast: s.castId, raw: 0, face: cx(opp) >= cx(f) ? 1 : -1 }; s.handCd = g.CD; VICTIM.set(f, opp)
+  f.attackCooldown = g.WALK_MAX + g.END; f._benPowerCommit = f.attackCooldown
+  return true
+}
+// SPLIT REALITY (air ↑ + U): the stage tears down the middle where he stands — SPACE on one side, the deep OCEAN on the other
+function castSplit(f, s, api) {
+  const g = AX_GOD.split; if (s.splitCd > 0) return false
+  if (!godCast(f, s, api, g.cost)) return false
+  s.split = { t: 0, cast: s.castId, x: cx(f) }; s.splitCd = g.CD; s.realm = null
+  return true
+}
 function unshrink(opp) { if (opp && opp._axShrunk) { if (opp._trapShrinkFrac === AX_GOD.rewrite.SCALE) opp._trapShrinkFrac = null; delete opp._axShrunk } }
 // ben10State.clearBenFormState asks this before the form state is dropped (swap / revert / KO / rematch)
 function onClear(f) { unshrink(VICTIM.get(f)); VICTIM.delete(f) }
+// one realm's pull on one fighter: SPACE = low gravity for everyone + the FOE suffocates; OCEAN = the FOE wades, sinks and is
+// crushed by the pressure. The damage is small on purpose (2 per tick) — the show (shake, flash, gasps, bubbles) does the talking.
+function realmOn(f, s, api, p, kind, t, every, rec) {
+  if (!p || p.eliminated) return
+  const g = AX_GOD.reality, air = !(p.onGround || p.grounded), free = !(p._flightCtl && isFlying(p)) && !p._benGlide && !(p === f && (s.ult || s.meteor || s.hand))
+  if (kind === "space" && air && free && (p.vy || 0) > -30) p.vy = (p.vy || 0) - g.LOWG                         // low gravity
+  if (p === f) return
+  if (kind === "ocean") { p._benSlow = { ttl: 2, k: g.SLOW }; if (air && free && (p.vy || 0) > g.SINK) p.vy = g.SINK }   // the foe wades / sinks slowly
+  if (t > 20 && t % every === 0 && (p.health || 0) > 1) {
+    api.applyScaledDamage(p, Math.min(g.TICK, (p.health || 0) - 1), { attacker: f, move: kind === "space" ? "suffocation" : "crushing_depth", source: "ability" })
+    p.colorFlash = Math.max(p.colorFlash || 0, 6); rec.hurt = (rec.hurt || 0) + 1; rec.hurtAt = t
+    if (t % (every * 4) === 0) api.shake?.(kind === "ocean" ? 5 : 3, 10)
+  }
+}
+function tickHand(f, s, api, opp) {
+  const h = s.hand; if (!h) return
+  const g = AX_GOD.hand; h.t++
+  if (!opp || opp.eliminated) { endHand(f, s, null); return }
+  if (h.phase === "walk") {
+    f.invulnTimer = Math.max(f.invulnTimer || 0, 2); f.hitstun = 0
+    h.face = cx(opp) >= cx(f) ? 1 : -1; f.facing = h.face
+    if (!(f.onGround || f.grounded)) f.vy = Math.max(f.vy || 0, 9)                 // drops out of the air first
+    else { f.x += h.face * g.WALK; f.vx = 0 }
+    opp._benSlow = { ttl: 2, k: g.SLOW }                                            // their legs give way: you can't outrun a god
+    f._spriteCastMove = (f.onGround || f.grounded) ? "axFly" : "axCastHold"; f._spriteCastTimer = 2
+    if (Math.abs(cx(opp) - cx(f)) <= g.REACH && Math.abs((opp.y + (opp.h || 110)) - (f.y + (f.h || 110))) < 160) {
+      h.phase = "hold"; h.t = 0; h.scale = api.getComboScale ? api.getComboScale(f) : 1
+      opp.attacking = false; opp.currentAttack = null; opp.isBlocking = false
+      f.comboCounter = (f.comboCounter || 0) + 1; f.comboTimer = 120; api.shake?.(6, 8)
+      f.attackCooldown = g.END + 20; f._benPowerCommit = f.attackCooldown
+    } else if (h.t > g.WALK_MAX) endHand(f, s, null)
+    return
+  }
+  if (h.phase === "hold") {
+    f.vx = 0; f.invulnTimer = Math.max(f.invulnTimer || 0, 2)
+    opp.hitstun = Math.max(opp.hitstun || 0, 10); opp.vx = 0; opp.vy = 0; opp.isBlocking = false
+    opp.x = cx(f) + h.face * 58 - (opp.w || 60) / 2; opp.y = f.y + (f.h || 110) - (opp.h || 110) - Math.min(g.LIFT, h.t * 3)
+    opp.onGround = opp.grounded = false
+    f._spriteCastMove = "axGrasp"; f._spriteCastTimer = 2
+    const k = g.HOLD_AT.indexOf(h.t)
+    if (k >= 0) { api.applyScaledDamage(opp, g.SNAP[k] * h.scale, { attacker: f, move: "gods_hand", source: "ability" }); h.raw += g.SNAP[k]
+      opp.colorFlash = 10; api.shake?.(k === 2 ? 18 : 9, k === 2 ? 16 : 8); h.snapAt = h.t }
+    if (h.t >= g.END) endHand(f, s, opp)
+  }
+}
+function endHand(f, s, opp) {
+  const h = s.hand; s.hand = null
+  if (opp && h && h.phase === "hold") { opp.hitstun = Math.max(opp.hitstun || 0, 34); opp.vx = h.face * 13; opp.vy = -9 }
+  f._spriteCastMove = null; f._spriteCastTimer = 0; f.attackCooldown = 12; f._benPowerCommit = 12
+}
 function tickGod(f, s, api, opp, input, ctx) {
-  for (const k of ["councilCd", "realmCd", "rewriteCd", "puppetCd"]) if (s[k] > 0) s[k]--
+  for (const k of ["councilCd", "realmCd", "rewriteCd", "puppetCd", "recastCd", "handCd", "splitCd"]) if (s[k] > 0) s[k]--
   if (s.ultCap > 0) { f.ultimateCooldown = Math.min(f.ultimateCooldown || 0, s.ultCap); s.ultCap = 0 }   // set by the cast; applied the frame after triggerUltimate stamped its lockout
   const lo = ctx?.stageLeft ?? 0, hi = (ctx?.stageWidth ?? ctx?.worldWidth ?? 1600)
   // COUNCIL OF THREE
@@ -690,7 +787,7 @@ function tickGod(f, s, api, opp, input, ctx) {
       const sx = cx(f) - (f.facing || 1) * 70, sy = f.y - 30, tx = cx(opp), ty = opp.y + (opp.h || 110) * 0.45
       const d = Math.max(1, Math.hypot(tx - sx, ty - sy))
       api.spawnProjectile(f, "ax_bellicus", { damage: g.BOLT, speed: g.BOLT_SPEED, vx: (tx - sx) / d * g.BOLT_SPEED, vy: (ty - sy) / d * g.BOLT_SPEED,
-        spawnX: sx, spawnY: sy, w: 24, h: 24, radius: 12, color: "#f87171", lifetime: 90, isSpecial: true, hitstun: 16, blockstun: 8,
+        spawnX: sx, spawnY: sy, w: 24, h: 24, radius: 12, color: personaOf(f, "bellicus").bolt, lifetime: 90, isSpecial: true, hitstun: 16, blockstun: 8,
         knockbackX: 4, knockbackY: -2, alien: { ax: "bellicus", pip: true, cast: c.cast * 1000 + c.t } }, {})
       c.fired++
     }
@@ -702,13 +799,18 @@ function tickGod(f, s, api, opp, input, ctx) {
   // REALITY REWRITE (the map)
   const r = s.realm
   if (r) { const g = AX_GOD.reality; r.t++
-    for (const p of [f, opp]) { if (!p || p.eliminated) continue
-      const air = !(p.onGround || p.grounded), free = !(p._flightCtl && isFlying(p)) && !p._benGlide && !(p === f && (s.ult || s.meteor))
-      if (r.kind === "space" && air && free && (p.vy || 0) > -30) p.vy = (p.vy || 0) - g.LOWG                         // low gravity
-      if (r.kind === "ocean" && p !== f) { p._benSlow = { ttl: 2, k: g.SLOW }; if (air && free && (p.vy || 0) > g.SINK) p.vy = g.SINK }   // the foe wades / sinks slowly
-    }
+    for (const p of [f, opp]) realmOn(f, s, api, p, r.kind, r.t, g.EVERY, r)
     if (r.t >= g.DUR) s.realm = null
   }
+  // SPLIT REALITY — each half applies its own realm to whoever stands in it
+  const sp = s.split
+  if (sp) { sp.t++
+    for (const p of [f, opp]) if (p && !p.eliminated) realmOn(f, s, api, p, cx(p) < sp.x ? "space" : "ocean", sp.t, AX_GOD.split.EVERY, sp)
+    if (sp.t >= AX_GOD.split.DUR) s.split = null
+  }
+  // RECAST BEING — the swap runs on the DNA timer; this only tracks it for the HUD / fx
+  if (s.recast) { s.recast.t++; if (s.recast.t >= AX_GOD.recast.DUR || !(opp && api.isBodySwapped?.(opp))) s.recast = null }
+  tickHand(f, s, api, opp)
   // REWRITE BEING
   const w = s.rewrite
   if (w) { const g = AX_GOD.rewrite; w.t++
@@ -752,8 +854,9 @@ function onContact(f, target, { proj = null, blocked = false } = {}) {
 function fireUltimate(f, ctx, api) {
   const s = axState(f); if (!s) return false
   const gd = heldDir(f, s)
+  if (!(f.onGround || f.grounded)) return gd === "U" ? castSplit(f, s, api) : castHand(f, s, api)   // air: ↑ Split Reality, else God's Hand
   if (gd === "U") return castCouncil(f, s, api)
-  if (gd === "B") return castReality(f, s, api)
+  if (gd === "B") return s.t - s.backTapT <= AX_GRASP.DASH_WINDOW + 6 ? castRecast(f, s, api) : castReality(f, s, api)
   if (gd === "F") return s.t - s.dashTapT <= AX_GRASP.DASH_WINDOW + 6 ? castPuppet(f, s, api) : castRewrite(f, s, api)
   if (!beginCast(f, s, api, "axGrasp", AX_COST.ultimate, AX_ULT.OPENER_AT + AX_ULT.WHIFF)) return false
   const face = f.facing || 1
@@ -802,19 +905,19 @@ function endUlt(f, s, opp) {
 }
 
 // ── RENDER-ONLY (reads GAME_STATE, never writes it; no sim effect) ────────────────────────────────────────
-const VOICE_COL = { ben: "#7dff6a", bellicus: "#f87171", serena: "#93c5fd" }
 export function drawAlienXHud(ctx, f, { x, enY, enH = 8, pbw, flip }) {
   const s = axState(f); if (!ctx || !s) return
-  const y = enY + enH + 3, col = VOICE_COL[s.voice] || "#fff"
+  const y = enY + enH + 3, pv = personaOf(f, s.voice), col = pv.col || "#fff"
   ctx.save()
   ctx.font = "bold 8px Arial"; ctx.textBaseline = "top"; ctx.textAlign = flip ? "right" : "left"
   const cd = s.voiceCd > 0 ? `  (${Math.ceil(s.voiceCd / 60)}s)` : ""
-  ctx.fillStyle = col; ctx.fillText(`VOICE ${voiceOf(s).label}${s.switchT > 0 ? " …" : ""}${cd}`, flip ? x + 8 + pbw : x + 8, y)
+  ctx.fillStyle = col; ctx.fillText(`VOICE ${pv.label}${s.switchT > 0 ? " …" : ""}${cd}`, flip ? x + 8 + pbw : x + 8, y)
   const v = s.void
   const vt = v.unmadeT > 0 ? "UNMADE" : v.immune > 0 ? "IMMUNE" : "◆".repeat(v.pips) + "◇".repeat(AX_VOID.MAX - v.pips)
   ctx.fillStyle = v.unmadeT > 0 ? "#c084fc" : "#e5e7eb"; ctx.fillText(`VOID ${vt}`, flip ? x + 8 + pbw : x + 8, y + 10)
   const god = [s.ascendT > 0 && `ASCENDANT ${Math.ceil(s.ascendT / 60)}s`, s.council && "COUNCIL", s.realm && s.realm.kind.toUpperCase(),
-    s.rewrite && "REWRITE", s.puppet && `PUPPET ${Math.ceil((AX_GOD.puppet.DUR - s.puppet.t) / 60)}s`].filter(Boolean)
+    s.rewrite && "REWRITE", s.puppet && `PUPPET ${Math.ceil((AX_GOD.puppet.DUR - s.puppet.t) / 60)}s`,
+    s.recast && `RECAST ${Math.ceil((AX_GOD.recast.DUR - s.recast.t) / 60)}s`, s.hand && "GOD'S HAND", s.split && "SPLIT"].filter(Boolean)
   if (god.length) { ctx.fillStyle = "#fde68a"; ctx.fillText(god.join(" · "), flip ? x + 8 + pbw : x + 8, y + 20) }
   ctx.restore()
 }
@@ -886,6 +989,13 @@ export function drawPixelRing(c, x, y, r, col, k = 4, frame = 0) {
 // ultimate starfield under the fighters (world space; fades in / out with the cinematic; both fighters stay readable)
 export function drawAlienXUnder(c, f) {
   const s0 = axState(f); if (c && s0 && s0.realm) drawRealm(c, f, s0)
+  if (c && s0 && s0.split) { const sp = s0.split, a = Math.max(0, Math.min(1, sp.t / 14) * Math.min(1, (AX_GOD.split.DUR - sp.t) / 20))
+    for (const [kind, sd] of [["space", -1], ["ocean", 1]]) { c.save(); c.beginPath(); c.rect(sd < 0 ? sp.x - 6000 : sp.x, -6000, 6000, 12000); c.clip()
+      drawRealm(c, f, s0, { kind, t: sp.t, cast: sp.cast + (sd > 0 ? 1 : 0) }, a); c.restore() }
+    c.save(); c.globalAlpha = a; const fy = s0.floorY ?? (f.y + (f.h || 110))                 // the tear down the middle
+    for (let y = fy + 40; y > fy - 1400; y -= 12) { const jx = (axHash(sp.cast, y | 0, 41) - 0.5) * 16 + Math.sin((y + sp.t * 5) / 30) * 4
+      c.fillStyle = (y / 12 | 0) % 2 ? "#ffffff" : "#c084fc"; c.fillRect(Math.round(sp.x + jx - 3), Math.round(y), 6, 12) }
+    c.restore() }
   const s = s0; if (!c || !s || !s.ult || s.ult.phase === "opener" || !s.ult.home) return
   const t = s.ult.t, a = Math.max(0, Math.min(1, t / 8) * Math.min(1, (AX_ULT.END - t) / 8))
   const x0 = s.ult.home.x + (f.w || 60) / 2, y0 = s.ult.home.y
@@ -900,8 +1010,8 @@ export function drawAlienXUnder(c, f) {
 }
 // REALITY REWRITE backdrop: the whole stage becomes deep SPACE (stars, a ringed planet, the Earth, a moon-rock floor) or
 // the middle of the OCEAN (sky, open sea horizon, swell, light shafts, a water floor). World space, under the fighters.
-function drawRealm(c, f, s) {
-  const r = s.realm, t = r.t, a = Math.max(0, Math.min(1, t / 14) * Math.min(1, (AX_GOD.reality.DUR - t) / 20))
+function drawRealm(c, f, s, rec = null, alpha = null) {
+  const r = rec || s.realm, t = r.t, a = alpha ?? Math.max(0, Math.min(1, t / 14) * Math.min(1, (AX_GOD.reality.DUR - t) / 20))
   if (!(a > 0)) return
   const fy = s.floorY ?? (f.y + (f.h || 110)), x0 = cx(f), L = x0 - 2600, W = 5200
   c.save(); c.globalAlpha = a
@@ -923,16 +1033,20 @@ function drawRealm(c, f, s) {
     c.fillStyle = "#57534e"; c.fillRect(L, fy, W, 900)                       // moon-rock floor
     c.fillStyle = "#a8a29e"; c.fillRect(L, fy, W, 6)
     for (let i = 0; i < 40; i++) { c.fillStyle = "#44403c"; const kx = L + axHash(r.cast, i, 16) * W, kw = 30 + axHash(r.cast, i, 17) * 90; c.fillRect(Math.round(kx), fy + 14 + Math.round(axHash(r.cast, i, 18) * 40), Math.round(kw), 8) }
-  } else {
-    const g = c.createLinearGradient ? c.createLinearGradient(0, fy - 900, 0, fy) : null
-    if (g) { g.addColorStop(0, "#60a5fa"); g.addColorStop(0.6, "#bae6fd"); g.addColorStop(1, "#e0f2fe"); c.fillStyle = g } else c.fillStyle = "#7dd3fc"
+  } else {                                                                    // THE BOTTOM OF THE OCEAN: dark water, light shafts, seabed
+    const g = c.createLinearGradient ? c.createLinearGradient(0, fy - 1100, 0, fy) : null
+    if (g) { g.addColorStop(0, "#0c4a6e"); g.addColorStop(0.55, "#082f49"); g.addColorStop(1, "#020617"); c.fillStyle = g } else c.fillStyle = "#082f49"
     c.fillRect(L, fy - 2400, W, 2400)
-    const hz = fy - 260                                                       // open sea to the horizon
-    c.fillStyle = "#0369a1"; c.fillRect(L, hz, W, fy - hz)
-    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? "#0284c7" : "#075985"; const yy = hz + i * ((fy - hz) / 9); for (let x = L; x < L + W; x += 40) c.fillRect(Math.round(x), Math.round(yy + Math.sin((x + t * 3) / 60 + i) * 4), 26, 4) }
-    for (let i = 0; i < 6; i++) { c.globalAlpha = a * 0.18; c.fillStyle = "#e0f2fe"; c.fillRect(Math.round(x0 - 900 + i * 330 + Math.sin(t / 40 + i) * 30), hz, 40, fy - hz) }
-    c.globalAlpha = a; c.fillStyle = "#0c4a6e"; c.fillRect(L, fy, W, 900)    // water underfoot
-    for (let x = L; x < L + W; x += 22) { c.fillStyle = (x / 22 | 0) % 2 ? "#e0f2fe" : "#7dd3fc"; c.fillRect(Math.round(x), Math.round(fy - 4 + Math.sin((x + t * 4) / 40) * 3), 14, 4) }
+    for (let i = 0; i < 7; i++) { c.globalAlpha = a * (0.10 + 0.05 * Math.sin(t / 30 + i)); c.fillStyle = "#7dd3fc"     // light shafts from far above
+      const sx = x0 - 1000 + i * 320 + Math.sin(t / 50 + i) * 40; c.beginPath?.(); c.moveTo?.(sx, fy - 1300); c.lineTo?.(sx + 70, fy - 1300); c.lineTo?.(sx + 200, fy); c.lineTo?.(sx + 90, fy); c.fill?.() }
+    c.globalAlpha = a
+    for (let i = 0; i < 26; i++) { const kx = L + 400 + axHash(r.cast, i, 51) * (W - 800), kh = 120 + axHash(r.cast, i, 52) * 260   // kelp
+      for (let y = 0; y < kh; y += 10) { c.fillStyle = y % 20 ? "#166534" : "#15803d"; c.fillRect(Math.round(kx + Math.sin((y + t * 2) / 40 + i) * (y / 18)), Math.round(fy - y - 10), 8, 10) } }
+    for (let i = 0; i < 70; i++) { const bx = L + axHash(r.cast, i, 53) * W, sp = 0.6 + axHash(r.cast, i, 54) * 1.4   // rising bubbles
+      const by = fy - ((axHash(r.cast, i, 55) * 1200 + t * sp * 2) % 1200); c.fillStyle = "#bae6fd"; c.fillRect(Math.round(bx + Math.sin((by) / 30) * 5), Math.round(by), 4, 4) }
+    c.fillStyle = "#a16207"; c.fillRect(L, fy, W, 900)                       // seabed sand + rocks
+    c.fillStyle = "#ca8a04"; c.fillRect(L, fy, W, 5)
+    for (let i = 0; i < 40; i++) { c.fillStyle = "#3f3f46"; const kx = L + axHash(r.cast, i, 56) * W; c.fillRect(Math.round(kx), fy - 14, 30 + Math.round(axHash(r.cast, i, 57) * 60), 16) }
   }
   c.restore()
 }
@@ -952,7 +1066,8 @@ function tintedAlienX(col) {
 function drawGodFx(c, f, s, frame, opp) {
   const co = s.council
   if (co) { const a = Math.min(1, co.t / 16, (AX_GOD.council.DUR - co.t) / 20), face = f.facing || 1, H = (f.h || 110) * 1.35, k = H / ALIENX_GEOM.cellH, Wd = ALIENX_GEOM.cellW * k
-    for (const [col, side, name] of [["#ef4444", -1, "BELLICUS"], ["#3b82f6", 1, "SERENA"]]) {
+    const pb = personaOf(f, "bellicus"), ps = personaOf(f, "serena")
+    for (const [col, side, name] of [[pb.tint, -1, pb.label], [ps.tint, 1, ps.label]]) {
       const bx = cx(f) + side * face * 95, by = f.y + (f.h || 110) - H - 30 + Math.sin((frame + side * 20) / 14) * 6
       const img = tintedAlienX(col)
       c.globalAlpha = 0.72 * a
@@ -970,6 +1085,35 @@ function drawGodFx(c, f, s, frame, opp) {
   if (s.rewrite && opp && opp._lastDrawX != null) { const ox = opp._lastDrawX + (opp._lastDrawW || 60) / 2, oy = (opp._lastDrawY ?? opp.y) + 30
     for (let i = 0; i < 10; i++) { c.fillStyle = i % 3 ? "#f0abfc" : "#22d3ee"; c.fillRect(Math.round(ox + (axHash(s.rewrite.t >> 2, i, 21) - 0.5) * 90), Math.round(oy + axHash(s.rewrite.t >> 2, i, 22) * 80), 6 + (i % 3) * 3, 3) }
     c.font = "bold 10px Arial"; c.textAlign = "center"; c.fillStyle = "#f0abfc"; c.fillText?.("REWRITTEN", ox, oy - 26) }
+  const realmFx = (kind, rec) => { if (!opp || opp._lastDrawX == null) return
+    const ox = opp._lastDrawX + (opp._lastDrawW || 60) / 2, oy = opp._lastDrawY ?? opp.y, oh = opp.h || 110
+    if (kind === "ocean") { for (let i = 0; i < 10; i++) { const k = ((frame * 2 + i * 23) % 90) / 90; c.globalAlpha = 1 - k; c.fillStyle = "#e0f2fe"
+        c.fillRect(Math.round(ox - 12 + axHash(i, 0, 61) * 24 + Math.sin(frame / 8 + i) * 4), Math.round(oy + 20 - k * 90), 4 + (i % 2) * 2, 4 + (i % 2) * 2) }
+      c.globalAlpha = 0.22 + 0.1 * Math.sin(frame / 6); c.strokeStyle = "#0ea5e9"; c.lineWidth = 6
+      const sq = 6 + Math.sin(frame / 5) * 4; c.strokeRect(Math.round(ox - 40 + sq), Math.round(oy + sq), Math.round(80 - sq * 2), Math.round(oh * 0.9 - sq * 2)) }   // the pressure closing in
+    else { for (let i = 0; i < 6; i++) { const k = ((frame + i * 11) % 60) / 60; c.globalAlpha = (1 - k) * 0.8; c.fillStyle = "#e2e8f0"
+        c.fillRect(Math.round(ox + (opp.facing || 1) * (14 + k * 30)), Math.round(oy + 16 - k * 12 + i), 3, 3) }       // last breath freezing in the vacuum
+      c.globalAlpha = 0.18 + 0.12 * Math.sin(frame / 4); c.fillStyle = "#ef4444"; c.fillRect(Math.round(ox - 34), Math.round(oy), 68, Math.round(oh * 0.9)) }
+    c.globalAlpha = 1; c.font = "bold 11px Arial"; c.textAlign = "center"; c.fillStyle = kind === "ocean" ? "#7dd3fc" : "#fca5a5"
+    c.fillText?.(kind === "ocean" ? "CRUSHING DEPTH" : "SUFFOCATING", ox, oy - 30)
+    if (rec.hurtAt != null && rec.t - rec.hurtAt < 14) { c.fillStyle = "#fef2f2"; c.fillText?.("▼", ox + 26, oy - 4 - (rec.t - rec.hurtAt) * 2) } }
+  if (s.realm && s.realm.t > 20) realmFx(s.realm.kind, s.realm)
+  if (s.split && opp) realmFx(cx(opp) < s.split.x ? "space" : "ocean", s.split)
+  if (s.recast && opp && opp._lastDrawX != null) { const ox = opp._lastDrawX + (opp._lastDrawW || 60) / 2, oy = opp._lastDrawY ?? opp.y
+    if (s.recast.t < 24) { c.globalAlpha = 1 - s.recast.t / 24; for (let i = 0; i < 14; i++) { c.fillStyle = i % 2 ? "#f0abfc" : "#22d3ee"
+      c.fillRect(Math.round(ox + (axHash(s.recast.cast, i, 71) - 0.5) * 160), Math.round(oy + axHash(s.recast.cast, i, 72) * 140), 30 + (i % 4) * 12, 4) }
+      drawPixelRing(c, ox, oy + 50, 20 + s.recast.t * 6, "#ffffff", 5, frame); c.globalAlpha = 1 }
+    c.font = "bold 11px Arial"; c.textAlign = "center"; c.fillStyle = "#f0abfc"
+    c.fillText?.(`RECAST → ${String(s.recast.name || "").toUpperCase()}  ${Math.ceil((AX_GOD.recast.DUR - s.recast.t) / 60)}s`, ox, oy - 44) }
+  const hd = s.hand
+  if (hd && opp) { const hx = cx(f), hy = f.y + (f.h || 110) * 0.45
+    if (hd.phase === "walk") { c.globalAlpha = 0.5; for (let i = 1; i <= 4; i++) { c.fillStyle = "#e9d5ff"; c.fillRect(Math.round(hx - hd.face * i * 16 - 2), Math.round(f.y + (f.h || 110) - 6), 6, 4) } c.globalAlpha = 1
+      c.font = "bold 11px Arial"; c.textAlign = "center"; c.fillStyle = "#fde68a"; c.fillText?.("GOD'S HAND", hx, f.y - 16) }
+    else { const ox = cx(opp), oy = opp.y + 16
+      c.fillStyle = "#f8fafc"; c.fillRect(Math.round(Math.min(hx, ox)), Math.round(oy), Math.round(Math.abs(ox - hx)), 6)     // the arm, out to the throat
+      const d = hd.snapAt != null ? hd.t - hd.snapAt : 99
+      if (d < 10) { c.globalAlpha = 1 - d / 10; drawPixelRing(c, ox, oy, 16 + d * 5, "#ffffff", 5, frame)
+        c.font = "bold 16px Arial Black, Arial"; c.textAlign = "center"; c.fillStyle = "#fef08a"; c.fillText?.("SNAP!", ox, oy - 26 - d * 2); c.globalAlpha = 1 } } }
   if (s.realm && s.realm.t < 30) { c.globalAlpha = 1 - s.realm.t / 30; drawPixelRing(c, cx(f), f.y + (f.h || 110) / 2, 40 + s.realm.t * 30, "#ffffff", 6, frame); c.globalAlpha = 1 }
 }
 // render-only deterministic hash (cast id, index, axis) → [0, 1)

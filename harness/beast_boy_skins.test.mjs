@@ -19,7 +19,10 @@ import { getSkins } from '../skins.js'
 import { BEAST_BOY_FX_COLORS } from '../beastBoySkins.js'
 const ROOT = process.cwd(), OUT = 'docs/skins/beast_boy'; let pass = 0, fail = 0; const report = { skins: {} }
 const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : d) }
-const list = getSkins('beast_boy'), byId = Object.fromEntries(list.map(s => [s.id, s]))
+// Roster-wide add-on skins every fighter now carries are not this kit's own set: Creative (_cs*, 40c7f9091 2026-11-25),
+// Edo Tensei premade (1b4fe575b 2026-11-20) and the Omnitrix theme (omniTheme) — exclude them from the own-skin checks.
+const ROSTER_WIDE = s => s.classification === 'Creative' || !!s.edoTensei || !!s.omniTheme
+const list = getSkins('beast_boy').filter(s => !ROSTER_WIDE(s)), byId = Object.fromEntries(list.map(s => [s.id, s]))
 const WANT = { bb_natural_world: 'natural_world', bb_pink_flash: 'pink_flash', bb_cursed_rose: 'cursed_rose', bb_infinity_frost: 'infinity_frost', bb_alien_x: 'alien_x',
   bb_upgrade: 'upgrade', bb_rath_pack: 'rath_pack', bb_arctic_reserve: 'arctic_reserve', bb_galaxy_glitter: 'galaxy_glitter', bb_opal_safari: 'opal_safari' }
 const NAMES = { bb_natural_world: 'Natural World', bb_pink_flash: 'Pink Flash', bb_cursed_rose: 'Cursed Rose', bb_infinity_frost: 'Infinity Frost', bb_alien_x: 'Alien X', bb_upgrade: 'Upgrade',
@@ -46,7 +49,7 @@ async function open(a, b, { reduce = false } = {}) {
   page.on('response', r => { if (r.status() >= 400 && /\/assets\/beast_boy/.test(r.url())) bad.push(r.url()) })
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; window.__draws = []; const o = CanvasRenderingContext2D.prototype.drawImage
     CanvasRenderingContext2D.prototype.drawImage = function (im, ...rest) { if (im?.src?.includes('/assets/beast_boy') && /beastBoyFx/i.test(new Error().stack || '')) __draws.push(im.src.split('/assets/')[1]); return o.call(this, im, ...rest) } })
-  await page.goto(`${server.base}/index.html?harness=1&p1=beast_boy&p2=beast_boy&seed=24680`, { waitUntil: 'load' }); await page.waitForFunction(() => !!window.__harness?.beastBoyTest)
+  await page.goto(`${server.base}/index.html?harness=1&p1=beast_boy&p2=beast_boy&seed=24680`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => !!window.__harness?.beastBoyTest)
   if (reduce) await page.evaluate(async () => { const { juiceSettings } = await import('./juiceSettings.js'); juiceSettings.reduceFlashing = true })
   await page.evaluate(([a, b]) => { __harness.start({ p1Skin: a, p2Skin: b }); __harness.skipToBattle(); __harness.luffyTest.step(3) }, [a, b]); await page.evaluate(() => __harness.preloadDone()); await page.evaluate(() => __harness.luffyTest.step(3))
   await page.waitForFunction(() => __harness.luffyTest.state()?.ready)
@@ -116,7 +119,7 @@ try {
     else ok(m[0].id === a && m[1].id === b && m[0].idle !== m[1].idle && !m[0].tint && !m[1].tint, `C. ${a} vs ${b}: both own palettes`, JSON.stringify(m))
     await page.screenshot({ path: `${OUT}/mirror_${a}_vs_${b}.png` }); await page.close() }
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.on('pageerror', e => errors.push(e.message))
-  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=beast_boy&p2=beast_boy`, { waitUntil: 'load' }); await page.waitForFunction(() => window.__harness?.session); await page.mouse.click(640, 360)
+  await page.goto(`${server.base}/index.html?harness=1&session=1&p1=beast_boy&p2=beast_boy`, { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => window.__harness?.session); await page.mouse.click(640, 360)
   await page.evaluate(() => { __harness.start({ p1Skin: 'bb_opal_safari', p2Skin: 'bb_arctic_reserve', mode: 'vs', difficulty: 'dummy' }); __harness.skipToBattle() }); await page.waitForTimeout(400)
   const saved = await page.evaluate(() => __harness.session()); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__harness?.session); await page.waitForTimeout(300); const restored = await page.evaluate(() => __harness.session())
   ok(saved.p1Skin === 'bb_opal_safari' && restored.p1Skin === 'bb_opal_safari' && restored.p2Skin === 'bb_arctic_reserve', 'D. skin choice persists across a reload', JSON.stringify(restored)); await page.close()

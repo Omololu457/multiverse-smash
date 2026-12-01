@@ -19,7 +19,10 @@ const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(c ? 'PASS' : 'FA
 const list = getSkins('spd_yellow'), byId = Object.fromEntries(list.map(s => [s.id, s]))
 const WANT = { spd_yellow_inspired_alienx: 'alienx', spd_yellow_inspired_upgrade: 'upgrade', spd_yellow_inspired_diamondhead: 'diamondhead', spd_yellow_inspired_heatblast: 'heatblast',
   spd_yellow_inspired_chromastone: 'chromastone', spd_yellow_inspired_bigchill: 'bigchill', spd_yellow_starlight: 'starlight', spd_yellow_opal: 'opal' }
-ok(list[0].id === 'default' && !list[0].animationData && list.length === 9, 'A. Default first, unchanged (base sheets), exactly 8 skins added', String(list.length))
+// Roster-wide premade skins appended to EVERY fighter since this test was written (Edo Tensei 2026-11-20 `<key>_edoTensei`,
+// Omnitrix theme 2026-11-25 `<key>_omnitrixTheme`) are not part of SPD Yellow's own set → count only her named skins.
+const ROSTER_WIDE = /_(edoTensei|omnitrixTheme)$/, own = list.filter(s => !ROSTER_WIDE.test(s.id))
+ok(list[0].id === 'default' && !list[0].animationData && own.length === 9, 'A. Default first, unchanged (base sheets), exactly 8 skins added', String(own.length))
 for (const [id, tag] of Object.entries(WANT)) { const s = byId[id]; let files = true
   for (const d of Object.values(s?.animationData || {})) if (d?.sheet && (!d.sheet.includes(`/skins/${tag}/`) || !fs.existsSync(path.join(ROOT, d.sheet)))) files = false
   if (!fs.existsSync(path.join(ROOT, `assets/spd_yellow/skins/${tag}/portrait.png`))) files = false

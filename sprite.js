@@ -14,7 +14,7 @@ import { kevinAction } from './kevinView.js'
 import { benThemedSheet } from "./benThemeRecolor.js"   // Ben 10 cosmetic THEMES: the same sheet, recoloured once + cached (render-only, ben10-gated)
 import { isFlying } from "./flight.js"   // FLIGHT MODULE: map _flightCtl.poseKey → flight animation (gated; no-op for non-flyers)
 import { violetSpriteAction, violetAlpha } from './violetView.js'   // Violet Parr: invisible strips + 35 % alpha (render-only, violet-gated)
-import { albedoThemeSheet } from './albedoThemeCache.js'   // Albedo skin themes: render-only, null for every non-Albedo-theme fighter
+import { albedoThemeSheet } from './albedoThemeCache.js'; import { albedoThemeForFighter } from './albedoThemes.js'   // Albedo skin themes: render-only, null for every non-Albedo-theme fighter
 import { bloodFrame } from "./battleBlood.js"
 import { dnaSchemeSheet, drawDnaEmblem } from './dnaScanFx.js'; import { isOmniSkin } from './omniTheme.js'   // DNA scan / Skill Hunter: copied body in the copier's colours + badge (render-only)   // MSV1-BLOOD: progressive damage blood (sprite-pixel wounds from data/bloodmaps; render-only)
 
@@ -1035,17 +1035,25 @@ export class SpriteHandler {
     const fellBack = !profileAction.sheet;
     const dim = (fellBack && legacyFrameData?.sheet) ? legacyFrameData : profileAction;
 
-    let sheet = profileAction.sheet ? (albedoThemeSheet(fighter, profileAction.sheet) || _loadSheet(profileAction.sheet))
+    const _albTheme = profileAction.sheet ? albedoThemeSheet(fighter, profileAction.sheet) : null
+    if (profileAction.sheet && albedoThemeForFighter(fighter)) _albThemed.add(fighter)   // (hold: an Albedo theme copy may still be in the making)
+    let sheet = profileAction.sheet ? (_albTheme || _loadSheet(profileAction.sheet))
               : (fellBack && legacyFrameData?.sheet ? _loadSheet(legacyFrameData.sheet) : legacySheet);
 
     // UNWIRED-PLACEHOLDER GUARD: a truly unwired action (no profile sheet AND no idle fallback sheet —
     // a procedural fighter with no animationData) still falls back to the box, matching the old intent.
     if (!profileAction.sheet && !legacyFrameData?.sheet) sheet = null;
+    const _rawSheet = _albTheme ? _loadSheet(profileAction.sheet) : sheet, _skinPath = profileAction.sheet || legacyFrameData?.sheet;   // SKIN REVEAL / HOLD (below)
     // BEN 10 THEME: swap in the recoloured copy of THIS sheet (same size / alpha / layout → slicing unchanged). null = original.
-    if (sheet && fighter._benTheme) sheet = benThemedSheet(fighter, profileAction.sheet || legacyFrameData?.sheet, sheet) || sheet;
+    if (sheet && (fighter._benTheme || fighter._benAlienTheme)) sheet = benThemedSheet(fighter, profileAction.sheet || legacyFrameData?.sheet, sheet) || sheet;
     // DNA SCAN / SKILL HUNTER: the copied body redrawn in the copier's own colour scheme (null until the recolor is built)
     if (sheet && (fighter._dnaScheme || fighter._shActive || isOmniSkin(fighter))) sheet = dnaSchemeSheet(fighter, profileAction.sheet || legacyFrameData?.sheet, sheet) || sheet;
     else if (sheet) sheet = samuraiThemeBody(fighter, profileAction.sheet || legacyFrameData?.sheet, sheet);
+    // SKINS (2026-11-30, owner: "the skins go off and on when starting a match … make that a thing: a little glitch that shows
+    // the original character and then the other version"). (1) HOLD: a recolour skin whose copy isn't built yet (or was
+    // evicted) keeps its last good copy of this sheet instead of flashing the original art. (2) REVEAL: the first ~1 s of a
+    // fighter's life (each round makes new fighters) is a deliberate glitch: the ORIGINAL character, tearing into the skin.
+    sheet = _skinRevealSheet(fighter, action, _skinPath, _rawSheet, sheet, dim, legacyFrameData);
 
     const frameData = {
       // SLICING dims come from `dim` — the fighter's idle def when we fell back (so a small idle strip
@@ -1439,6 +1447,8 @@ export class SpriteHandler {
       this._drawBox(ctx, fighter.x, fighter.y, fighterW, fighterH, fighter);
     }
 
+    if (_sheetReady(sheet)) _drawSkinGlitch(ctx, fighter, _spr, _sprX, _sprY, drawWidth, drawHeight, drawFacing === -1 ? -fighter.x + offsetX - dstW : fighter.x - offsetX, drawY, dstW, dstH);
+
     ctx.restore();
 
     if ((fighter._dnaScheme || fighter._shActive || isOmniSkin(fighter)) && _sheetReady(sheet)) drawDnaEmblem(ctx, fighter, sheet, sx, sy, drawWidth, drawHeight, drawFacing === -1);   // DNA badge on the copied body
@@ -1696,4 +1706,75 @@ function _rrect(ctx, x, y, w, h, r = 10) {
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
+}
+
+
+// ── SKIN REVEAL GLITCH + HOLD (render-only; never touches simulation state) ───────────────────────────────────────────────
+const _SKIN_REVEAL = 100                                  // draws (~1.7 s) of the reveal glitch at a fighter's birth
+const _albThemed = new WeakSet()
+const _skinDraws = new WeakMap(), _skinHold = new WeakMap(), _skinGlitch = new WeakMap()
+function _isSkinned(f) { return !!(f && f.skinId && f.skinId !== 'default' && !f._dnaScheme && !f._shActive) }
+function _skinRevealSheet(f, action, path, raw, sheet, dim, baseDef) {
+  if (!f || !sheet) return sheet
+  // HOLD: the recolour helpers return null → `sheet === raw` for a frame; keep the last good copy of this path
+  let hold = _skinHold.get(f); if (!hold) { hold = new Map(); _skinHold.set(f, hold) }
+  if (path) { if (sheet !== raw) hold.set(path, sheet); else if ((f._benTheme || f._benAlienTheme || f._dnaScheme || isOmniSkin(f) || _albThemed.has(f)) && hold.has(path)) sheet = hold.get(path) }
+  const n = (_skinDraws.get(f) || 0) + 1; _skinDraws.set(f, n)
+  _skinGlitch.set(f, 0)
+  if (n > _SKIN_REVEAL || !_isSkinned(f) || f._noSkinReveal) return sheet
+  // the ORIGINAL look of this pose: the base character's own sheet (same frame layout), else the un-recoloured sheet
+  let orig = raw
+  const bd = f.animationData?.[action], bpath = bd?.sheet
+  if (bpath && bpath !== path && bd.frames === dim?.frames && bd.width === dim?.width && bd.height === dim?.height) { const b = _loadSheet(bpath); if (_sheetReady(b)) orig = b }
+  if (!orig || orig === sheet || !_sheetReady(orig)) return sheet
+  // ORIGINAL (with a few skin flashes) → HEAVY GLITCH (fast swaps, torn, RGB split) → SKIN (a last stutter). Per draw count.
+  const showOrig = n < 34 ? !(n % 11 === 0 || n % 11 === 1) : n < 78 ? ((n >> 1) % 3) !== 0 : n < 92 ? (n % 7) === 0 : false
+  _skinGlitch.set(f, n < 30 ? 0.35 : n < 78 ? 1 : n < 92 ? 0.55 : 0.2)
+  _skinFlash.set(f, n === 34 || n === 78 ? 1 : 0)
+  return showOrig ? orig : sheet
+}
+const _skinFlash = new WeakMap()
+let _gTint = null
+function _tintFrame(img, sx, sy, sw, sh, col) {           // the current frame, flat-tinted (for the RGB split)
+  if (typeof document === 'undefined') return null
+  if (!_gTint) _gTint = document.createElement('canvas')
+  const c = _gTint; if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh }
+  const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, sw, sh)
+  x.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(0, 0, sw, sh)
+  return c
+}
+function _drawSkinGlitch(ctx, f, img, sx, sy, sw, sh, x, y, w, h) {
+  const g = _skinGlitch.get(f); if (!g) return
+  const n = _skinDraws.get(f) || 0, k = h / sh
+  ctx.save(); ctx.filter = 'none'
+  // RGB SPLIT: a cyan ghost one way, a magenta ghost the other
+  const sp = Math.round((6 + (n % 5) * 3) * g)
+  for (const [col, dx] of [['#00f0ff', -sp], ['#ff2bd6', sp]]) {
+    const t = _tintFrame(img, sx, sy, sw, sh, col); if (!t) break
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * g
+    try { ctx.drawImage(t, 0, 0, sw, sh, x + dx, y, w, h) } catch (_) {}
+  }
+  ctx.globalCompositeOperation = 'source-over'
+  // TORN SLICES of the body, shoved hard sideways
+  for (let i = 0; i < 7; i++) {
+    const r = ((n * 13 + i * 29) % 17) / 17; if (r > 0.6 * g + 0.15) continue
+    const y0 = Math.floor(sh * ((i + r) / 7)), hh = Math.max(2, Math.floor(sh * (0.05 + 0.08 * r)))
+    const dx = (((n * 7 + i * 11) % 13) - 6) * 7 * g
+    ctx.globalAlpha = 0.95
+    try { ctx.drawImage(img, sx, sy + y0, sw, hh, x + dx, y + y0 * k, w, hh * k) } catch (_) {}
+  }
+  // scan lines + blocky static over the body
+  ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 10; i++) {
+    const ly = y + ((n * 5 + i * 23) % 100) / 100 * h
+    ctx.globalAlpha = 0.5 * g; ctx.fillStyle = i % 2 ? '#22d3ee' : '#f472b6'
+    ctx.fillRect(x + w * 0.15, ly, w * 0.7, 2 + (i % 3))
+  }
+  for (let i = 0; i < 14 * g; i++) {
+    const bx = x + w * (0.2 + 0.6 * (((n * 31 + i * 17) % 97) / 97)), by = y + h * (((n * 19 + i * 41) % 89) / 89)
+    ctx.globalAlpha = 0.6 * g; ctx.fillStyle = i % 3 ? '#ffffff' : '#a855f7'; ctx.fillRect(bx, by, 4 + (i % 4) * 3, 3)
+  }
+  // the moment it SWAPS: a white flash over the whole figure
+  if (_skinFlash.get(f)) { const t = _tintFrame(img, sx, sy, sw, sh, '#ffffff'); if (t) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.9; try { ctx.drawImage(t, 0, 0, sw, sh, x, y, w, h) } catch (_) {} } }
+  ctx.restore()
 }

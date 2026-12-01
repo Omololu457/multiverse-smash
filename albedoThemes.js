@@ -95,5 +95,16 @@ export function albedoBaseSkinId(skinId) {
 // The theme a fighter renders with, or null. ONLY rosterKey "albedo" can ever get one.
 export function albedoThemeForFighter(f) {
   if (!f || String(f.rosterKey || "").toLowerCase() !== "albedo") return null
-  return _BY_SKIN.get(f.skinId) || null
+  const t = _BY_SKIN.get(f.skinId); if (t) return t
+  // CREATIVE / EDO skins (2026-11-30, owner: "fix Albedo's skins on his aliens too"): those skins only have HUMAN art, so
+  // while he is transformed his alien takes the closest Albedo theme palette (the human body keeps the skin's own art).
+  if (!(f.transformed && f.activeAlien)) return null
+  const id = ALBEDO_SKIN_ALIEN_THEME[String(f.skinId || "").replace(/^albedo_/, "")]
+  return id ? _ALIEN_THEME.get(id) : null
 }
+export const ALBEDO_SKIN_ALIEN_THEME = {
+  csalienx: "redSingularity", cshomelander: "redSun", csrose: "cursedRose", csmagmacore: "whiteFurnace", cssage: "crimsonVictory",
+  csakatsuki: "scarletProtocol", csxlr8: "negativeVelocity", csspidey: "magentaAftershock", csssblue: "crimsonWinter",
+  cshollowpurple: "violetReversal", edoTensei: "ashenPrototype",
+}
+const _ALIEN_THEME = new Map(ALBEDO_THEMES.map(t => [t.id, Object.freeze({ appearance: "older", themeId: t.id, theme: t })]))

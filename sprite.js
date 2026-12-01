@@ -1447,7 +1447,7 @@ export class SpriteHandler {
       this._drawBox(ctx, fighter.x, fighter.y, fighterW, fighterH, fighter);
     }
 
-    if (_sheetReady(sheet)) _drawSkinGlitch(ctx, fighter, _spr, _sprX, _sprY, drawWidth, drawHeight, drawFacing === -1 ? -fighter.x + offsetX - dstW : fighter.x - offsetX, drawY, dstW, dstH);
+    if (_sheetReady(sheet) && _spr === sheet) _drawSkinGlitch(ctx, fighter, _spr, _sprX, _sprY, drawWidth, drawHeight, drawFacing === -1 ? -fighter.x + offsetX - dstW : fighter.x - offsetX, drawY, dstW, dstH);
 
     ctx.restore();
 
@@ -1712,7 +1712,7 @@ function _rrect(ctx, x, y, w, h, r = 10) {
 // ── SKIN REVEAL GLITCH + HOLD (render-only; never touches simulation state) ───────────────────────────────────────────────
 const _SKIN_REVEAL = 100                                  // draws (~1.7 s) of the reveal glitch at a fighter's birth
 const _albThemed = new WeakSet()
-const _skinDraws = new WeakMap(), _skinHold = new WeakMap(), _skinGlitch = new WeakMap()
+const _skinDraws = new WeakMap(), _skinHold = new WeakMap()
 function _isSkinned(f) { return !!(f && f.skinId && f.skinId !== 'default' && !f._dnaScheme && !f._shActive) }
 function _skinRevealSheet(f, action, path, raw, sheet, dim, baseDef) {
   if (!f || !sheet) return sheet
@@ -1720,61 +1720,33 @@ function _skinRevealSheet(f, action, path, raw, sheet, dim, baseDef) {
   let hold = _skinHold.get(f); if (!hold) { hold = new Map(); _skinHold.set(f, hold) }
   if (path) { if (sheet !== raw) hold.set(path, sheet); else if ((f._benTheme || f._benAlienTheme || f._dnaScheme || isOmniSkin(f) || _albThemed.has(f)) && hold.has(path)) sheet = hold.get(path) }
   const n = (_skinDraws.get(f) || 0) + 1; _skinDraws.set(f, n)
-  _skinGlitch.set(f, 0)
   if (n > _SKIN_REVEAL || !_isSkinned(f) || f._noSkinReveal) return sheet
   // the ORIGINAL look of this pose: the base character's own sheet (same frame layout), else the un-recoloured sheet
   let orig = raw
   const bd = f.animationData?.[action], bpath = bd?.sheet
   if (bpath && bpath !== path && bd.frames === dim?.frames && bd.width === dim?.width && bd.height === dim?.height) { const b = _loadSheet(bpath); if (_sheetReady(b)) orig = b }
   if (!orig || orig === sheet || !_sheetReady(orig)) return sheet
-  // ORIGINAL (with a few skin flashes) → HEAVY GLITCH (fast swaps, torn, RGB split) → SKIN (a last stutter). Per draw count.
-  const showOrig = n < 34 ? !(n % 11 === 0 || n % 11 === 1) : n < 78 ? ((n >> 1) % 3) !== 0 : n < 92 ? (n % 7) === 0 : false
-  _skinGlitch.set(f, n < 30 ? 0.35 : n < 78 ? 1 : n < 92 ? 0.55 : 0.2)
-  _skinFlash.set(f, n === 34 || n === 78 ? 1 : 0)
-  return showOrig ? orig : sheet
+  // SQUIGGLE REVEAL (owner, 2026-11-30: "draw squiggles on it, on half of the squiggle it's the skin and the other half it
+  // isn't"): the skin is drawn as normal, and wavy bands of the ORIGINAL art are drawn over it — half and half at first,
+  // the original bands thinning away until only the skin is left.
+  _skinOrig.set(f, { img: orig, p: Math.max(0, Math.min(1, (n - 40) / 60)), n })
+  return sheet
 }
-const _skinFlash = new WeakMap()
-let _gTint = null
-function _tintFrame(img, sx, sy, sw, sh, col) {           // the current frame, flat-tinted (for the RGB split)
-  if (typeof document === 'undefined') return null
-  if (!_gTint) _gTint = document.createElement('canvas')
-  const c = _gTint; if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh }
-  const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, sw, sh)
-  x.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(0, 0, sw, sh)
-  return c
-}
+const _skinOrig = new WeakMap()
 function _drawSkinGlitch(ctx, f, img, sx, sy, sw, sh, x, y, w, h) {
-  const g = _skinGlitch.get(f); if (!g) return
-  const n = _skinDraws.get(f) || 0, k = h / sh
-  ctx.save(); ctx.filter = 'none'
-  // RGB SPLIT: a cyan ghost one way, a magenta ghost the other
-  const sp = Math.round((6 + (n % 5) * 3) * g)
-  for (const [col, dx] of [['#00f0ff', -sp], ['#ff2bd6', sp]]) {
-    const t = _tintFrame(img, sx, sy, sw, sh, col); if (!t) break
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * g
-    try { ctx.drawImage(t, 0, 0, sw, sh, x + dx, y, w, h) } catch (_) {}
+  const o = _skinOrig.get(f); _skinOrig.delete(f)
+  if (!o || o.img === img || !_sheetReady(o.img)) return
+  const BANDS = 4, bh = h / BANDS, amp = bh * 0.45, keep = 0.5 * (1 - o.p), ph = o.n * 0.18
+  if (keep <= 0.01) return
+  ctx.save(); ctx.filter = 'none'; ctx.beginPath()
+  const steps = 14, wave = (xx, i, off) => Math.sin((xx - x) / w * Math.PI * 4 + ph + i * 1.7 + off) * amp
+  for (let i = -1; i <= BANDS; i++) {
+    const top = y + i * bh
+    for (let k = 0; k <= steps; k++) { const xx = x + w * k / steps; const yy = top + wave(xx, i, 0); k ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy) }
+    for (let k = steps; k >= 0; k--) { const xx = x + w * k / steps; ctx.lineTo(xx, top + bh * keep + wave(xx, i, 0.9) * 0.6) }
+    ctx.closePath()
   }
-  ctx.globalCompositeOperation = 'source-over'
-  // TORN SLICES of the body, shoved hard sideways
-  for (let i = 0; i < 7; i++) {
-    const r = ((n * 13 + i * 29) % 17) / 17; if (r > 0.6 * g + 0.15) continue
-    const y0 = Math.floor(sh * ((i + r) / 7)), hh = Math.max(2, Math.floor(sh * (0.05 + 0.08 * r)))
-    const dx = (((n * 7 + i * 11) % 13) - 6) * 7 * g
-    ctx.globalAlpha = 0.95
-    try { ctx.drawImage(img, sx, sy + y0, sw, hh, x + dx, y + y0 * k, w, hh * k) } catch (_) {}
-  }
-  // scan lines + blocky static over the body
-  ctx.globalCompositeOperation = 'lighter'
-  for (let i = 0; i < 10; i++) {
-    const ly = y + ((n * 5 + i * 23) % 100) / 100 * h
-    ctx.globalAlpha = 0.5 * g; ctx.fillStyle = i % 2 ? '#22d3ee' : '#f472b6'
-    ctx.fillRect(x + w * 0.15, ly, w * 0.7, 2 + (i % 3))
-  }
-  for (let i = 0; i < 14 * g; i++) {
-    const bx = x + w * (0.2 + 0.6 * (((n * 31 + i * 17) % 97) / 97)), by = y + h * (((n * 19 + i * 41) % 89) / 89)
-    ctx.globalAlpha = 0.6 * g; ctx.fillStyle = i % 3 ? '#ffffff' : '#a855f7'; ctx.fillRect(bx, by, 4 + (i % 4) * 3, 3)
-  }
-  // the moment it SWAPS: a white flash over the whole figure
-  if (_skinFlash.get(f)) { const t = _tintFrame(img, sx, sy, sw, sh, '#ffffff'); if (t) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.9; try { ctx.drawImage(t, 0, 0, sw, sh, x, y, w, h) } catch (_) {} } }
+  ctx.clip()
+  try { ctx.drawImage(o.img, sx, sy, sw, sh, x, y, w, h) } catch (_) {}
   ctx.restore()
 }

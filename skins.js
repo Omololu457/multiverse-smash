@@ -466,9 +466,6 @@ export const SKINS = {
   // (game.js) pulls the getSkins() spriteScale:1 fallback and Naruto renders at
   // native ~63px (half size). This entry sources his real spriteScale from the
   // character. No alt skins yet. (Naruto universe → not a JJK-beta skin.)
-  naruto3d: [
-    { id: "default", name: "Default", unlockLevel: 0, portrait: characters.naruto3d?.portrait, spriteScale: characters.naruto3d?.spriteScale, animationData: null },
-  ],
   naruto: [
     { id: "default", name: "Default", unlockLevel: 0, portrait: characters.naruto?.portrait, spriteScale: characters.naruto?.spriteScale, animationData: null },
     // ADD-ONLY cosmetic skins (tools/gen_underskin_recolor.py) — reuse Yuta's EXACT albedo/valkyrie palette.

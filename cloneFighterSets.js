@@ -262,6 +262,3 @@ export function cloneFighterKitRows(key) {
     desc: s.authored ? s.desc : `${s.desc} ${P.label === "Shadow Clone" ? "" : ""}Summon (↓↓↑ + Special), then pick. The clone fights on its own; you stay free to attack with it.`.replace(/\s+/g, " ").trim(),
   }))
 }
-
-// NARUTO 3D shares base Naruto's Shadow Clone sets (same narutoChoreography engine; ghost bodies use his 3-D art).
-CLONE_FIGHTER_PROFILES.naruto3d = CLONE_FIGHTER_PROFILES.naruto

@@ -2518,7 +2518,7 @@ const SHURIKEN_CLONE_COST = 35
 // Minato throws his signature kunai (MINATO_CLONE_FX). The reveal STRIKE FX mirrors each owner's
 // clone-hit look (Naruto = default Rasengan sphere; Minato = kunai).
 function shurikenCloneConfig(key) {
-  if (key === "naruto" || key === "naruto3d") return {
+  if (key === "naruto") return {
     cast: "rasengan_cast",
     proj: { sheet: "./sasuke_shuriken.png", spriteFrames: 3, spriteW: 52, spriteH: 54, spriteSpeed: 2, spriteScale: 0.8, color: "#d7ecff", w: 26, h: 26 },
     hit:  { spriteScale: 0.5 }
@@ -2603,8 +2603,7 @@ function fireUzumakiRendan(fighter, key, context) {
 // Grounded command-normal driver (mirrors updateGotenks/KilluaCommandCombat). Returns true (→ skip the normal
 // path this frame) only when it actually fires a beat.
 export function updateNarutoRendanCombat(fighter, inputState, context, getPhase) {
-  if (!fighter || !isNarutoKitKey(fighter.rosterKey) || !inputState) return false
-  if (fighter._n3dKurama > 0) return false   // NARUTO 3D: no clone Rendan while he IS Kurama
+  if (!fighter || (fighter.rosterKey || "").toLowerCase() !== "naruto" || !inputState) return false
   const grounded = fighter.onGround ?? fighter.grounded ?? false
   const phase    = getPhase?.(fighter)
   const heavyEdge = !!inputState.heavy && !fighter._cmdPrevHeavy   // fresh Heavy tap (press-edge)
@@ -3516,80 +3515,6 @@ function executeNarutoUltimate(fighter, context) {
   // once per 90s round, occasionally twice with real meter setup. Only Naruto is touched.
   fighter.ultimateCooldown     = NARUTO_KURAMA_RECAST_FRAMES
   fighter._suppressUltCooldown = true   // stop triggerUltimate from overwriting with the 1200 default
-  return true
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// NARUTO 3D — rosterKey "naruto3d" (sprites rendered from a rigged 3-D model). Shares the base `naruto`
-// kit through isNarutoKitKey(); his ULTIMATE is his own: NINE-TAILS LINK → he BECOMES the 3-D Kurama
-// (playable form via the engine _skinAnim override, same mechanism as Naruto Seventh's Four-Tails) for
-// N3D_KURAMA.dur frames: giant beast body, x1.6 damage, Special = Tailed Beast Bomb. Auto-reverts.
-export function isNarutoKitKey(k) { k = (k || "").toLowerCase(); return k === "naruto" || k === "naruto3d" }
-const N3D_KURAMA = { dur: 600, dmg: 1.6, bombCost: 25, bombCd: 70 }
-const N3DK = (a, frames, speed, extra = {}) => ({ frames, width: 448, height: 294, speed, anchorY: -6, loop: false, lockLastFrame: true, sheet: `./naruto3d_kurama_${a}.png`, ...extra })
-export const NARUTO3D_KURAMA_ANIM = {
-  idle: N3DK("idle", 8, 7, { loop: true, lockLastFrame: false }), walk: N3DK("walk", 8, 5, { loop: true, lockLastFrame: false }),
-  run: N3DK("run", 6, 4, { loop: true, lockLastFrame: false }), dash: N3DK("dash", 6, 3),
-  jump: N3DK("jump", 3, 6), fall: N3DK("fall", 3, 6), crouch: N3DK("guard", 2, 8), guard: N3DK("guard", 2, 8),
-  hurt: N3DK("hurt", 4, 4), knockdown: N3DK("knockdown", 6, 5),
-  light: N3DK("light", 5, 3), heavy: N3DK("heavy", 7, 4), up: N3DK("up", 6, 5), air: N3DK("air", 5, 4),
-  down_air: N3DK("down_air", 5, 5), grab: N3DK("grab", 4, 5),
-  intro: N3DK("intro", 8, 5), transform: N3DK("intro", 8, 5), win: N3DK("win", 6, 8, { loop: true, lockLastFrame: false }),
-  n3dBomb: N3DK("bomb", 10, 4), n3dRoar: N3DK("intro", 8, 4),
-  // kit cast-poses that could fire mid-form → beast equivalents (never flash the human body)
-  rasengan_cast: N3DK("bomb", 10, 3), rasenshuriken_cast: N3DK("bomb", 10, 3), komaRasengan: N3DK("heavy", 7, 3), seal: N3DK("intro", 8, 3),
-  uzumakiRendan1: N3DK("up", 6, 4), uzumakiRendan2: N3DK("air", 5, 4), uzumakiRendan3: N3DK("heavy", 7, 3), uzumakiRendan4: N3DK("down_air", 5, 3),
-}
-export function enterNaruto3DKurama(fighter, context = {}) {
-  if (!fighter) return false
-  if ((fighter._n3dKurama || 0) > 0) return fireNaruto3DBomb(fighter, context)
-  const cost = Math.ceil((fighter.maxEnergy || 100) * 0.5)
-  if (!spendEnergy(fighter, cost)) return false
-  fighter._n3dKurama = N3D_KURAMA.dur
-  fighter._skinAnim = NARUTO3D_KURAMA_ANIM
-  fighter.currentForm = "n3d_kurama"
-  fighter.damageMultiplier = N3D_KURAMA.dmg
-  fighter.teleportFlash = 22
-  fighter.invulnTimer = Math.max(fighter.invulnTimer || 0, 40)
-  fighter._spriteCastMove = "n3dRoar"; fighter._spriteCastTimer = 32
-  fighter.attackCooldown = 30
-  try { sound.playSfxFile("kurama_laugh.mp3", null) } catch (_) {}
-  try { shakeCamera(context, 14, 26) } catch (_) {}
-  return true
-}
-export function revertNaruto3DKurama(fighter) {
-  if (!fighter || !(fighter._n3dKurama > 0 || fighter.currentForm === "n3d_kurama")) return
-  fighter._n3dKurama = 0
-  fighter._skinAnim = fighter._baseSkinAnim || null
-  fighter.currentForm = "base"
-  fighter.damageMultiplier = 1
-  fighter.teleportFlash = Math.max(fighter.teleportFlash || 0, 12)
-}
-// per-frame (game.js update loop): count the form down, hold the damage buff, revert on timeout / KO.
-export function tickNaruto3DKurama(fighter) {
-  if (!fighter || (fighter.rosterKey || "").toLowerCase() !== "naruto3d") return
-  if (fighter._n3dBombCd > 0) fighter._n3dBombCd--
-  if (!(fighter._n3dKurama > 0)) return
-  fighter._n3dKurama--
-  fighter.damageMultiplier = N3D_KURAMA.dmg
-  if (fighter._n3dKurama <= 0 || (fighter.health || 0) <= 0) revertNaruto3DKurama(fighter)
-}
-export function fireNaruto3DBomb(fighter, context = {}) {
-  if (!fighter || (fighter._n3dBombCd || 0) > 0 || (fighter.attackCooldown || 0) > 0) return false
-  if (!spendEnergy(fighter, N3D_KURAMA.bombCost)) return false
-  fighter._n3dBombCd = N3D_KURAMA.bombCd
-  fighter._spriteCastMove = "n3dBomb"; fighter._spriteCastTimer = 40
-  fighter.attackCooldown = getAttackDuration(40, fighter)
-  const face = fighter.facing || 1
-  schedulePendingSpawn(26, () => {
-    spawnProjectile(fighter, "n3dBijuudama", {
-      sheet: "./naruto_seventh_bijuudama_sphere_uniform.png", spriteFrames: 1, spriteW: 174, spriteH: 148, spriteScale: 1.1,
-      damage: 150, speed: 11, lifetime: 90, hitstun: 40, knockbackX: face * 16, knockbackY: -10,
-      w: 150, h: 150, radius: 80, isSpecial: true, vx: face * 11,
-      spawnX: fighter.x + (fighter.w || 60) / 2 + face * 120, spawnY: fighter.y - 40
-    }, context)
-    try { shakeCamera(context, 10, 16) } catch (_) {}
-  })
   return true
 }
 
@@ -35388,7 +35313,6 @@ export function triggerSpecial(fighter, context = {}) {
     case "gogeta":  return executeGogetaSpecial(fighter, context)
     case "gohan":   return executeGohanSpecial(fighter, context)   // Stage 4: LONE melee special "Meteor Smash" (no ranged — none on the sheet)
     case "naruto":  return executeNarutoSpecial(fighter, context)
-    case "naruto3d": return (fighter._n3dKurama > 0) ? fireNaruto3DBomb(fighter, context) : executeNarutoSpecial(fighter, context)   // NARUTO 3D: base kit; Kurama form = Tailed Beast Bomb
     case "minato":  return executeMinatoSpecial(fighter, context)   // Stage 3: shadow-clone routes (Flying Raijin / Rasengan / Reaper land in S4-5)
     case "gojo":    { const ok = executeGojoSpecial(fighter, context); if (ok) maybeFireGojoCastVoice(fighter); return ok }
     case "sukuna":  return executeSukunaSpecial(fighter, context)
@@ -35652,7 +35576,7 @@ export function triggerUltimate(fighter, context = {}, opts = {}) {
   // (the swarm slot). Naruto runs his own narutoChoreography engine (not the generic one above), so his
   // staged-formation signal is _narutoSelectWindow. Metered by the summon cost already paid (parity with the
   // generic swarm). game.js maps the "SWARM" select → the twoThousand sequence.
-  if ((key === "naruto" || key === "naruto3d") && (fighter._narutoSelectWindow || 0) > 0) {
+  if (key === "naruto" && (fighter._narutoSelectWindow || 0) > 0) {
     fighter._pendingNarutoSelect = "SWARM"
     return true
   }
@@ -35673,7 +35597,6 @@ export function triggerUltimate(fighter, context = {}, opts = {}) {
       case "gogeta":  cast = executeGogetaUltimate(fighter, context); break   // Big Bang Kamehameha — auto-hit screen-clearing nuke
 
       case "naruto":  cast = executeNarutoUltimate(fighter, context);  break
-      case "naruto3d": cast = enterNaruto3DKurama(fighter, context); break   // NARUTO 3D: Nine-Tails Link → playable 3-D Kurama form
       case "sakura":  cast = executeSakuraUltimate(fighter, context);  if (cast) startDemonSlayerPreroll("sakura", fighter, context?.getOpponent?.(fighter)); /* DS-ULT-CINE */ break   // Daichi no Sakebi — gather → screen-wide cherry-petal AOE (3 escalating pulses)
       case "sasuke_sensei": cast = executeSasukeSenseiUltimate(fighter, context); if (cast) startDemonSlayerPreroll("sasuke_sensei", fighter, context?.getOpponent?.(fighter)); /* DS-ULT-CINE */ break   // Kirin (Raiton set) — Katon Gouryuuka buildup → undodgeable lightning call-down; guaranteed ~198 EFF (Mangekyou/Rinnegan ults = Phases 2-3)
       case "shizuku": cast = executeShizukuUltimate(fighter, context); break   // NEUTRAL = Bloodletting (combo → blood-draw → lifesteal 40% cap 12% maxHP) / DOWN = Spring Cleaning (hose barrage → clear opp projectiles [first 3→belly] + cube traps). _ultVariant stamped in game.js.
@@ -36817,7 +36740,7 @@ export function regenEnergy(fighter) {
   let regen = 0.06
 
   const key = (fighter.rosterKey || "").toLowerCase()
-  if (key === "naruto" || key === "naruto3d") regen += 0.02
+  if (key === "naruto") regen += 0.02
   if (key === "gojo"   || key === "sukuna") regen += 0.01
   if (key === "omololu") regen += 0.015
   // Soldier Boy — Nuclear Charge passive regen is exactly 3/s (0.05/frame @60fps), a touch below the

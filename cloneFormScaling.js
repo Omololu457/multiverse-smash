@@ -29,7 +29,6 @@ const COST_MULT  = [1, 1.25, 1.5]   // modest summon-cost × by stage
 export function cloneFormStage(caster) {
   if (!caster) return 0
   switch ((caster.rosterKey || "").toLowerCase()) {
-    case "naruto3d":
     case "naruto": {   // Kurama shroud — health-gated 0..5 (game.applyKuramaShroudSystem). 5 = highest.
       const s = caster.shroudStage || 0
       return s >= 5 ? 2 : s > 0 ? 1 : 0

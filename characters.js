@@ -11486,50 +11486,6 @@ const samurai_rangers = samuraiSquadEntry({
   ...samuraiElements,
 })
 
-// ─────────────────────────────────────────────────────────────────
-// NARUTO 3D — rosterKey "naruto3d". Separate fighter whose sprites are RENDERED from a rigged 3-D model
-// (Collada rig posed in code → side-view strips; tools/naruto3d/). Moveset = base `naruto` kit (every
-// "naruto" key gate also accepts "naruto3d"); the Ultimate is his own: NINE-TAILS LINK → playable 3-D
-// Kurama form (abilities.enterNaruto3DKurama). Frames: 160×130 (Kurama form 448×294, see abilities.js).
-const N3D = (a, frames, speed, extra = {}) => ({ frames, width: 160, height: 130, speed, anchorY: -4, sheet: `./naruto3d_${a}.png`, ...extra })
-const naruto3d = {
-  ...JSON.parse(JSON.stringify({ ...naruto, animationData: null, arcadeRivalLines: null })),
-  rosterKey: "naruto3d", name: "Naruto 3D", universe: "naruto", color: "#f59e0b",
-  portrait: "./naruto3d_portrait.png",
-  arcadeRival: "sasuke",
-  ultimate: { name: "Nine-Tails Link", cost: 95, duration: 10, effect: "Become the 3-D Nine-Tails Kurama for 10s: huge body, x1.6 damage. Special (or Ultimate again) = Tailed Beast Bomb." },
-  spriteScale: 1.1,
-  animationData: {
-    idle:      N3D("idle", 6, 7, { loop: true }),
-    walk:      N3D("walk", 8, 5, { loop: true }),
-    run:       N3D("run", 6, 4, { loop: true }),
-    dash:      N3D("run", 6, 3),
-    jump:      N3D("jump", 4, 5, { loop: false, lockLastFrame: true }),
-    fall:      N3D("fall", 4, 6, { loop: false, lockLastFrame: true }),
-    crouch:    N3D("crouch", 2, 8, { loop: false, lockLastFrame: true }),
-    guard:     N3D("guard", 2, 8, { loop: false, lockLastFrame: true }),
-    hurt:      N3D("hurt", 4, 4, { loop: false, lockLastFrame: true }),
-    knockdown: N3D("knockdown", 6, 5, { loop: false, lockLastFrame: true }),
-    transform: N3D("transform", 8, 5, { loop: false, lockLastFrame: true }),
-    intro:     N3D("transform", 8, 5, { loop: false, lockLastFrame: true }),
-    win:       N3D("win", 6, 6, { loop: false, lockLastFrame: true }),
-    light:     N3D("light", 5, 3, { loop: false, lockLastFrame: true }),
-    heavy:     N3D("heavy", 7, 4, { loop: false, lockLastFrame: true }),
-    up:        N3D("up", 6, 5, { loop: false, lockLastFrame: true }),
-    air:       N3D("air", 6, 3, { loop: false, lockLastFrame: true }),
-    down_air:  N3D("down_air", 5, 5, { loop: false, lockLastFrame: true }),
-    grab:      N3D("grab", 4, 5, { loop: false, lockLastFrame: true }),
-    rasengan_cast:      N3D("rasengan_cast", 10, 3, { loop: false, lockLastFrame: true }),
-    rasenshuriken_cast: N3D("rasenshuriken_cast", 10, 3, { loop: false, lockLastFrame: true }),
-    komaRasengan:       N3D("rasengan_cast", 10, 2, { loop: false, lockLastFrame: true }),
-    seal:               N3D("seal", 6, 4, { loop: false, lockLastFrame: true }),
-    uzumakiRendan1:     N3D("up", 6, 4, { loop: false, lockLastFrame: true }),
-    uzumakiRendan2:     N3D("air", 6, 4, { loop: false, lockLastFrame: true }),
-    uzumakiRendan3:     N3D("heavy", 7, 3, { loop: false, lockLastFrame: true }),
-    uzumakiRendan4:     N3D("down_air", 5, 3, { loop: false, lockLastFrame: true }),
-  },
-}
-
 export const characters = {
   goku, goku_black: gokuBlack, goku_rose: gokuRose, gogeta: gogetaUI, vegeta, vegeta_dark: vegetaDark, piccolo, frieza, cell, gohan, gotenks, bardock,
   gojo, gojo_shinjuku, sukuna, sukuna_shinjuku, alt_sukuna: altSukuna, aoi_todo: aoiTodo, omololu, dseyl, enoch, jesus, maki, toji, yuji, baki, naoya,
@@ -11623,7 +11579,6 @@ export const characters = {
   spiderman_mci: mciSpiderman,       // NEW standalone build (Spider-Man / Marvel Cosmic Invasion) — minimal-real from hand-picked isolated poses
   ippo,
   naruto_hokage: narutoHokage,       // additive standalone (Naruto / Hokage + KCM) — fully namespaced; existing `naruto` untouched
-  naruto3d,                          // NARUTO 3D — sprites rendered from a 3-D model; base Naruto kit + playable Kurama ult
   naruto_seventh: narutoSeventh,     // NEW additive standalone (Naruto / Seventh Hokage) — built from the padakun H sheet; all others untouched
   shisui_trinity: shisuiTrinity,     // NEW additive — MK1-Ghostface 3-identity fighter (Loyalist form, P1); Blade/Puppeteer identities added in later phases
   shisui_blade: shisuiBlade,         // SHISUI — THE BLADE identity (P2). HIDDEN (isPlayable:false); reached via the Variant Swap (P4), boots directly in the harness
